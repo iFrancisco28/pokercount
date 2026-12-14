@@ -26,7 +26,7 @@ public class TimerSignal
 /// duerme hasta entonces y envía el aviso push con las ciegas nuevas. No guarda nada en memoria que no se pueda
 /// recalcular: tras un reinicio lo saca todo de la base de datos.
 /// </summary>
-public class TimerScheduler(IServiceScopeFactory scopes, TimerSignal signal, TimeProvider time, ILogger<TimerScheduler> log) : BackgroundService
+public class TimerScheduler(IServiceScopeFactory scopes, TimerSignal signal, TimeProvider time, ILogger<TimerScheduler> log, IPushSender push) : BackgroundService
 {
     /// <summary>Como mucho se duerme esto, por si algo cambia sin avisar.</summary>
     private static readonly TimeSpan MaxSleep = TimeSpan.FromMinutes(10);
@@ -56,7 +56,6 @@ public class TimerScheduler(IServiceScopeFactory scopes, TimerSignal signal, Tim
     {
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var push = scope.ServiceProvider.GetRequiredService<IPushSender>();
         var now = time.GetUtcNow();
         var since = now - GameService.HeartbeatTimeout;
 

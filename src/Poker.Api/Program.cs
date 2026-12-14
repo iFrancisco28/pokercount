@@ -37,6 +37,7 @@ services.AddSingleton(config.GetSection("Push").Get<PushOptions>() ?? new PushOp
 services.AddSingleton<IPushSender, WebPushSender>();
 if (config.GetValue("Timer:Enabled", true)) services.AddHostedService<TimerScheduler>();
 
+services.AddEndpointsApiExplorer();
 services.AddOpenApiDocument(o =>
 {
     o.Title = "Poker casero API";

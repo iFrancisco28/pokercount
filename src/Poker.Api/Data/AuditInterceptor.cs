@@ -46,6 +46,9 @@ public class AuditInterceptor(ICurrentUser user, TimeProvider time) : SaveChange
             : await db.People.AsNoTracking()
                 .Where(p => p.AccountEmail == user.Email && tricountIds.Contains(p.TricountId))
                 .ToDictionaryAsync(p => p.TricountId, p => p.Id, ct);
+        // Tu persona puede estar creándose en este mismo guardado (al crear un tricount o al unirte).
+        foreach (var added in db.ChangeTracker.Entries<Person>().Where(e => e.State == EntityState.Added && e.Entity.AccountEmail == user.Email))
+            people.TryAdd(added.Entity.TricountId, added.Entity.Id);
         var now = time.GetUtcNow();
 
         foreach (var e in entries)
