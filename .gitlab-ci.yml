@@ -1,0 +1,45 @@
+# El mismo pipeline que .github/workflows/ci.yml, para el espejo en GitLab (comparar ambos).
+# Antes de activarlo, comprueba que el plan gratuito de GitLab no pide tarjeta ni cobra minutos de CI.
+stages: [test, build]
+
+variables:
+  # Testcontainers necesita Docker: se usa el servicio docker:dind.
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
+  TESTCONTAINERS_HOST_OVERRIDE: docker
+
+api-tests:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  services: [docker:27-dind]
+  script:
+    - dotnet restore
+    - dotnet build --no-restore -c Release
+    - dotnet test --no-build -c Release --logger "console;verbosity=normal"
+
+web:
+  stage: test
+  image: node:22
+  cache:
+    key: { files: [web/package-lock.json] }
+    paths: [web/node_modules]
+  script:
+    - cd web
+    - npm ci
+    - npm run check:i18n
+    - npm test
+    - npm run build
+  artifacts:
+    paths: [web/www]
+    expire_in: 1 week
+
+image:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker build -t "$CI_REGISTRY_IMAGE:latest" -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
+    - docker push --all-tags "$CI_REGISTRY_IMAGE"

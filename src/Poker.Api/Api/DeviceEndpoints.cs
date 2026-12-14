@@ -29,7 +29,9 @@ public static class DeviceEndpoints
             }
             if (req.PushEndpoint is not null)
             {
-                if (!Uri.TryCreate(req.PushEndpoint, UriKind.Absolute, out var uri) || uri.Scheme != "https")
+                // Solo servicios de push conocidos: el servidor no debe hacer peticiones a direcciones arbitrarias.
+                if (!Uri.TryCreate(req.PushEndpoint, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !IsPushService(uri.Host)
+                    || req.P256dh is not { Length: > 0 and < 200 } || req.Auth is not { Length: > 0 and < 100 })
                     throw new DomainException("Suscripción push no válida.");
                 device.PushEndpoint = req.PushEndpoint;
                 device.PushP256dh = req.P256dh;
@@ -75,6 +77,15 @@ public static class DeviceEndpoints
             return new HeartbeatResult(true, GameService.ClockDto(game, games.Now));
         }).WithName("Heartbeat");
     }
+
+    private static readonly string[] PushHosts =
+    [
+        "fcm.googleapis.com", "android.googleapis.com", "push.apple.com", "push.services.mozilla.com", "notify.windows.com",
+    ];
+
+    /// <summary>Chrome/Android (FCM), Safari/iPhone (Apple), Firefox (Mozilla) y Edge (Windows).</summary>
+    internal static bool IsPushService(string host) =>
+        PushHosts.Any(h => host.Equals(h, StringComparison.OrdinalIgnoreCase) || host.EndsWith("." + h, StringComparison.OrdinalIgnoreCase));
 
     private static async Task<Device> Mine(AppDbContext db, Access access, Guid deviceId)
     {

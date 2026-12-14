@@ -70,6 +70,7 @@ public static class Clock
     public static void ValidateLevels(IReadOnlyList<BlindLevel> levels)
     {
         if (levels.Count == 0) throw new DomainException("Hace falta al menos un nivel de ciegas.");
+        if (levels.Count > 100) throw new DomainException("Como mucho 100 niveles.");
         foreach (var l in levels)
         {
             if (l.Minutes < 1 || l.Minutes > 240) throw new DomainException("Cada nivel debe durar entre 1 y 240 minutos.");
@@ -81,7 +82,9 @@ public static class Clock
     /// <summary>Genera niveles que escalan: cada nivel multiplica la ciega grande por el factor, redondeando a valores "bonitos".</summary>
     public static List<BlindLevel> Generate(long startBig, double factor, int minutes, int count, bool withAnte, int breakEvery, int breakMinutes)
     {
-        if (startBig <= 0 || factor < 1 || count < 1) throw new DomainException("Parámetros de ciegas no válidos.");
+        if (startBig <= 0 || startBig > 1_000_000 || factor < 1 || factor > 10 || count < 1 || count > 60 || minutes < 1 || minutes > 240
+            || breakEvery < 0 || breakMinutes < 0 || breakMinutes > 240)
+            throw new DomainException("Parámetros de ciegas no válidos.");
         var levels = new List<BlindLevel>();
         var big = (double)startBig;
         long previousSmall = 0;

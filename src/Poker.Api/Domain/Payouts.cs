@@ -69,6 +69,7 @@ public static class Payouts
     public static void ValidatePercents(IReadOnlyList<int> percents)
     {
         if (percents.Count == 0) throw new DomainException("Indica al menos un puesto premiado.");
+        if (percents.Count > 50) throw new DomainException("Como mucho 50 puestos premiados.");
         if (percents.Any(p => p <= 0)) throw new DomainException("Cada porcentaje debe ser mayor que 0.");
         if (percents.Sum() != 100) throw new DomainException("Los porcentajes deben sumar 100 %.");
     }

@@ -6,6 +6,9 @@ public static class GameRules
     public static void ValidateChips(IReadOnlyList<ChipColor> chips)
     {
         if (chips.Count == 0) throw new DomainException("Añade al menos un color de ficha.");
+        if (chips.Count > 20) throw new DomainException("Como mucho 20 colores.");
+        if (chips.Any(c => c.Color?.Length > 30)) throw new DomainException("Nombre de color demasiado largo.");
+        if (chips.Any(c => c.Value > 10_000_000 || c.CountPerPlayer > 10_000)) throw new DomainException("Valores de fichas demasiado grandes.");
         if (chips.Any(c => string.IsNullOrWhiteSpace(c.Color))) throw new DomainException("Cada ficha necesita un color.");
         if (chips.Any(c => c.Value <= 0)) throw new DomainException("El valor de cada ficha debe ser mayor que 0.");
         if (chips.Any(c => c.CountPerPlayer < 0)) throw new DomainException("El número de fichas no puede ser negativo.");

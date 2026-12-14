@@ -146,7 +146,7 @@ public class GameApiTests(ApiFixture api)
         var (c, t, p) = await Setup("Mar", "Nico");
         var game = await c.Post($"/api/tricounts/{t.Id}/games", new CreateGameRequest("Push", [.. p], PayoutMode.WinnerTakesAll,
             1000, 0, Chips, Levels, null)).Ok<GameDto>();
-        var device = await c.Post("/api/devices", new RegisterDeviceRequest(null, "https://push.example.test/abc", "key", "auth")).Ok<DeviceDto>();
+        var device = await c.Post("/api/devices", new RegisterDeviceRequest(null, "https://fcm.googleapis.com/fcm/send/abc", "key", "auth")).Ok<DeviceDto>();
         Assert.True(device.HasPush);
 
         var g = await c.Post($"/api/devices/timer/activate?gameId={game.Id}", new TimerRequest(device.Id)).Ok<GameDto>();
@@ -172,6 +172,16 @@ public class GameApiTests(ApiFixture api)
         await c.Post("/api/devices/timer/deactivate", new TimerRequest(device.Id)).Ok<DeviceDto>();
         g = await c.GetAsync($"/api/games/{game.Id}").Ok<GameDto>();
         Assert.Equal(0, g.ActiveTimerDevices);
+    }
+
+    [Theory]
+    [InlineData("https://evil.example.com/push")]
+    [InlineData("http://fcm.googleapis.com/fcm/send/abc")]
+    [InlineData("https://fcm.googleapis.com.evil.com/x")]
+    public async Task Solo_se_aceptan_servicios_push_conocidos(string endpoint)
+    {
+        var (c, _, _) = await Setup("Olga", "Pablo");
+        await c.Post("/api/devices", new RegisterDeviceRequest(null, endpoint, "key", "auth")).Problem(400);
     }
 
     private class FakePush : IPushSender
