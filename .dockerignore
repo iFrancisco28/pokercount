@@ -1,0 +1,7 @@
+**/bin
+**/obj
+web/node_modules
+web/www
+web/.angular
+.git
+.vs

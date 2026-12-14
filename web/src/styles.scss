@@ -1,0 +1,20 @@
+/* Ionic: estilos básicos y utilidades */
+@use '@ionic/angular/css/core.css';
+@use '@ionic/angular/css/normalize.css';
+@use '@ionic/angular/css/structure.css';
+@use '@ionic/angular/css/typography.css';
+@use '@ionic/angular/css/padding.css';
+@use '@ionic/angular/css/flex-utils.css';
+@use '@ionic/angular/css/text-alignment.css';
+@use '@ionic/angular/css/display.css';
+@use '@ionic/angular/css/palettes/dark.system.css';
+
+/* Verde de tapete como color principal */
+:root {
+  --ion-color-primary: #1f7a4d;
+  --ion-color-primary-rgb: 31, 122, 77;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #1b6b44;
+  --ion-color-primary-tint: #35875f;
+}

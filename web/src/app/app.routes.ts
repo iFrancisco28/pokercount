@@ -1,0 +1,18 @@
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
+import { AuthService } from './core/auth.service';
+
+const loggedIn: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  return auth.isLoggedIn() ? true : inject(Router).createUrlTree(['/login'], { queryParams: { next: state.url } });
+};
+
+export const routes: Routes = [
+  { path: 'login', loadComponent: () => import('./pages/login.page').then((m) => m.LoginPage) },
+  { path: '', canActivate: [loggedIn], loadComponent: () => import('./pages/home.page').then((m) => m.HomePage) },
+  { path: 'join/:code', canActivate: [loggedIn], loadComponent: () => import('./pages/join.page').then((m) => m.JoinPage) },
+  { path: 't/:id', canActivate: [loggedIn], loadComponent: () => import('./pages/tricount.page').then((m) => m.TricountPage) },
+  { path: 't/:id/new-game', canActivate: [loggedIn], loadComponent: () => import('./pages/new-game.page').then((m) => m.NewGamePage) },
+  { path: 'games/:id', canActivate: [loggedIn], loadComponent: () => import('./pages/game.page').then((m) => m.GamePage) },
+  { path: '**', redirectTo: '' },
+];

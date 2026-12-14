@@ -42,6 +42,12 @@ services.AddOpenApiDocument(o =>
 {
     o.Title = "Poker casero API";
     o.DocumentName = "v1";
+    // Los enums viajan como texto ("Debt", "Cash"...), igual que en la API.
+    if (o.SchemaSettings is NJsonSchema.Generation.SystemTextJsonSchemaGeneratorSettings s)
+        s.SerializerOptions = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter() },
+        };
 });
 services.AddProblemDetails();
 
@@ -86,7 +92,7 @@ else
 }
 
 app.MapGet("/api/health", () => Results.Ok(new { ok = true })).AllowAnonymous().ExcludeFromDescription();
-app.MapGet("/api/config", (IConfiguration c) => new { googleClientId = c["Auth:GoogleClientId"], devMode = c.GetValue<bool>("Auth:DevMode") })
+app.MapGet("/api/config", (IConfiguration c) => new ClientConfigDto(c["Auth:GoogleClientId"], c.GetValue<bool>("Auth:DevMode")))
     .AllowAnonymous().WithName("GetClientConfig").WithTags("Config");
 app.MapTricountEndpoints();
 app.MapMovementEndpoints();

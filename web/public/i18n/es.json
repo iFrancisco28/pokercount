@@ -1,0 +1,124 @@
+{
+  "app": { "name": "Poker casero" },
+  "common": {
+    "me": "tú", "save": "Guardar", "saved": "Guardado", "cancel": "Cancelar", "create": "Crear", "continue": "Continuar",
+    "confirm": "Confirmar", "add": "Añadir", "delete": "Borrar", "restore": "Recuperar", "restored": "Recuperado",
+    "deleted": "Borrados", "deletedRecoverable": "Borrado. Se puede recuperar.", "showDeleted": "Ver también lo borrado",
+    "nothing": "Nada por aquí"
+  },
+  "login": {
+    "intro": "Tricount de deudas y partidas de poker con tus amigos.",
+    "noGoogle": "El inicio de sesión con Google aún no está configurado en el servidor.",
+    "devEmail": "Correo (modo desarrollo)", "devEnter": "Entrar", "devNote": "Modo desarrollo: sin contraseña, solo para pruebas."
+  },
+  "home": {
+    "title": "Tus tricounts", "logout": "Cerrar sesión", "hello": "Hola, {{name}}",
+    "empty": "Aún no estás en ningún tricount. Crea uno o abre el enlace de invitación que te hayan pasado.",
+    "create": "Nuevo tricount", "join": "Unirme con un enlace", "youAre": "Eres {{name}}", "people": "{{n}} personas",
+    "tricountName": "Nombre del tricount", "myName": "Tu nombre en él", "pasteLink": "Pega el enlace de invitación",
+    "showDeleted": "Ver tricounts borrados", "hideDeleted": "Ocultar borrados", "deleted": "Tricounts borrados"
+  },
+  "join": {
+    "title": "Invitación", "whoAreYou": "¿Quién eres? Elige tu persona o crea la tuya. Quedará vinculada a tu cuenta de Google.",
+    "taken": "ya vinculada", "newPerson": "Soy alguien nuevo", "yourName": "Tu nombre", "confirm": "Entrar"
+  },
+  "tabs": { "balances": "Saldos", "movements": "Movimientos", "games": "Partidas", "people": "Personas", "log": "Registro", "settings": "Ajustes" },
+  "balances": {
+    "title": "Saldos", "suggested": "Reembolsos sugeridos", "pays": "{{from}} paga a {{to}}", "markDone": "Hecho",
+    "markDoneQ": "¿Marcar como hecho que {{from}} ha pagado {{amount}} a {{to}}? Se registra como reembolso.",
+    "done": "Reembolso registrado", "allSettled": "Todo a cero 🎉"
+  },
+  "movements": {
+    "newDebt": "Deuda", "newReimbursement": "Reembolso", "new": "Nuevo movimiento", "edit": "Editar movimiento",
+    "empty": "Sin movimientos todavía.", "deleteQ": "Se marcará como borrado y se podrá recuperar.",
+    "badAmount": "Escribe un importe mayor que 0.", "game": "Partida: {{name}}",
+    "debtLine": "{{from}} debe {{amount}} a {{to}}", "reimbursementLine": "{{from}} pagó {{amount}} a {{to}}",
+    "recordedBy": "anotado por {{name}}",
+    "type": { "Debt": "Deuda", "Reimbursement": "Reembolso", "Game": "Partida" },
+    "typeLabel": "Tipo", "whoOwes": "Quién debe", "toWhomOwes": "A quién", "whoPays": "Quién paga", "toWhomPays": "A quién",
+    "amount": "Importe", "date": "Fecha", "recordedByLabel": "Anotado por",
+    "debtHint": "Para deudas de antes: quién debe dinero a quién y cuánto."
+  },
+  "people": {
+    "add": "Añadir persona", "name": "Nombre", "rename": "Cambiar nombre", "you": "Tú", "linked": "Vinculada a una cuenta",
+    "notLinked": "Sin cuenta", "thisIsMe": "Soy yo", "thisIsMeQ": "¿Pasas a ser {{name}} en este tricount? Tu persona actual quedará libre.",
+    "deleteQ": "¿Borrar a {{name}}? Solo se puede si su saldo está a cero. Se podrá recuperar.",
+    "hint": "Las personas se añaden por nombre, sin crear cuentas. Desliza para borrar."
+  },
+  "games": {
+    "new": "Nueva partida", "open": "Partidas en juego", "empty": "Aún no hay partidas.",
+    "status": { "Running": "En juego", "Paused": "En pausa", "Finished": "Terminada" },
+    "mode": { "WinnerTakesAll": "Todo para el ganador", "TopPercent": "Tops con porcentaje", "Cash": "Cash (proporcional)" },
+    "modeHint": {
+      "WinnerTakesAll": "Torneo: el último en pie se lleva el bote. Quien cae pierde sus fichas y se anota su posición.",
+      "TopPercent": "Torneo: eliges cuántos puestos cobran y qué porcentaje recibe cada uno. Deben sumar 100 %.",
+      "Cash": "Como en un casino: cada ficha vale el buy-in entre las fichas iniciales. Quien se va cobra sus fichas, y al acabar cada uno cobra las que tiene."
+    }
+  },
+  "game": {
+    "name": "Nombre", "money": "Dinero", "buyIn": "Buy-in", "rebuy": "Precio del rebuy",
+    "rebuyHint": "Los rebuys son ilimitados y se pueden añadir o quitar durante la partida.",
+    "prizes": "Premios", "payoutMode": "Reparto", "place": "Puesto {{n}}", "addPlace": "Añadir puesto", "sum": "Suma: {{n}} %",
+    "chips": "Fichas", "color": "Color", "value": "Valor", "perPlayer": "Por jugador", "addChip": "Añadir color",
+    "stack": "Stack inicial: {{n}}", "chipValue": "100 fichas = {{v}}",
+    "blinds": "Ciegas", "generator": "Generar niveles que escalan",
+    "gen": {
+      "startBig": "Ciega grande inicial", "factor": "Multiplicador por nivel", "minutes": "Minutos por nivel", "count": "Número de niveles",
+      "ante": "Ante a partir del nivel 4", "breakEvery": "Descanso cada (niveles, 0 = nunca)", "breakMinutes": "Minutos de descanso", "go": "Generar"
+    },
+    "small": "Peq.", "big": "Gran.", "ante": "Ante", "min": "Min", "break": "Desc.", "breakLevel": "Descanso",
+    "addLevel": "Añadir nivel", "addBreak": "Añadir descanso", "totalTime": "{{h}} h en total",
+    "lastLevelHint": "el último nivel dura hasta que se termina la partida",
+    "players": "Jugadores", "playersHint": "No tienen por qué jugar todas las personas del tricount.",
+    "start": "Empezar partida", "badMoney": "Revisa el buy-in y el rebuy.",
+    "settings": "Ajustes de la partida", "settingsHint": "Los cambios se aplican al momento. Si la partida ya está cerrada, se recalcula su movimiento.",
+    "levelOf": "Nivel {{n}} de {{total}}", "paused": "En pausa", "next": "Siguiente", "lastLevel": "Último nivel",
+    "pause": "Pausar", "resume": "Reanudar", "prevLevel": "Nivel anterior", "nextLevel": "Nivel siguiente",
+    "pot": "bote", "stackShort": "stack inicial", "chipsInPlay": "fichas en juego", "stillIn": "siguen",
+    "results": "Resultados", "paid": "Puso {{v}}", "rebuysN": "{{n}} rebuy(s)", "chipsN": "{{n}} fichas", "won": "Cobra {{v}}",
+    "addRebuy": "Añadir rebuy", "removeRebuy": "Quitar rebuy", "out": "Cae", "leave": "Se va",
+    "leaves": "{{name}} se va", "chipsLeft": "Fichas con las que se va",
+    "eliminate": "Eliminar", "eliminateQ": "¿{{name}} queda eliminado? Se anota su posición.",
+    "addPlayer": "Añadir jugador", "nobodyElse": "Ya juegan todas las personas del tricount.",
+    "removePlayer": "Quitar jugador", "removePlayerQ": "¿Quitar a {{name}} de la partida?",
+    "correct": "Corregir a {{name}}", "correctShort": "Corregir", "rebuys": "Rebuys", "finalChips": "Fichas finales",
+    "outOrder": "Orden de salida (1 = el primero en irse; vacío = sigue)",
+    "finish": "Partida terminada", "finishQ": "¿Terminar la partida con {{name}} como ganador? Se insertará en el tricount.",
+    "oneLeft": "Quedan {{n}} jugadores en juego: elimina a todos menos al ganador.",
+    "countChips": "Cuenta las fichas de quien sigue en la mesa.", "chipsCheck": "Fichas contadas: {{counted}} de {{expected}} esperadas.",
+    "finished": "Partida cerrada e insertada en el tricount", "finishedAt": "Terminada el {{d}}",
+    "correctHint": "Si corriges algo, el movimiento del tricount se recalcula.",
+    "delete": "Borrar partida", "deleteQ": "Se marcará como borrada junto con su movimiento. Se podrá recuperar.",
+    "isDeleted": "Esta partida está borrada."
+  },
+  "timer": {
+    "onThisPhone": "Temporizador en este móvil",
+    "tapToResume": "La pista está parada. Toca aquí para que vuelva a sonar.",
+    "noneActive": "Ningún móvil tiene el temporizador activo. Actívalo en el tuyo para oír los cambios de nivel.",
+    "activeCount": "{{n}} móvil(es) con el temporizador activo.",
+    "pushOn": "Avisos con las ciegas nuevas: activados.",
+    "pushOff": "Avisos con las ciegas nuevas: desactivados (en iPhone instala la web y da permiso).",
+    "battery": "Batería: {{start}} % al empezar, {{now}} % ahora.",
+    "hint": "Suena con el móvil bloqueado y en silencio. Gasta algo de batería: cada móvil decide.",
+    "error": "No se pudo activar el temporizador."
+  },
+  "profiles": {
+    "load": "Cargar perfil", "save": "Guardar como perfil", "saveThese": "Guardar como perfil del tricount", "name": "Nombre del perfil",
+    "saved": "Perfil guardado", "kind": { "Chips": "Fichas", "Blinds": "Ciegas", "Prizes": "Premios" }
+  },
+  "log": {
+    "hint": "Todo cambio queda aquí y no se puede editar ni borrar.", "before": "Antes", "after": "Después", "more": "Ver más",
+    "Create": "Creado", "Edit": "Editado", "Delete": "Borrado", "Restore": "Recuperado"
+  },
+  "entity": {
+    "Tricount": "tricount", "Person": "persona", "Movement": "movimiento", "MovementLine": "línea de movimiento",
+    "Profile": "perfil", "Game": "partida", "GamePlayer": "jugador de partida"
+  },
+  "settings": {
+    "invite": "Invitar", "copy": "Copiar", "copied": "Enlace copiado", "share": "Compartir enlace",
+    "shareText": "Únete a «{{name}}» en Poker casero", "regenerate": "Anular enlace y crear otro",
+    "regenerateQ": "El enlace actual dejará de funcionar.", "profiles": "Perfiles guardados",
+    "noProfiles": "Se guardan desde el formulario de nueva partida.", "rename": "Cambiar nombre",
+    "delete": "Borrar tricount", "deleteQ": "Se marcará como borrado para todos. Se podrá recuperar desde la lista."
+  }
+}

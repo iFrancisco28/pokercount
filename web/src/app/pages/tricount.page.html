@@ -1,0 +1,267 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/" /></ion-buttons>
+    <ion-title>{{ tricount()?.name }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="share()" [attr.aria-label]="'settings.invite' | transloco"><ion-icon slot="icon-only" name="share-outline" /></ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="tab()" (ionChange)="setTab($any($event.detail.value))" scrollable>
+      <ion-segment-button value="balances"><ion-label>{{ 'tabs.balances' | transloco }}</ion-label></ion-segment-button>
+      <ion-segment-button value="movements"><ion-label>{{ 'tabs.movements' | transloco }}</ion-label></ion-segment-button>
+      <ion-segment-button value="games"><ion-label>{{ 'tabs.games' | transloco }}</ion-label></ion-segment-button>
+      <ion-segment-button value="people"><ion-label>{{ 'tabs.people' | transloco }}</ion-label></ion-segment-button>
+      <ion-segment-button value="log"><ion-label>{{ 'tabs.log' | transloco }}</ion-label></ion-segment-button>
+      <ion-segment-button value="settings"><ion-label>{{ 'tabs.settings' | transloco }}</ion-label></ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="load($event)"><ion-refresher-content /></ion-refresher>
+
+  @if (tricount(); as t) {
+    @switch (tab()) {
+      @case ('balances') {
+        @if (openGames().length) {
+          <ion-list inset>
+            <ion-list-header>{{ 'games.open' | transloco }}</ion-list-header>
+            @for (g of openGames(); track g.id) {
+              <ion-item [routerLink]="['/games', g.id]" detail color="light">
+                <ion-icon slot="start" name="play-outline" />
+                <ion-label>{{ g.name }} <p>{{ 'games.status.' + g.status | transloco }}</p></ion-label>
+              </ion-item>
+            }
+          </ion-list>
+        }
+        <ion-list inset>
+          <ion-list-header>{{ 'balances.title' | transloco }}</ion-list-header>
+          @for (p of people(); track p.id) {
+            <ion-item>
+              <ion-label>{{ p.name }} @if (p.isMe) { <ion-note>({{ 'common.me' | transloco }})</ion-note> }</ion-label>
+              <ion-badge slot="end" [color]="color(p.balanceCents)">{{ p.balanceCents | money }}</ion-badge>
+            </ion-item>
+          }
+        </ion-list>
+        <ion-list inset>
+          <ion-list-header>{{ 'balances.suggested' | transloco }}</ion-list-header>
+          @for (s of t.suggestedTransfers; track $index) {
+            <ion-item>
+              <ion-label class="ion-text-wrap">
+                {{ 'balances.pays' | transloco: { from: name(s.fromPersonId), to: name(s.toPersonId) } }}
+                <p>{{ s.amountCents | money }}</p>
+              </ion-label>
+              <ion-button slot="end" fill="outline" (click)="markDone(s)">
+                <ion-icon slot="start" name="checkmark-circle-outline" />{{ 'balances.markDone' | transloco }}
+              </ion-button>
+            </ion-item>
+          } @empty {
+            <ion-item><ion-note>{{ 'balances.allSettled' | transloco }}</ion-note></ion-item>
+          }
+        </ion-list>
+      }
+
+      @case ('movements') {
+        <div class="ion-padding-horizontal ion-padding-top">
+          <ion-button size="small" (click)="newMovement('Debt')"><ion-icon slot="start" name="add" />{{ 'movements.newDebt' | transloco }}</ion-button>
+          <ion-button size="small" fill="outline" (click)="newMovement('Reimbursement')"><ion-icon slot="start" name="add" />{{ 'movements.newReimbursement' | transloco }}</ion-button>
+        </div>
+        <ion-list inset>
+          @for (m of movements(); track m.id) {
+            <ion-item-sliding>
+              <ion-item (click)="m.isDeleted ? null : editMovement(m)" [detail]="!m.isDeleted" button>
+                <ion-label class="ion-text-wrap">
+                  <h3 [style.text-decoration]="m.isDeleted ? 'line-through' : null">{{ movementTitle(m) }}</h3>
+                  <p>{{ m.date | date: 'd MMM y' }} · {{ 'movements.type.' + m.type | transloco }}
+                    @if (m.recordedByPersonId) { · {{ 'movements.recordedBy' | transloco: { name: name(m.recordedByPersonId) } }} }</p>
+                  @if (m.type === 'Game') {
+                    <p class="lines">
+                      @for (l of m.lines; track l.personId) {
+                        @if (l.amountCents !== 0) {
+                          <span [class.pos]="l.amountCents > 0" [class.neg]="l.amountCents < 0">{{ name(l.personId) }} {{ l.amountCents | money }} </span>
+                        }
+                      }
+                    </p>
+                  }
+                </ion-label>
+                @if (m.isDeleted) {
+                  <ion-button slot="end" fill="outline" (click)="restoreMovement(m); $event.stopPropagation()">{{ 'common.restore' | transloco }}</ion-button>
+                }
+              </ion-item>
+              @if (!m.isDeleted && m.type !== 'Game') {
+                <ion-item-options side="end">
+                  <ion-item-option color="danger" (click)="deleteMovement(m)"><ion-icon slot="icon-only" name="trash-outline" /></ion-item-option>
+                </ion-item-options>
+              }
+            </ion-item-sliding>
+          } @empty {
+            <ion-item><ion-note>{{ 'movements.empty' | transloco }}</ion-note></ion-item>
+          }
+        </ion-list>
+        <ion-item lines="none">
+          <ion-toggle [checked]="showDeleted()" (ionChange)="toggleDeleted()">{{ 'common.showDeleted' | transloco }}</ion-toggle>
+        </ion-item>
+      }
+
+      @case ('games') {
+        <div class="ion-padding">
+          <ion-button expand="block" [routerLink]="['/t', t.id, 'new-game']"><ion-icon slot="start" name="add" />{{ 'games.new' | transloco }}</ion-button>
+        </div>
+        <ion-list inset>
+          @for (g of games(); track g.id) {
+            <ion-item [routerLink]="g.isDeleted ? null : ['/games', g.id]" [detail]="!g.isDeleted">
+              <ion-label>
+                <h3 [style.text-decoration]="g.isDeleted ? 'line-through' : null">{{ g.name }}</h3>
+                <p>{{ g.startedAt | date: 'd MMM y, HH:mm' }} · {{ 'games.mode.' + g.payoutMode | transloco }} · {{ 'home.people' | transloco: { n: g.playerCount } }}</p>
+              </ion-label>
+              @if (g.isDeleted) {
+                <ion-button slot="end" fill="outline" (click)="restoreGame(g)">{{ 'common.restore' | transloco }}</ion-button>
+              } @else {
+                <ion-badge slot="end" [color]="g.status === 'Finished' ? 'medium' : 'success'">{{ 'games.status.' + g.status | transloco }}</ion-badge>
+              }
+            </ion-item>
+          } @empty {
+            <ion-item><ion-note>{{ 'games.empty' | transloco }}</ion-note></ion-item>
+          }
+        </ion-list>
+        <ion-item lines="none">
+          <ion-toggle [checked]="showDeleted()" (ionChange)="toggleDeleted()">{{ 'common.showDeleted' | transloco }}</ion-toggle>
+        </ion-item>
+      }
+
+      @case ('people') {
+        <ion-list inset>
+          @for (p of people(); track p.id) {
+            <ion-item-sliding>
+              <ion-item button (click)="renamePerson(p)">
+                <ion-icon slot="start" name="person-outline" />
+                <ion-label>
+                  {{ p.name }}
+                  <p>{{ (p.isMe ? 'people.you' : p.isLinked ? 'people.linked' : 'people.notLinked') | transloco }}</p>
+                </ion-label>
+                @if (!p.isMe && !p.isLinked) {
+                  <ion-button slot="end" fill="clear" size="small" (click)="chooseMe(p); $event.stopPropagation()">{{ 'people.thisIsMe' | transloco }}</ion-button>
+                }
+              </ion-item>
+              <ion-item-options side="end">
+                <ion-item-option color="danger" (click)="deletePerson(p)"><ion-icon slot="icon-only" name="trash-outline" /></ion-item-option>
+              </ion-item-options>
+            </ion-item-sliding>
+          }
+        </ion-list>
+        <div class="ion-padding-horizontal">
+          <ion-button expand="block" fill="outline" (click)="addPerson()"><ion-icon slot="start" name="add" />{{ 'people.add' | transloco }}</ion-button>
+          <ion-note>{{ 'people.hint' | transloco }}</ion-note>
+        </div>
+        @if (deletedPeople().length) {
+          <ion-list inset>
+            <ion-list-header>{{ 'common.deleted' | transloco }}</ion-list-header>
+            @for (p of deletedPeople(); track p.id) {
+              <ion-item>
+                <ion-label>{{ p.name }}</ion-label>
+                <ion-button slot="end" fill="outline" (click)="restorePerson(p)">{{ 'common.restore' | transloco }}</ion-button>
+              </ion-item>
+            }
+          </ion-list>
+        }
+      }
+
+      @case ('log') {
+        <p class="ion-padding-horizontal"><ion-note>{{ 'log.hint' | transloco }}</ion-note></p>
+        <ion-list inset>
+          @for (a of audit(); track a.id) {
+            <ion-item>
+              <ion-label class="ion-text-wrap">
+                <h3>{{ auditLabel(a) }}</h3>
+                <p>{{ a.at | date: 'd MMM y, HH:mm:ss' }} · {{ a.personName ?? '—' }} ({{ a.account }})</p>
+                @if (a.before) { <div class="json"><b>{{ 'log.before' | transloco }}</b>
+{{ pretty(a.before) }}</div> }
+                @if (a.after) { <div class="json"><b>{{ 'log.after' | transloco }}</b>
+{{ pretty(a.after) }}</div> }
+              </ion-label>
+            </ion-item>
+          }
+        </ion-list>
+        @if (!auditDone()) {
+          <ion-button fill="clear" expand="block" (click)="moreAudit()">{{ 'log.more' | transloco }}</ion-button>
+        }
+      }
+
+      @case ('settings') {
+        <ion-list inset>
+          <ion-list-header>{{ 'settings.invite' | transloco }}</ion-list-header>
+          <ion-item>
+            <ion-label class="ion-text-wrap"><p>{{ inviteLink() }}</p></ion-label>
+            <ion-button slot="end" fill="clear" (click)="copyLink()" [attr.aria-label]="'settings.copy' | transloco"><ion-icon slot="icon-only" name="copy-outline" /></ion-button>
+          </ion-item>
+          <ion-item button (click)="share()"><ion-icon slot="start" name="share-outline" /><ion-label>{{ 'settings.share' | transloco }}</ion-label></ion-item>
+          <ion-item button (click)="regenerate()"><ion-icon slot="start" name="refresh-outline" /><ion-label>{{ 'settings.regenerate' | transloco }}</ion-label></ion-item>
+        </ion-list>
+        <ion-list inset>
+          <ion-list-header>{{ 'settings.profiles' | transloco }}</ion-list-header>
+          @for (p of profiles(); track p.id) {
+            <ion-item>
+              <ion-label>{{ p.name }} <p>{{ 'profiles.kind.' + p.kind | transloco }}</p></ion-label>
+              <ion-button slot="end" fill="clear" color="danger" (click)="deleteProfile(p)"><ion-icon slot="icon-only" name="trash-outline" /></ion-button>
+            </ion-item>
+          } @empty {
+            <ion-item><ion-note>{{ 'settings.noProfiles' | transloco }}</ion-note></ion-item>
+          }
+        </ion-list>
+        <ion-list inset>
+          <ion-item button (click)="rename()"><ion-label>{{ 'settings.rename' | transloco }}</ion-label></ion-item>
+          <ion-item button (click)="deleteTricount()"><ion-label color="danger">{{ 'settings.delete' | transloco }}</ion-label></ion-item>
+        </ion-list>
+      }
+    }
+  }
+
+  <!-- ================= FORMULARIO DE MOVIMIENTO ================= -->
+  <ion-modal [isOpen]="!!form()" (didDismiss)="form.set(null)">
+    <ng-template>
+      @if (form(); as f) {
+        <ion-header>
+          <ion-toolbar>
+            <ion-buttons slot="start"><ion-button (click)="form.set(null)">{{ 'common.cancel' | transloco }}</ion-button></ion-buttons>
+            <ion-title>{{ (f.id ? 'movements.edit' : 'movements.new') | transloco }}</ion-title>
+            <ion-buttons slot="end"><ion-button strong (click)="saveMovement()" [disabled]="!f.from || !f.to || f.from === f.to || !f.amount">{{ 'common.save' | transloco }}</ion-button></ion-buttons>
+          </ion-toolbar>
+        </ion-header>
+        <ion-content>
+          <ion-list inset>
+            <ion-item>
+              <ion-select [label]="'movements.typeLabel' | transloco" [value]="f.type" (ionChange)="patchForm({ type: $event.detail.value })">
+                <ion-select-option value="Debt">{{ 'movements.type.Debt' | transloco }}</ion-select-option>
+                <ion-select-option value="Reimbursement">{{ 'movements.type.Reimbursement' | transloco }}</ion-select-option>
+              </ion-select>
+            </ion-item>
+            <ion-item>
+              <ion-select [label]="(f.type === 'Debt' ? 'movements.whoOwes' : 'movements.whoPays') | transloco" [value]="f.from" (ionChange)="patchForm({ from: $event.detail.value })">
+                @for (p of people(); track p.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> }
+              </ion-select>
+            </ion-item>
+            <ion-item>
+              <ion-select [label]="(f.type === 'Debt' ? 'movements.toWhomOwes' : 'movements.toWhomPays') | transloco" [value]="f.to" (ionChange)="patchForm({ to: $event.detail.value })">
+                @for (p of people(); track p.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> }
+              </ion-select>
+            </ion-item>
+            <ion-item>
+              <ion-input [label]="'movements.amount' | transloco" labelPlacement="stacked" inputmode="decimal" placeholder="0,00"
+                [value]="f.amount" (ionInput)="patchForm({ amount: $any($event.detail.value) })"><span slot="end">€</span></ion-input>
+            </ion-item>
+            <ion-item>
+              <ion-input [label]="'movements.date' | transloco" labelPlacement="stacked" type="date" [value]="f.date" (ionInput)="patchForm({ date: $any($event.detail.value) })" />
+            </ion-item>
+            <ion-item>
+              <ion-select [label]="'movements.recordedByLabel' | transloco" [value]="f.recordedBy" (ionChange)="patchForm({ recordedBy: $event.detail.value })">
+                @for (p of people(); track p.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> }
+              </ion-select>
+            </ion-item>
+          </ion-list>
+          @if (f.type === 'Debt') { <p class="ion-padding-horizontal"><ion-note>{{ 'movements.debtHint' | transloco }}</ion-note></p> }
+        </ion-content>
+      }
+    </ng-template>
+  </ion-modal>
+</ion-content>

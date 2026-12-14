@@ -64,3 +64,4 @@ public record RegisterDeviceRequest(Guid? DeviceId, string? PushEndpoint, string
 public record DeviceDto(Guid Id, bool HasPush, Guid? ActiveTimerGameId);
 public record TimerRequest(Guid DeviceId);
 public record HeartbeatResult(bool StillActive, ClockDto? Clock);
+public record ClientConfigDto(string? GoogleClientId, bool DevMode);

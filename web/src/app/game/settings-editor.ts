@@ -1,0 +1,200 @@
+import { Component, computed, inject, input, model, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import {
+  IonButton, IonCheckbox, IonCol, IonGrid, IonIcon, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonRow,
+  IonSelect, IonSelectOption, IonToggle,
+} from '@ionic/angular';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { addIcons } from 'ionicons';
+import { addCircleOutline, closeCircleOutline, flashOutline, saveOutline } from 'ionicons/icons';
+import { ApiClient, BlindLevel, ChipColor, PayoutMode, ProfileDto, ProfileKind } from '../api/api-client';
+import { money, toCents } from '../core/format';
+import { Ui } from '../core/ui.service';
+
+/** Todo lo que se puede personalizar de una partida. Los importes van en texto (euros) mientras se editan. */
+export interface GameSettings {
+  name: string;
+  payoutMode: PayoutMode;
+  buyIn: string;
+  rebuy: string;
+  chips: ChipColor[];
+  levels: BlindLevel[];
+  prizePercents: number[];
+}
+
+export function defaultSettings(): GameSettings {
+  const d = new Date();
+  return {
+    name: `Partida ${d.getDate()}/${d.getMonth() + 1}`,
+    payoutMode: PayoutMode.WinnerTakesAll,
+    buyIn: '10',
+    rebuy: '10',
+    chips: [
+      { color: 'blanco', value: 25, countPerPlayer: 8 },
+      { color: 'rojo', value: 100, countPerPlayer: 8 },
+      { color: 'verde', value: 500, countPerPlayer: 2 },
+    ],
+    levels: [],
+    prizePercents: [60, 30, 10],
+  };
+}
+
+export function stackOf(chips: ChipColor[]) {
+  return chips.reduce((s, c) => s + (Number(c.value) || 0) * (Number(c.countPerPlayer) || 0), 0);
+}
+
+const SWATCH: Record<string, string> = {
+  blanco: '#f4f4f4', rojo: '#d33', verde: '#2a9d4b', negro: '#222', azul: '#2563eb', amarillo: '#facc15', rosa: '#ec4899',
+  morado: '#7c3aed', naranja: '#f97316', gris: '#9ca3af', white: '#f4f4f4', red: '#d33', green: '#2a9d4b', black: '#222', blue: '#2563eb',
+};
+
+@Component({
+  selector: 'app-settings-editor',
+  imports: [
+    FormsModule, TranslocoPipe, IonList, IonListHeader, IonItem, IonInput, IonLabel, IonNote, IonSelect, IonSelectOption,
+    IonButton, IonIcon, IonToggle, IonGrid, IonRow, IonCol, IonCheckbox,
+  ],
+  templateUrl: './settings-editor.html',
+  styles: `
+    .chip { width: 22px; height: 22px; border-radius: 50%; border: 3px dashed rgba(0,0,0,.35); flex: none; margin-right: 8px; }
+    ion-grid { --ion-grid-column-padding: 2px; font-size: .9rem; }
+    ion-row.head { color: var(--ion-color-medium); font-size: .75rem; }
+    ion-row.break { background: var(--ion-color-light); }
+    ion-input.small { --padding-start: 4px; min-height: 32px; text-align: right; }
+    .sum-bad { color: var(--ion-color-danger); }
+  `,
+})
+export class SettingsEditor {
+  readonly settings = model.required<GameSettings>();
+  readonly tricountId = input.required<string>();
+  /** Al editar una partida en marcha no se cargan perfiles. */
+  readonly showProfiles = input(true);
+
+  private api = inject(ApiClient);
+  private ui = inject(Ui);
+  private i18n = inject(TranslocoService);
+
+  profiles = signal<ProfileDto[]>([]);
+  gen = { startBig: 50, factor: 1.5, minutes: 15, count: 12, withAnte: false, breakEvery: 4, breakMinutes: 10 };
+  showGenerator = signal(false);
+
+  stack = computed(() => stackOf(this.settings().chips));
+  chipValueCents = computed(() => {
+    const s = this.stack();
+    const b = toCents(this.settings().buyIn);
+    return s > 0 && b > 0 ? b / s : 0;
+  });
+  percentSum = computed(() => this.settings().prizePercents.reduce((a, b) => a + (Number(b) || 0), 0));
+  totalMinutes = computed(() => this.settings().levels.reduce((a, l) => a + (Number(l.minutes) || 0), 0));
+  money = money;
+
+  constructor() {
+    addIcons({ addCircleOutline, closeCircleOutline, flashOutline, saveOutline });
+  }
+
+  async ngOnInit() {
+    if (this.showProfiles()) this.profiles.set((await this.ui.run(this.api.listProfiles(this.tricountId()))) ?? []);
+    if (this.settings().levels.length === 0) await this.generate();
+  }
+
+  profilesOf(kind: string) {
+    return this.profiles().filter((p) => p.kind === kind);
+  }
+
+  swatch(color: string) {
+    return SWATCH[color.trim().toLowerCase()] ?? color;
+  }
+
+  patch(p: Partial<GameSettings>) {
+    this.settings.update((s) => ({ ...s, ...p }));
+  }
+
+  // ---------- Fichas ----------
+  setChip(i: number, p: Partial<ChipColor>) {
+    this.patch({ chips: this.settings().chips.map((c, j) => (i === j ? { ...c, ...p } : c)) });
+  }
+  addChip() {
+    this.patch({ chips: [...this.settings().chips, { color: '', value: 0, countPerPlayer: 0 }] });
+  }
+  removeChip(i: number) {
+    this.patch({ chips: this.settings().chips.filter((_, j) => j !== i) });
+  }
+
+  // ---------- Ciegas ----------
+  async generate() {
+    const levels = await this.ui.run(this.api.generateBlinds({ ...this.gen }));
+    if (levels) this.patch({ levels });
+  }
+  setLevel(i: number, p: Partial<BlindLevel>) {
+    this.patch({
+      levels: this.settings().levels.map((l, j) => {
+        if (i !== j) return l;
+        const n = { ...l, ...p };
+        n.isBreak = Number(n.big) === 0;
+        return n;
+      }),
+    });
+  }
+  toggleBreak(i: number, isBreak: boolean) {
+    const l = this.settings().levels[i];
+    this.setLevel(i, isBreak ? { small: 0, big: 0, ante: 0 } : { small: 25, big: 50, minutes: l.minutes });
+  }
+  addLevel() {
+    const last = this.settings().levels.filter((l) => !l.isBreak).at(-1);
+    const big = last ? last.big * 2 : 50;
+    this.patch({ levels: [...this.settings().levels, { small: big / 2, big, ante: last?.ante ? big / 10 : 0, minutes: last?.minutes ?? 15, isBreak: false }] });
+  }
+  addBreak() {
+    this.patch({ levels: [...this.settings().levels, { small: 0, big: 0, ante: 0, minutes: 10, isBreak: true }] });
+  }
+  removeLevel(i: number) {
+    this.patch({ levels: this.settings().levels.filter((_, j) => j !== i) });
+  }
+
+  // ---------- Premios ----------
+  setPercent(i: number, v: number) {
+    this.patch({ prizePercents: this.settings().prizePercents.map((p, j) => (i === j ? Number(v) || 0 : p)) });
+  }
+  addPlace() {
+    this.patch({ prizePercents: [...this.settings().prizePercents, 0] });
+  }
+  removePlace(i: number) {
+    this.patch({ prizePercents: this.settings().prizePercents.filter((_, j) => j !== i) });
+  }
+
+  // ---------- Perfiles ----------
+  loadProfile(id: string) {
+    const p = this.profiles().find((x) => x.id === id);
+    if (!p) return;
+    if (p.kind === ProfileKind.Chips) this.patch({ chips: structuredClone(p.chips) });
+    if (p.kind === ProfileKind.Blinds) this.patch({ levels: structuredClone(p.levels) });
+    if (p.kind === ProfileKind.Prizes) this.patch({ payoutMode: p.payoutMode, prizePercents: p.prizePercents.length ? [...p.prizePercents] : this.settings().prizePercents });
+  }
+
+  async saveProfile(kind: 'Chips' | 'Blinds' | 'Prizes') {
+    const v = await this.ui.prompt(this.i18n.translate('profiles.save'), [{ name: 'name', label: this.i18n.translate('profiles.name') }]);
+    if (!v?.['name']) return;
+    const s = this.settings();
+    const p = await this.ui.run(
+      this.api.createProfile(this.tricountId(), {
+        kind: kind as ProfileKind,
+        name: v['name'],
+        chips: kind === 'Chips' ? s.chips.map(normalizeChip) : undefined,
+        levels: kind === 'Blinds' ? s.levels.map(normalizeLevel) : undefined,
+        payoutMode: kind === 'Prizes' ? s.payoutMode : undefined,
+        prizePercents: kind === 'Prizes' ? s.prizePercents : undefined,
+      }),
+      this.i18n.translate('profiles.saved'),
+    );
+    if (p) this.profiles.update((list) => [...list, p]);
+  }
+}
+
+export function normalizeChip(c: ChipColor): ChipColor {
+  return { color: c.color.trim(), value: Number(c.value) || 0, countPerPlayer: Number(c.countPerPlayer) || 0 };
+}
+
+export function normalizeLevel(l: BlindLevel): BlindLevel {
+  const big = Number(l.big) || 0;
+  return { small: Number(l.small) || 0, big, ante: Number(l.ante) || 0, minutes: Number(l.minutes) || 0, isBreak: big === 0 };
+}
