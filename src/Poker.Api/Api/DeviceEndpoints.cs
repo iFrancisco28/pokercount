@@ -1,0 +1,85 @@
+using Microsoft.EntityFrameworkCore;
+using Poker.Api.Data;
+using Poker.Api.Domain;
+using Poker.Api.Timer;
+
+namespace Poker.Api.Api;
+
+/// <summary>Móviles: suscripción a avisos push, temporizador activo y aviso de vida cada 2 minutos.</summary>
+public static class DeviceEndpoints
+{
+    public static void MapDeviceEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/push/key", (IPushSender push) => new PushKeyDto(push.PublicKey))
+            .WithTags("Devices").WithName("GetPushKey").AllowAnonymous();
+
+        var g = app.MapGroup("/api/devices").WithTags("Devices").RequireAuthorization();
+
+        g.MapPost("/", async (RegisterDeviceRequest req, AppDbContext db, Access access) =>
+        {
+            var email = access.Email;
+            Device? device = null;
+            if (req.DeviceId is { } id) device = await db.Devices.FirstOrDefaultAsync(d => d.Id == id && d.AccountEmail == email);
+            if (device is null && req.PushEndpoint is not null)
+                device = await db.Devices.FirstOrDefaultAsync(d => d.PushEndpoint == req.PushEndpoint && d.AccountEmail == email);
+            if (device is null)
+            {
+                device = new Device { AccountEmail = email };
+                db.Devices.Add(device);
+            }
+            if (req.PushEndpoint is not null)
+            {
+                if (!Uri.TryCreate(req.PushEndpoint, UriKind.Absolute, out var uri) || uri.Scheme != "https")
+                    throw new DomainException("Suscripción push no válida.");
+                device.PushEndpoint = req.PushEndpoint;
+                device.PushP256dh = req.P256dh;
+                device.PushAuth = req.Auth;
+            }
+            await db.SaveChangesAsync();
+            return new DeviceDto(device.Id, device.PushEndpoint is not null, device.ActiveTimerGameId);
+        }).WithName("RegisterDevice");
+
+        g.MapPost("/timer/activate", async (TimerRequest req, Guid gameId, AppDbContext db, Access access, GameService games, TimerSignal signal) =>
+        {
+            var game = await access.Game(gameId);
+            GameRules.EnsureOpen(game);
+            var device = await Mine(db, access, req.DeviceId);
+            device.ActiveTimerGameId = game.Id;
+            device.LastHeartbeat = games.Now;
+            // Solo se avisa de los niveles que empiecen a partir de ahora.
+            game.LastNotifiedLevel = Math.Max(game.LastNotifiedLevel, Clock.State(game, games.Now).LevelIndex);
+            await db.SaveChangesAsync();
+            signal.Wake();
+            return await games.ToDto(game);
+        }).WithName("ActivateTimer");
+
+        g.MapPost("/timer/deactivate", async (TimerRequest req, AppDbContext db, Access access, TimerSignal signal) =>
+        {
+            var device = await Mine(db, access, req.DeviceId);
+            device.ActiveTimerGameId = null;
+            await db.SaveChangesAsync();
+            signal.Wake();
+            return new DeviceDto(device.Id, device.PushEndpoint is not null, null);
+        }).WithName("DeactivateTimer");
+
+        // Aviso de vida: mantiene el servidor despierto y, tras un reinicio, hace que el programador recalcule.
+        g.MapPost("/heartbeat", async (TimerRequest req, AppDbContext db, Access access, GameService games, TimerSignal signal) =>
+        {
+            var device = await Mine(db, access, req.DeviceId);
+            device.LastHeartbeat = games.Now;
+            await db.SaveChangesAsync();
+            signal.Wake();
+            if (device.ActiveTimerGameId is not { } gid) return new HeartbeatResult(false, null);
+            var game = await db.Games.FirstOrDefaultAsync(g => g.Id == gid);
+            if (game is null || game.Status == GameStatus.Finished) return new HeartbeatResult(false, null);
+            return new HeartbeatResult(true, GameService.ClockDto(game, games.Now));
+        }).WithName("Heartbeat");
+    }
+
+    private static async Task<Device> Mine(AppDbContext db, Access access, Guid deviceId)
+    {
+        var email = access.Email;
+        return await db.Devices.FirstOrDefaultAsync(d => d.Id == deviceId && d.AccountEmail == email)
+               ?? throw new NotFoundException("Este móvil no está registrado: recarga la app.");
+    }
+}

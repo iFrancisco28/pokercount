@@ -1,0 +1,118 @@
+using Microsoft.EntityFrameworkCore;
+using Poker.Api.Data;
+using Poker.Api.Domain;
+
+namespace Poker.Api.Api;
+
+public static class MovementEndpoints
+{
+    public static void MapMovementEndpoints(this IEndpointRouteBuilder app)
+    {
+        var g = app.MapGroup("/api/tricounts/{id:guid}").WithTags("Movements").RequireAuthorization();
+
+        g.MapGet("/movements", async (Guid id, bool? includeDeleted, AppDbContext db, Access access) =>
+        {
+            await access.Member(id);
+            var query = (includeDeleted ?? false) ? db.Movements.IgnoreQueryFilters() : db.Movements;
+            var movements = await query.Include(m => m.Lines).Where(m => m.TricountId == id)
+                .OrderByDescending(m => m.Date).ThenByDescending(m => m.CreatedAt).ToListAsync();
+            var gameIds = movements.Where(m => m.GameId is not null).Select(m => m.GameId!.Value).ToList();
+            var names = await db.Games.IgnoreQueryFilters().Where(x => gameIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name);
+            return movements.Select(m => ToDto(m, m.GameId is { } gid ? names.GetValueOrDefault(gid) : null)).ToList();
+        }).WithName("ListMovements");
+
+        g.MapPost("/movements", async (Guid id, MovementRequest req, AppDbContext db, Access access) =>
+        {
+            var me = await access.Member(id);
+            var movement = new Movement { TricountId = id };
+            await Apply(movement, req, me, db, access);
+            db.Movements.Add(movement);
+            await db.SaveChangesAsync();
+            return ToDto(movement, null);
+        }).WithName("CreateMovement");
+
+        g.MapPut("/movements/{movementId:guid}", async (Guid id, Guid movementId, MovementRequest req, AppDbContext db, Access access) =>
+        {
+            var me = await access.Member(id);
+            var movement = await Find(db, id, movementId);
+            if (movement.Type == MovementType.Game) throw new DomainException("Los movimientos de partida se corrigen desde la partida.");
+            // Las líneas se editan en su sitio para no borrar nada.
+            var sorted = movement.Lines.OrderBy(l => l.AmountCents).ToList();
+            var (from, to) = movement.Type == MovementType.Debt ? (sorted[0], sorted[^1]) : (sorted[^1], sorted[0]);
+            await Apply(movement, req, me, db, access, from, to);
+            await db.SaveChangesAsync();
+            return ToDto(movement, null);
+        }).WithName("UpdateMovement");
+
+        g.MapDelete("/movements/{movementId:guid}", async (Guid id, Guid movementId, AppDbContext db, Access access) =>
+        {
+            await access.Member(id);
+            var movement = await Find(db, id, movementId);
+            if (movement.Type == MovementType.Game) throw new DomainException("Para quitar una partida, borra la partida.");
+            movement.IsDeleted = true;
+            await db.SaveChangesAsync();
+            return Results.NoContent();
+        }).WithName("DeleteMovement");
+
+        g.MapPost("/movements/{movementId:guid}/restore", async (Guid id, Guid movementId, AppDbContext db, Access access) =>
+        {
+            await access.Member(id);
+            var movement = await db.Movements.IgnoreQueryFilters().Include(m => m.Lines)
+                .FirstOrDefaultAsync(m => m.Id == movementId && m.TricountId == id) ?? throw new NotFoundException("No existe ese movimiento.");
+            if (movement.Type == MovementType.Game) throw new DomainException("Para recuperar una partida, recupera la partida.");
+            movement.IsDeleted = false;
+            await db.SaveChangesAsync();
+            return ToDto(movement, null);
+        }).WithName("RestoreMovement");
+
+        // ---------- Registro de cambios (solo lectura) ----------
+        g.MapGet("/audit", async (Guid id, int? skip, int? take, AppDbContext db, Access access) =>
+        {
+            await access.Member(id);
+            var names = await db.People.IgnoreQueryFilters().Where(p => p.TricountId == id).ToDictionaryAsync(p => p.Id, p => p.Name);
+            var entries = await db.AuditEntries.Where(a => a.TricountId == id)
+                .OrderByDescending(a => a.At).ThenByDescending(a => a.Id)
+                .Skip(Math.Max(0, skip ?? 0)).Take(Math.Clamp(take ?? 50, 1, 200)).ToListAsync();
+            return entries.Select(a => new AuditEntryDto(a.Id, a.At, a.Account, a.PersonId,
+                a.PersonId is { } pid ? names.GetValueOrDefault(pid) : null, a.EntityType, a.EntityId, a.Action, a.Before, a.After)).ToList();
+        }).WithName("ListAudit");
+    }
+
+    private static async Task<Movement> Find(AppDbContext db, Guid tricountId, Guid movementId) =>
+        await db.Movements.Include(m => m.Lines).FirstOrDefaultAsync(m => m.Id == movementId && m.TricountId == tricountId)
+        ?? throw new NotFoundException("No existe ese movimiento.");
+
+    private static async Task Apply(Movement m, MovementRequest req, Person me, AppDbContext db, Access access,
+        MovementLine? fromLine = null, MovementLine? toLine = null)
+    {
+        if (req.Type == MovementType.Game) throw new DomainException("Los movimientos de partida los crea el juego.");
+        if (req.AmountCents <= 0) throw new DomainException("El importe debe ser mayor que 0.");
+        if (req.AmountCents > 100_000_000) throw new DomainException("El importe es demasiado grande.");
+        if (req.FromPersonId == req.ToPersonId) throw new DomainException("Elige dos personas distintas.");
+        await access.PersonIn(m.TricountId, req.FromPersonId);
+        await access.PersonIn(m.TricountId, req.ToPersonId);
+        if (req.RecordedByPersonId is { } rec) await access.PersonIn(m.TricountId, rec);
+
+        m.Type = req.Type;
+        m.Date = req.Date ?? m.Date;
+        m.RecordedByPersonId = req.RecordedByPersonId ?? me.Id;
+        // Deuda: From debe a To (From negativo). Reembolso: From paga a To (From positivo).
+        var sign = req.Type == MovementType.Debt ? -1 : 1;
+        fromLine ??= AddLine(m);
+        toLine ??= AddLine(m);
+        fromLine.PersonId = req.FromPersonId;
+        fromLine.AmountCents = sign * req.AmountCents;
+        toLine.PersonId = req.ToPersonId;
+        toLine.AmountCents = -sign * req.AmountCents;
+    }
+
+    private static MovementLine AddLine(Movement m)
+    {
+        var line = new MovementLine { TricountId = m.TricountId, MovementId = m.Id };
+        m.Lines.Add(line);
+        return line;
+    }
+
+    internal static MovementDto ToDto(Movement m, string? gameName) => new(m.Id, m.Type, m.GameId, gameName, m.Date, m.CreatedAt,
+        m.RecordedByPersonId, m.IsDeleted, m.Lines.Select(l => new MovementLineDto(l.PersonId, l.AmountCents)).ToList());
+}

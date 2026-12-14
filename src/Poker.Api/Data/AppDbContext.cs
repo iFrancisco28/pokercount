@@ -1,0 +1,111 @@
+using System.Linq.Expressions;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Poker.Api.Domain;
+
+namespace Poker.Api.Data;
+
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+{
+    public DbSet<Tricount> Tricounts => Set<Tricount>();
+    public DbSet<Person> People => Set<Person>();
+    public DbSet<Movement> Movements => Set<Movement>();
+    public DbSet<MovementLine> MovementLines => Set<MovementLine>();
+    public DbSet<Profile> Profiles => Set<Profile>();
+    public DbSet<Game> Games => Set<Game>();
+    public DbSet<GamePlayer> GamePlayers => Set<GamePlayer>();
+    public DbSet<Device> Devices => Set<Device>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity<Tricount>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.InviteCode).HasMaxLength(40);
+            e.HasIndex(x => x.InviteCode).IsUnique();
+            e.HasMany(x => x.People).WithOne().HasForeignKey(x => x.TricountId);
+        });
+
+        b.Entity<Person>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(60);
+            e.Property(x => x.AccountEmail).HasMaxLength(320);
+            e.HasIndex(x => new { x.TricountId, x.AccountEmail });
+        });
+
+        b.Entity<Movement>(e =>
+        {
+            e.HasIndex(x => x.TricountId);
+            e.HasIndex(x => x.GameId);
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+            e.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.MovementId);
+        });
+
+        b.Entity<MovementLine>(e => e.HasIndex(x => x.PersonId));
+
+        b.Entity<Profile>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(60);
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.PayoutMode).HasConversion<string>().HasMaxLength(20);
+            JsonColumn(e.Property(x => x.Chips));
+            JsonColumn(e.Property(x => x.Levels));
+            JsonColumn(e.Property(x => x.PrizePercents));
+        });
+
+        b.Entity<Game>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(80);
+            e.HasIndex(x => x.TricountId);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.PayoutMode).HasConversion<string>().HasMaxLength(20);
+            JsonColumn(e.Property(x => x.Chips));
+            JsonColumn(e.Property(x => x.Levels));
+            JsonColumn(e.Property(x => x.PrizePercents));
+            JsonColumn(e.Property(x => x.Pauses));
+            e.HasMany(x => x.Players).WithOne().HasForeignKey(x => x.GameId);
+            e.Ignore(x => x.StartingStack);
+        });
+
+        b.Entity<GamePlayer>(e => e.HasIndex(x => new { x.GameId, x.PersonId }).IsUnique());
+
+        b.Entity<Device>(e =>
+        {
+            e.Property(x => x.AccountEmail).HasMaxLength(320);
+            e.HasIndex(x => x.ActiveTimerGameId);
+        });
+
+        b.Entity<AuditEntry>(e =>
+        {
+            e.HasIndex(x => new { x.TricountId, x.At });
+            e.Property(x => x.EntityType).HasMaxLength(40);
+            e.Property(x => x.Action).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Before).HasColumnType("jsonb");
+            e.Property(x => x.After).HasColumnType("jsonb");
+        });
+
+        // Lo borrado no aparece en las consultas normales; se ve con IgnoreQueryFilters().
+        foreach (var type in b.Model.GetEntityTypes().Where(t => typeof(ISoftDeletable).IsAssignableFrom(t.ClrType)))
+        {
+            var param = Expression.Parameter(type.ClrType, "x");
+            var body = Expression.Not(Expression.Property(param, nameof(ISoftDeletable.IsDeleted)));
+            b.Entity(type.ClrType).HasQueryFilter(Expression.Lambda(body, param));
+        }
+    }
+
+    /// <summary>Guarda una lista como jsonb. El comparador hace que EF detecte cambios dentro de la lista.</summary>
+    private static void JsonColumn<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<List<T>> property)
+    {
+        property.HasColumnType("jsonb").HasConversion(
+            v => JsonSerializer.Serialize(v, Json),
+            v => JsonSerializer.Deserialize<List<T>>(v, Json) ?? new List<T>(),
+            new ValueComparer<List<T>>(
+                (a, c) => JsonSerializer.Serialize(a, Json) == JsonSerializer.Serialize(c, Json),
+                v => JsonSerializer.Serialize(v, Json).GetHashCode(),
+                v => JsonSerializer.Deserialize<List<T>>(JsonSerializer.Serialize(v, Json), Json)!));
+    }
+}

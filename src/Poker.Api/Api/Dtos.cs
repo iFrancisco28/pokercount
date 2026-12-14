@@ -1,0 +1,66 @@
+using Poker.Api.Domain;
+
+namespace Poker.Api.Api;
+
+// ---------- Tricount ----------
+public record TricountSummaryDto(Guid Id, string Name, Guid? MyPersonId, string? MyName, long MyBalanceCents, int PeopleCount, bool IsDeleted);
+public record CreateTricountRequest(string Name, string MyName);
+public record RenameRequest(string Name);
+public record PersonDto(Guid Id, string Name, bool IsLinked, bool IsMe, long BalanceCents, bool IsDeleted);
+public record TransferDto(Guid FromPersonId, Guid ToPersonId, long AmountCents);
+public record TricountDto(Guid Id, string Name, string InviteCode, Guid? MyPersonId, List<PersonDto> People, List<TransferDto> SuggestedTransfers);
+public record PersonRequest(string Name);
+public record ChooseMeRequest(Guid PersonId);
+
+// ---------- Invitaciones ----------
+public record InvitePersonDto(Guid Id, string Name, bool IsLinked, bool IsMe);
+public record InviteDto(Guid TricountId, string TricountName, bool AlreadyMember, List<InvitePersonDto> People);
+public record JoinRequest(Guid? PersonId, string? NewName);
+
+// ---------- Movimientos ----------
+public record MovementLineDto(Guid PersonId, long AmountCents);
+public record MovementDto(Guid Id, MovementType Type, Guid? GameId, string? GameName, DateTimeOffset Date, DateTimeOffset CreatedAt,
+    Guid? RecordedByPersonId, bool IsDeleted, List<MovementLineDto> Lines);
+/// <summary>Deuda: From debe a To. Reembolso: From paga a To.</summary>
+public record MovementRequest(MovementType Type, Guid FromPersonId, Guid ToPersonId, long AmountCents, DateTimeOffset? Date, Guid? RecordedByPersonId);
+
+// ---------- Registro ----------
+public record AuditEntryDto(long Id, DateTimeOffset At, string Account, Guid? PersonId, string? PersonName, string EntityType, Guid EntityId,
+    AuditAction Action, string? Before, string? After);
+
+// ---------- Perfiles ----------
+public record ProfileDto(Guid Id, ProfileKind Kind, string Name, List<ChipColor> Chips, List<BlindLevel> Levels, PayoutMode PayoutMode, List<int> PrizePercents);
+public record ProfileRequest(ProfileKind Kind, string Name, List<ChipColor>? Chips, List<BlindLevel>? Levels, PayoutMode? PayoutMode, List<int>? PrizePercents);
+public record GenerateBlindsRequest(long StartBig, double Factor, int Minutes, int Count, bool WithAnte, int BreakEvery, int BreakMinutes);
+
+// ---------- Partidas ----------
+public record GameSummaryDto(Guid Id, string Name, GameStatus Status, PayoutMode PayoutMode, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt,
+    int PlayerCount, long PotCents, bool IsDeleted);
+public record CreateGameRequest(string Name, List<Guid> PlayerPersonIds, PayoutMode PayoutMode, long BuyInCents, long RebuyCents,
+    List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents);
+public record GameSettingsRequest(string Name, PayoutMode PayoutMode, long BuyInCents, long RebuyCents,
+    List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents);
+public record GamePlayerDto(Guid PersonId, string Name, int Rebuys, long? FinalChips, int? OutOrder, int? Position, long PaidInCents,
+    long? PayoutCents, long? NetCents);
+public record ClockDto(int LevelIndex, double ElapsedSeconds, double? RemainingSeconds, bool IsPaused, DateTimeOffset? NextChangeAt,
+    List<DateTimeOffset> UpcomingChanges, DateTimeOffset ServerNow, string Version);
+public record GameDto(Guid Id, Guid TricountId, string Name, GameStatus Status, PayoutMode PayoutMode, long BuyInCents, long RebuyCents,
+    List<ChipColor> Chips, List<BlindLevel> Levels, List<int> PrizePercents, long StartingStack, long PotCents, long ExpectedChips,
+    DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, Guid? MovementId, List<GamePlayerDto> Players, ClockDto Clock,
+    int ActiveTimerDevices, bool IsDeleted);
+public record AddPlayerRequest(Guid PersonId);
+public record EditPlayerRequest(int Rebuys, long? FinalChips, int? OutOrder);
+public record RebuyRequest(int Delta);
+public record OutRequest(long? FinalChips);
+public record FinishRequest(List<FinalChipsDto>? FinalChips);
+public record FinalChipsDto(Guid PersonId, long Chips);
+public record ShiftLevelRequest(int Delta);
+/// <summary>Resultado de una acción sobre una partida: su estado y, si hace falta, un aviso.</summary>
+public record GameActionResult(GameDto Game, string? Warning);
+
+// ---------- Dispositivos y temporizador ----------
+public record PushKeyDto(string? PublicKey);
+public record RegisterDeviceRequest(Guid? DeviceId, string? PushEndpoint, string? P256dh, string? Auth);
+public record DeviceDto(Guid Id, bool HasPush, Guid? ActiveTimerGameId);
+public record TimerRequest(Guid DeviceId);
+public record HeartbeatResult(bool StillActive, ClockDto? Clock);
