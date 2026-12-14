@@ -134,7 +134,7 @@ export class TricountPage {
   // ---------- Movimientos ----------
   newMovement(type: 'Debt' | 'Reimbursement') {
     const me = this.tricount()?.myPersonId ?? '';
-    this.form.set({ type: type as MovementType, from: '', to: '', amount: '', date: new Date().toISOString().slice(0, 10), recordedBy: me });
+    this.form.set({ type: type as MovementType, from: '', to: '', amount: '', date: localDate(new Date()), recordedBy: me });
   }
 
   editMovement(m: MovementDto) {
@@ -247,8 +247,13 @@ export class TricountPage {
   pretty(json: string | undefined) {
     if (!json) return '';
     try {
+      // Los ids de persona se muestran con su nombre; los ids técnicos se omiten.
       return Object.entries(JSON.parse(json))
-        .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`)
+        .filter(([k]) => k !== 'Id' && k !== 'TricountId')
+        .map(([k, v]) => {
+          const text = typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v);
+          return `${k}: ${this.names().get(text) ?? text}`;
+        })
         .join('\n');
     } catch {
       return json;
@@ -296,4 +301,9 @@ export class TricountPage {
     const r = await this.ui.run(this.api.deleteTricount(this.id()), this.i18n.translate('common.deletedRecoverable'));
     if (r !== undefined) this.router.navigate(['/'], { replaceUrl: true });
   }
+}
+
+/** "2026-12-15" en la zona horaria del móvil (toISOString daría la fecha UTC). */
+function localDate(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

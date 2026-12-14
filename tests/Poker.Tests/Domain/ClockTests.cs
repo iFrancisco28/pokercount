@@ -112,5 +112,7 @@ public class ClockTests
         Assert.Equal(0, blinds[0].Ante);
         Assert.True(blinds[5].Ante > 0);
         Clock.ValidateLevels(levels);
+        // Valores "de mesa" (1; 1,5; 2; 2,5; 3; 4; 5; 6; 7,5; 8 × 10ⁿ), siempre crecientes.
+        Assert.Equal([25L, 40L, 60L, 80L], blinds.Take(4).Select(l => l.Small));
     }
 }

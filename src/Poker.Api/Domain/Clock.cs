@@ -84,10 +84,14 @@ public static class Clock
         if (startBig <= 0 || factor < 1 || count < 1) throw new DomainException("Parámetros de ciegas no válidos.");
         var levels = new List<BlindLevel>();
         var big = (double)startBig;
+        long previousSmall = 0;
         for (var i = 0; i < count; i++)
         {
-            var b = Nice((long)Math.Round(big));
-            levels.Add(new BlindLevel { Small = Math.Max(1, b / 2), Big = b, Ante = withAnte && i >= 3 ? Math.Max(1, b / 10) : 0, Minutes = minutes });
+            // La ciega pequeña se redondea a un valor "de mesa" (25, 50, 75, 100, 150, 200...) y la grande es el doble.
+            var small = NiceAtLeast(big / 2, previousSmall + 1);
+            previousSmall = small;
+            var b = small * 2;
+            levels.Add(new BlindLevel { Small = small, Big = b, Ante = withAnte && i >= 3 ? NiceAtLeast(b / 10.0, 1) : 0, Minutes = minutes });
             if (breakEvery > 0 && (i + 1) % breakEvery == 0 && i < count - 1)
                 levels.Add(new BlindLevel { Minutes = breakMinutes });
             big *= factor;
@@ -95,12 +99,18 @@ public static class Clock
         return levels;
     }
 
-    private static long Nice(long value)
+    private static readonly double[] Mantissas = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 8];
+
+    /// <summary>El valor "bonito" más cercano a target que sea al menos min.</summary>
+    private static long NiceAtLeast(double target, long min)
     {
-        if (value < 10) return value % 2 == 0 ? value : value + 1;
-        var magnitude = (long)Math.Pow(10, Math.Floor(Math.Log10(value)) - 1);
-        var step = magnitude * 5 >= 10 ? magnitude * 5 : 10;
-        if (value < 100) step = 10;
-        return Math.Max(step, (long)Math.Round((double)value / step) * step);
+        var candidates = new List<long>();
+        for (var exp = 0; exp <= 9; exp++)
+            foreach (var m in Mantissas)
+            {
+                var v = m * Math.Pow(10, exp);
+                if (v == Math.Floor(v)) candidates.Add((long)v);
+            }
+        return candidates.Where(c => c >= min).OrderBy(c => Math.Abs(Math.Log(c) - Math.Log(Math.Max(1, target)))).First();
     }
 }

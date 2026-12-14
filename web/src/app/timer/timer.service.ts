@@ -35,12 +35,13 @@ export class TimerService {
   /** Registra el móvil (y su suscripción push si hay permiso). Devuelve el id del dispositivo. */
   async ensureDevice(askPush: boolean): Promise<string> {
     let subscription: PushSubscriptionJSON | null = null;
-    if (askPush && this.swPush?.isEnabled) {
+    if (askPush && this.swPush?.isEnabled && 'PushManager' in window) {
       try {
         const key = (await firstValueFrom(this.api.getPushKey())).publicKey;
-        if (key) {
-          const sub = await this.swPush.requestSubscription({ serverPublicKey: key });
-          subscription = sub.toJSON();
+        // Si el service worker no llega a registrarse, Angular espera para siempre: se corta a los 15 s.
+        if (key && (await withTimeout(navigator.serviceWorker.getRegistration(), 5000))) {
+          const sub = await withTimeout(this.swPush.requestSubscription({ serverPublicKey: key }), 15000);
+          subscription = sub?.toJSON() ?? null;
         }
       } catch (e) {
         console.warn('Sin avisos push', e);
@@ -67,13 +68,15 @@ export class TimerService {
     this.lastError.set(null);
     this.gameName = game.name;
     this.unlockAudio();
-    const deviceId = await this.ensureDevice(true);
+    const deviceId = await this.ensureDevice(false);
     const updated = await firstValueFrom(this.api.activateTimer({ deviceId }, game.id));
     this.activeGameId.set(game.id);
     localStorage.setItem(ACTIVE_KEY, game.id);
     this.build(updated.clock, updated);
     this.startHeartbeat();
     this.readBattery('start');
+    // Los avisos push se piden después, sin bloquear: el pitido va en la pista, el aviso es un extra.
+    this.ensureDevice(true).catch(() => undefined);
     return updated;
   }
 
@@ -192,4 +195,9 @@ export class TimerService {
       /* no disponible (iPhone): se apunta a mano */
     }
   }
+}
+
+/** Devuelve null si la promesa no termina a tiempo. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
 }
