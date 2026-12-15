@@ -19,9 +19,21 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+Set-Location (Join-Path $PSScriptRoot '..')
+
+# Las CLI recién instaladas pueden no estar aún en el PATH de esta terminal.
+function Find-Exe([string] $name, [string] $fallback) {
+  $cmd = Get-Command $name -ErrorAction SilentlyContinue
+  if ($cmd) { return $cmd.Source }
+  if (Test-Path $fallback) { return $fallback }
+  throw "No encuentro '$name'. Instálalo o abre una terminal nueva."
+}
+$azExe = Find-Exe 'az' 'C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin\az.cmd'
+$ghExe = Find-Exe 'gh' (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\GitHub.cli_Microsoft.Winget.Source_8wekyb3d8bbwe\bin\gh.exe')
+
 # Ejecuta la CLI de Azure y para el script si falla (en PowerShell un comando externo que falla no lo para solo).
 function azx {
-  $out = & az @args
+  $out = & $azExe @args
   if ($LASTEXITCODE -ne 0) { throw "Falló: az $($args -join ' ')" }
   $out
 }
@@ -60,6 +72,9 @@ if ($sku -ne 'F1') { throw "El plan no es F1 (es $sku). Paro para no generar cos
 Write-Host '2/6 Web app con .NET 10...'
 azx webapp create -g $ResourceGroup -p "$AppName-plan" -n $AppName --runtime 'DOTNETCORE:10.0' | Out-Null
 azx webapp update -g $ResourceGroup -n $AppName --https-only true | Out-Null
+# Azure puede dar una dirección con sufijo aleatorio (nombre-xxxx.region.azurewebsites.net): se lee la real.
+$hostName = azx webapp show -g $ResourceGroup -n $AppName --query defaultHostName -o tsv
+Write-Host "   Dirección de la app: https://$hostName"
 
 Write-Host '3/6 Claves VAPID para los avisos push...'
 docker compose build app | Out-Null
@@ -70,7 +85,7 @@ $private = ($vapid | Select-String 'Push__PrivateKey=').ToString().Split('=', 2)
 Write-Host '4/6 Configuración (se guarda en Azure, nunca en el código)...'
 azx webapp config appsettings set -g $ResourceGroup -n $AppName --settings `
   "ConnectionStrings__Db=$DbConnection" `
-  "Push__PublicKey=$public" "Push__PrivateKey=$private" "Push__Subject=https://$AppName.azurewebsites.net" `
+  "Push__PublicKey=$public" "Push__PrivateKey=$private" "Push__Subject=https://$hostName" `
   'ASPNETCORE_ENVIRONMENT=Production' | Out-Null
 
 Write-Host '5/6 Identidad para GitHub Actions con OIDC (sin guardar claves de Azure)...'
@@ -92,10 +107,10 @@ azx role assignment create --assignee $appId --role 'Website Contributor' --scop
 Write-Host '6/6 Secretos y variable en GitHub...'
 $tenant = azx account show --query tenantId -o tsv
 $subscription = azx account show --query id -o tsv
-gh secret set AZURE_CLIENT_ID --repo $Repo --body $appId
-gh secret set AZURE_TENANT_ID --repo $Repo --body $tenant
-gh secret set AZURE_SUBSCRIPTION_ID --repo $Repo --body $subscription
-gh variable set AZURE_WEBAPP_NAME --repo $Repo --body $AppName
+& $ghExe secret set AZURE_CLIENT_ID --repo $Repo --body $appId
+& $ghExe secret set AZURE_TENANT_ID --repo $Repo --body $tenant
+& $ghExe secret set AZURE_SUBSCRIPTION_ID --repo $Repo --body $subscription
+& $ghExe variable set AZURE_WEBAPP_NAME --repo $Repo --body $AppName
 
 Write-Host 'Alerta de presupuesto de 1 € (gratis: solo avisa por correo)...'
 try {
@@ -112,5 +127,8 @@ try {
 }
 
 Write-Host ""
-Write-Host "Listo. Al subir a main, GitHub Actions desplegará en https://$AppName.azurewebsites.net"
-Write-Host "Añade esa dirección como 'Origen de JavaScript autorizado' en el cliente OAuth de Google."
+Write-Host "Listo. Al subir a main, GitHub Actions desplegará en https://$hostName"
+Write-Host ""
+Write-Host "Falta un paso en Google (https://console.cloud.google.com/auth/clients?project=pokercount):"
+Write-Host "  en el cliente 'PokerCount web', añade https://$hostName a 'Orígenes autorizados de JavaScript'."
+Write-Host "Para publicar la app: página principal https://$hostName y privacidad https://$hostName/privacidad"
