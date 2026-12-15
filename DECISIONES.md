@@ -36,6 +36,15 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - Se crean, editan, duplican y borran en *Ajustes → Perfiles*. Al crear una partida se elige uno de cada tipo (por defecto Estándar, Estándar y Proporcional) y se retoca solo para esa partida.
 - Buy-in y rebuy por defecto: 10 €.
 
+## Día a día (tras probarla como un jugador)
+
+- **Contar fichas**: al irse alguien en cash y al cerrar, cada jugador se cuenta **por fichas** (cuántas de cada color; la app suma los puntos y enseña lo que vale cada color en €) o **por puntos**. Al cerrar se ve en vivo cuántos puntos quedan por contar, y cuando solo falta uno hay un botón "Poner el resto a X".
+- Si el **rebuy no da puntos enteros** (p. ej. stack de 131 puntos y rebuy a mitad de precio), la app avisa al configurarla: se redondean las fichas y ese redondeo se reparte entre todos al cerrar, para que el tricount siga sumando 0.
+- **Concepto opcional** en deudas y reembolsos ("Pizzas del jueves"). Las partidas ya tenían nombre.
+- **Quien crea la partida tiene el temporizador activo por defecto** (lo pedía el diseño y faltaba).
+- En cash no se muestran posiciones; los que se van muestran "se fue con N puntos (X €)". Al terminar, los resultados van de quien más gana a quien más pierde, con un botón a los saldos.
+- **Diseño**: tema de mesa de casino (tapete verde, dorado, tipografía Outfit empaquetada), avatares de colores, barras de saldo, pagos sugeridos "A → B", reloj de la partida como una mesa con barra de progreso y fichas dibujadas como fichas de verdad.
+
 ## Temporizador
 
 - **Programador en el servidor** (`TimerScheduler`): duerme hasta el siguiente cambio de nivel de las partidas con algún móvil activo (máximo 10 min) y se despierta antes si algo cambia (pausa, ciegas, aviso de vida). No guarda estado en memoria: tras un reinicio lo recalcula todo desde la base de datos. Para no repetir avisos guarda en la partida el último nivel avisado.
@@ -61,8 +70,15 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 
 ## Comprobado y sin comprobar
 
-- ✅ 46 tests de .NET (dominio + API contra Postgres real con Testcontainers) y 11 tests de la web.
+- ✅ 59 tests de .NET (incluidas 1.600 partidas cash generadas al azar con stacks, buy-ins y rebuys distintos) (dominio + API contra Postgres real con Testcontainers) y 11 tests de la web.
 - ✅ Probado en el navegador integrado (tamaño móvil): login, crear tricount, invitar y unirse, deudas, saldos, reembolso "hecho", nueva partida, temporizador activo, pausa, saltar nivel, eliminar, cerrar e insertar en el tricount, y registro.
 - ⚠️ **Service worker y avisos push**: el navegador integrado no deja registrar service workers, así que no los he podido probar. El servidor envía los avisos (probado con un emisor falso en los tests). Falta probarlos en un móvil real con la web desplegada en HTTPS.
 - ⚠️ **Pista con el móvil bloqueado** en una partida real de 2 a 4 horas: sigue siendo la decisión abierta del diseño. Hay que probarlo en tus móviles.
 - ⚠️ **Login con Google**: el código está hecho (Google Identity Services y validación del token en el servidor), pero hace falta crear el ID de cliente en Google Cloud (ver README).
+
+## Azure (cómo quedó)
+
+- App en **https://pokercount-fran.azurewebsites.net**, plan **F1 gratis** en **Spain Central** (West Europe no aceptaba clientes nuevos).
+- **Políticas** en la suscripción que solo permiten crear planes F1 y webs de App Service (probado: un plan B1 y una cuenta de almacenamiento se rechazan). Quitar con `scripts/azure-policies.ps1 -Remove`.
+- **Aviso por correo** si el gasto real del mes pasa de 0,01 € (presupuesto de 1 € con umbral del 1 %).
+- GitHub ahora identifica el repo con sus ids numéricos al iniciar sesión en Azure (`repo:iFrancisco28@145324444/pokercount@1498431532:...`); hay credenciales para los dos formatos.

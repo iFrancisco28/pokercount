@@ -80,6 +80,11 @@ export class TimerService {
     return updated;
   }
 
+  /** Desbloquea el audio dentro de un toque del usuario, para poder activar el temporizador justo después. */
+  prime() {
+    this.unlockAudio();
+  }
+
   /** Vuelve a poner en marcha la pista tras recargar la página (también necesita un toque). */
   async resume(game: GameDto) {
     if (this.activeGameId() !== game.id) return;

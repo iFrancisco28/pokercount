@@ -42,6 +42,8 @@ public class Movement : ITricountScoped, ISoftDeletable
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid TricountId { get; set; }
     public MovementType Type { get; set; }
+    /// <summary>Concepto opcional ("Cena del sábado", "Préstamo gasolina"...).</summary>
+    public string? Description { get; set; }
     public Guid? GameId { get; set; }
     public DateTimeOffset Date { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

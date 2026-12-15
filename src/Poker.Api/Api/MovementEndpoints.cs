@@ -94,6 +94,9 @@ public static class MovementEndpoints
         if (req.RecordedByPersonId is { } rec) await access.PersonIn(m.TricountId, rec);
 
         m.Type = req.Type;
+        var description = req.Description?.Trim();
+        if (description?.Length > 80) throw new DomainException("El concepto es demasiado largo (máx. 80).");
+        m.Description = string.IsNullOrEmpty(description) ? null : description;
         m.Date = req.Date ?? m.Date;
         m.RecordedByPersonId = req.RecordedByPersonId ?? me.Id;
         // Deuda: From debe a To (From negativo). Reembolso: From paga a To (From positivo).
@@ -113,6 +116,6 @@ public static class MovementEndpoints
         return line;
     }
 
-    internal static MovementDto ToDto(Movement m, string? gameName) => new(m.Id, m.Type, m.GameId, gameName, m.Date, m.CreatedAt,
+    internal static MovementDto ToDto(Movement m, string? gameName) => new(m.Id, m.Type, m.Description, m.GameId, gameName, m.Date, m.CreatedAt,
         m.RecordedByPersonId, m.IsDeleted, m.Lines.Select(l => new MovementLineDto(l.PersonId, l.AmountCents)).ToList());
 }

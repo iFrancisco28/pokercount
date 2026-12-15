@@ -1,4 +1,4 @@
-﻿namespace Poker.Api.Domain;
+namespace Poker.Api.Domain;
 
 public class DomainException(string message) : Exception(message);
 
@@ -73,6 +73,10 @@ public static class Payouts
     /// <summary>Fichas que da un rebuy: su precio al valor de la ficha.</summary>
     public static long RebuyChips(Game game) =>
         game.BuyInCents > 0 ? (long)Math.Round((decimal)game.RebuyCents * game.StartingStack / game.BuyInCents) : 0;
+
+    /// <summary>¿El precio del rebuy da un número entero de puntos? Si no, se redondea y el redondeo se reparte al cerrar.</summary>
+    public static bool RebuyChipsAreExact(Game game) =>
+        game.BuyInCents <= 0 || game.RebuyCents * game.StartingStack % game.BuyInCents == 0;
 
     /// <summary>Fichas que deberían quedar en la mesa: todo lo pagado al valor de la ficha.</summary>
     public static long ExpectedChips(Game game) => game.Players.Sum(p => game.StartingStack + p.Rebuys * RebuyChips(game));

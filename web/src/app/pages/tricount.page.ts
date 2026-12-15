@@ -14,6 +14,7 @@ import {
   ApiClient, AuditEntryDto, GameSummaryDto, MovementDto, MovementType, PersonDto, ProfileDto, TransferDto, TricountDto,
 } from '../api/api-client';
 import { MoneyPipe, balanceColor, money, toCents } from '../core/format';
+import { Avatar } from '../core/avatar';
 import { Ui } from '../core/ui.service';
 
 type Tab = 'balances' | 'movements' | 'games' | 'people' | 'log' | 'settings';
@@ -21,6 +22,7 @@ type Tab = 'balances' | 'movements' | 'games' | 'people' | 'log' | 'settings';
 interface MovementForm {
   id?: string;
   type: MovementType;
+  description: string;
   from: string;
   to: string;
   amount: string;
@@ -31,13 +33,41 @@ interface MovementForm {
 @Component({
   selector: 'app-tricount',
   imports: [
-    FormsModule, RouterLink, DatePipe, TranslocoPipe, MoneyPipe, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
+    FormsModule, RouterLink, DatePipe, TranslocoPipe, MoneyPipe, Avatar, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
     IonSegment, IonSegmentButton, IonLabel, IonList, IonListHeader, IonItem, IonNote, IonBadge, IonButton, IonIcon,
     IonRefresher, IonRefresherContent, IonItemSliding, IonItemOptions, IonItemOption, IonModal, IonSelect,
     IonSelectOption, IonInput, IonToggle,
   ],
   templateUrl: './tricount.page.html',
   styles: `
+    .section-title { font-family: var(--pc-display); font-weight: 650; color: var(--pc-gold); font-size: 1.15rem; margin: 22px 20px 10px; }
+    .balances, .transfer { margin: 0 16px; }
+    .balances { background: var(--pc-card); border: 1px solid var(--pc-card-border); border-radius: var(--pc-radius); padding: 6px 12px; }
+    .bal-row { display: grid; grid-template-columns: 34px minmax(60px, 1fr) 1.2fr auto; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .bal-row:last-child { border-bottom: none; }
+    .bal-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .me { font-size: .7rem; color: #1d1503; background: var(--pc-gold); border-radius: 999px; padding: 1px 7px; margin-left: 4px; vertical-align: middle; }
+    .bar { display: grid; grid-template-columns: 1fr 1fr; height: 10px; background: rgba(255,255,255,.06); border-radius: 999px; overflow: hidden; }
+    .half { display: flex; }
+    .half.neg { justify-content: flex-end; border-right: 1px solid rgba(255,255,255,.25); }
+    .half span { display: block; height: 100%; border-radius: 999px; transition: width .4s ease; }
+    .half.neg span { background: linear-gradient(90deg, #ff8a8a, var(--pc-red)); }
+    .half.pos span { background: linear-gradient(90deg, var(--pc-green), #9cf5c4); }
+    .bal-amount { min-width: 86px; text-align: right; }
+    .transfer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 10px;
+      background: var(--pc-card); border: 1px solid var(--pc-card-border); border-radius: var(--pc-radius); }
+    .who { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .arrow { color: var(--pc-gold); font-weight: 700; }
+    .names { margin-left: 6px; min-width: 0; font-size: .9rem; }
+    .names .pc-amount { font-size: 1.1rem; color: var(--pc-gold); }
+    .live { display: flex; align-items: center; gap: 14px; margin: 14px 16px 0; padding: 14px 16px; border-radius: 18px; text-decoration: none; color: inherit;
+      background: linear-gradient(135deg, rgba(61,220,132,.22), rgba(255,255,255,.04)); border: 1px solid rgba(61,220,132,.45); box-shadow: 0 10px 28px rgba(0,0,0,.3); }
+    .live ion-icon { font-size: 1.8rem; color: var(--pc-green); margin-left: auto; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--pc-green); box-shadow: 0 0 0 0 rgba(61,220,132,.7); animation: pulse 1.6s infinite; flex: none; }
+    @keyframes pulse { 70% { box-shadow: 0 0 0 12px rgba(61,220,132,0); } 100% { box-shadow: 0 0 0 0 rgba(61,220,132,0); } }
+    .live-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--pc-green); font-weight: 700; }
+    .live-name { font-family: var(--pc-display); font-weight: 700; font-size: 1.2rem; }
+    .concept { font-family: var(--pc-display); font-weight: 650; }
     .lines { font-size: 0.85rem; }
     .pos { color: var(--ion-color-success); }
     .neg { color: var(--ion-color-danger); }
@@ -110,6 +140,12 @@ export class TricountPage {
     }
   }
 
+  /** Ancho de la barra de saldo, relativo al saldo más grande (en valor absoluto). */
+  barWidth(cents: number) {
+    const max = Math.max(1, ...this.people().map((p) => Math.abs(p.balanceCents)));
+    return Math.max(4, (Math.abs(cents) / max) * 100);
+  }
+
   name(id: string | undefined) {
     return (id && this.names().get(id)) ?? '?';
   }
@@ -124,7 +160,7 @@ export class TricountPage {
     const m = await this.ui.run(
       this.api.createMovement(this.id(), {
         type: MovementType.Reimbursement, fromPersonId: t.fromPersonId, toPersonId: t.toPersonId, amountCents: t.amountCents,
-        date: undefined, recordedByPersonId: undefined,
+        date: undefined, recordedByPersonId: undefined, description: undefined,
       }),
       this.i18n.translate('balances.done'),
     );
@@ -134,7 +170,7 @@ export class TricountPage {
   // ---------- Movimientos ----------
   newMovement(type: 'Debt' | 'Reimbursement') {
     const me = this.tricount()?.myPersonId ?? '';
-    this.form.set({ type: type as MovementType, from: '', to: '', amount: '', date: localDate(new Date()), recordedBy: me });
+    this.form.set({ type: type as MovementType, description: '', from: '', to: '', amount: '', date: localDate(new Date()), recordedBy: me });
   }
 
   editMovement(m: MovementDto) {
@@ -145,7 +181,7 @@ export class TricountPage {
     const sorted = [...m.lines].sort((a, b) => a.amountCents - b.amountCents);
     const [from, to] = m.type === MovementType.Debt ? [sorted[0], sorted[1]] : [sorted[1], sorted[0]];
     this.form.set({
-      id: m.id, type: m.type, from: from.personId, to: to.personId, amount: String(Math.abs(from.amountCents) / 100),
+      id: m.id, type: m.type, description: m.description ?? '', from: from.personId, to: to.personId, amount: String(Math.abs(from.amountCents) / 100),
       date: m.date.slice(0, 10), recordedBy: m.recordedByPersonId ?? '',
     });
   }
@@ -162,6 +198,7 @@ export class TricountPage {
     const req = {
       type: f.type, fromPersonId: f.from, toPersonId: f.to, amountCents: cents,
       date: new Date(f.date + 'T12:00:00').toISOString(), recordedByPersonId: f.recordedBy || undefined,
+      description: f.description.trim() || undefined,
     };
     const r = await this.ui.run(f.id ? this.api.updateMovement(this.id(), f.id, req) : this.api.createMovement(this.id(), req));
     if (r) {

@@ -2141,6 +2141,10 @@
           "type": {
             "$ref": "#/components/schemas/MovementType"
           },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
           "gameId": {
             "type": "string",
             "format": "guid",
@@ -2229,6 +2233,10 @@
           "recordedByPersonId": {
             "type": "string",
             "format": "guid",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
             "nullable": true
           }
         }
