@@ -8,6 +8,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiClient, PersonDto } from '../api/api-client';
 import { toCents } from '../core/format';
 import { Ui } from '../core/ui.service';
+import { TimerService } from '../timer/timer.service';
 import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalizeLevel } from '../game/settings-editor';
 
 @Component({
@@ -52,6 +53,7 @@ export class NewGamePage implements OnInit {
   private ui = inject(Ui);
   private router = inject(Router);
   private i18n = inject(TranslocoService);
+  private timer = inject(TimerService);
 
   people = signal<PersonDto[]>([]);
   selected = signal(new Set<string>());
@@ -81,6 +83,8 @@ export class NewGamePage implements OnInit {
     const buyIn = toCents(s.buyIn);
     const rebuy = toCents(s.rebuy || '0');
     if (!(buyIn > 0) || !(rebuy >= 0)) return this.ui.toast(this.i18n.translate('game.badMoney'), 'warning');
+    // Quien crea la partida tiene el temporizador activo por defecto: se desbloquea el audio en este mismo toque.
+    this.timer.prime();
     this.busy.set(true);
     const game = await this.ui.run(
       this.api.createGame(this.id(), {
@@ -94,7 +98,14 @@ export class NewGamePage implements OnInit {
         prizePercents: s.payoutMode === 'TopPercent' ? s.prizePercents.map(Number) : undefined,
       }),
     );
+    if (game) {
+      try {
+        await this.timer.activate(game);
+      } catch {
+        await this.ui.toast(this.i18n.translate('timer.error'), 'warning');
+      }
+      this.router.navigate(['/games', game.id], { replaceUrl: true });
+    }
     this.busy.set(false);
-    if (game) this.router.navigate(['/games', game.id], { replaceUrl: true });
   }
 }

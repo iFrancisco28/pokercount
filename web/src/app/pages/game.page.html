@@ -188,7 +188,13 @@
         <ion-list inset>
           @for (p of stillIn(); track p.personId) {
             <ion-item>
-              <ion-input [label]="p.name" type="number" inputmode="numeric" [value]="finishing()?.[p.personId]" (ionInput)="setFinishChips(p.personId, $any($event.detail.value))" />
+              <ion-label>
+                {{ p.name }}
+                <p>{{ worth(finishing()?.[p.personId]) | money }}</p>
+              </ion-label>
+              <ion-input slot="end" class="finish-points" type="number" inputmode="numeric" [placeholder]="'count.points' | transloco"
+                [value]="finishing()?.[p.personId]" (ionInput)="setFinishChips(p.personId, $any($event.detail.value))" />
+              <ion-button slot="end" fill="outline" size="small" (click)="countFor(p.personId, p.name)">{{ 'count.count' | transloco }}</ion-button>
             </ion-item>
           }
         </ion-list>

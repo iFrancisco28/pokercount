@@ -2584,6 +2584,7 @@ export interface JoinRequest {
 export interface MovementDto {
     id: string;
     type: MovementType;
+    description: string | undefined;
     gameId: string | undefined;
     gameName: string | undefined;
     date: string;
@@ -2611,6 +2612,7 @@ export interface MovementRequest {
     amountCents: number;
     date: string | undefined;
     recordedByPersonId: string | undefined;
+    description: string | undefined;
 }
 
 export interface AuditEntryDto {

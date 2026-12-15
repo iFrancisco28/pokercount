@@ -21,6 +21,7 @@ type Tab = 'balances' | 'movements' | 'games' | 'people' | 'log' | 'settings';
 interface MovementForm {
   id?: string;
   type: MovementType;
+  description: string;
   from: string;
   to: string;
   amount: string;
@@ -124,7 +125,7 @@ export class TricountPage {
     const m = await this.ui.run(
       this.api.createMovement(this.id(), {
         type: MovementType.Reimbursement, fromPersonId: t.fromPersonId, toPersonId: t.toPersonId, amountCents: t.amountCents,
-        date: undefined, recordedByPersonId: undefined,
+        date: undefined, recordedByPersonId: undefined, description: undefined,
       }),
       this.i18n.translate('balances.done'),
     );
@@ -134,7 +135,7 @@ export class TricountPage {
   // ---------- Movimientos ----------
   newMovement(type: 'Debt' | 'Reimbursement') {
     const me = this.tricount()?.myPersonId ?? '';
-    this.form.set({ type: type as MovementType, from: '', to: '', amount: '', date: localDate(new Date()), recordedBy: me });
+    this.form.set({ type: type as MovementType, description: '', from: '', to: '', amount: '', date: localDate(new Date()), recordedBy: me });
   }
 
   editMovement(m: MovementDto) {
@@ -145,7 +146,7 @@ export class TricountPage {
     const sorted = [...m.lines].sort((a, b) => a.amountCents - b.amountCents);
     const [from, to] = m.type === MovementType.Debt ? [sorted[0], sorted[1]] : [sorted[1], sorted[0]];
     this.form.set({
-      id: m.id, type: m.type, from: from.personId, to: to.personId, amount: String(Math.abs(from.amountCents) / 100),
+      id: m.id, type: m.type, description: m.description ?? '', from: from.personId, to: to.personId, amount: String(Math.abs(from.amountCents) / 100),
       date: m.date.slice(0, 10), recordedBy: m.recordedByPersonId ?? '',
     });
   }
@@ -162,6 +163,7 @@ export class TricountPage {
     const req = {
       type: f.type, fromPersonId: f.from, toPersonId: f.to, amountCents: cents,
       date: new Date(f.date + 'T12:00:00').toISOString(), recordedByPersonId: f.recordedBy || undefined,
+      description: f.description.trim() || undefined,
     };
     const r = await this.ui.run(f.id ? this.api.updateMovement(this.id(), f.id, req) : this.api.createMovement(this.id(), req));
     if (r) {

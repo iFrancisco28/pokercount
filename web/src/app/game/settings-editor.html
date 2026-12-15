@@ -105,6 +105,7 @@
       <b>{{ 'game.stack' | transloco: { n: stack() } }}</b>
       @if (show('money') && chipValueCents() > 0) {
         <p>{{ 'game.chipValue' | transloco: { v: money(chipValueCents() * 1000), r: rebuyChips() } }}</p>
+        @if (rebuyNotExact()) { <p class="sum-bad">{{ 'game.rebuyNotExact' | transloco }}</p> }
       }
     </ion-label>
   </ion-item>

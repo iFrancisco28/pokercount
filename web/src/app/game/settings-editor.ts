@@ -63,6 +63,11 @@ const SWATCH: Record<string, string> = {
   morado: '#7c3aed', naranja: '#f97316', gris: '#9ca3af', white: '#f4f4f4', red: '#d33', green: '#2a9d4b', black: '#222', blue: '#2563eb',
 };
 
+/** Color de muestra para el nombre de una ficha ("roja" → rojo); si no lo conoce, usa el texto como color CSS. */
+export function swatchOf(color: string) {
+  return SWATCH[color.trim().toLowerCase()] ?? color;
+}
+
 @Component({
   selector: 'app-settings-editor',
   imports: [
@@ -103,6 +108,12 @@ export class SettingsEditor {
     const b = toCents(this.settings().buyIn);
     return s > 0 && b > 0 ? b / s : 0;
   });
+  /** El precio del rebuy no da un número entero de puntos: se redondean las fichas que da. */
+  rebuyNotExact = computed(() => {
+    const b = toCents(this.settings().buyIn);
+    const r = toCents(this.settings().rebuy || '0');
+    return b > 0 && r > 0 && (r * this.stack()) % b !== 0;
+  });
   /** Puntos que da un rebuy: su precio al mismo valor de ficha. */
   rebuyChips = computed(() => {
     const v = this.chipValueCents();
@@ -137,9 +148,7 @@ export class SettingsEditor {
     return this.profiles().filter((p) => p.kind === kind);
   }
 
-  swatch(color: string) {
-    return SWATCH[color.trim().toLowerCase()] ?? color;
-  }
+  swatch = swatchOf;
 
   patch(p: Partial<GameSettings>) {
     this.settings.update((s) => ({ ...s, ...p }));

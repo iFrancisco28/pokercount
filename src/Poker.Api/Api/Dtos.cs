@@ -19,10 +19,10 @@ public record JoinRequest(Guid? PersonId, string? NewName);
 
 // ---------- Movimientos ----------
 public record MovementLineDto(Guid PersonId, long AmountCents);
-public record MovementDto(Guid Id, MovementType Type, Guid? GameId, string? GameName, DateTimeOffset Date, DateTimeOffset CreatedAt,
+public record MovementDto(Guid Id, MovementType Type, string? Description, Guid? GameId, string? GameName, DateTimeOffset Date, DateTimeOffset CreatedAt,
     Guid? RecordedByPersonId, bool IsDeleted, List<MovementLineDto> Lines);
 /// <summary>Deuda: From debe a To. Reembolso: From paga a To.</summary>
-public record MovementRequest(MovementType Type, Guid FromPersonId, Guid ToPersonId, long AmountCents, DateTimeOffset? Date, Guid? RecordedByPersonId);
+public record MovementRequest(MovementType Type, Guid FromPersonId, Guid ToPersonId, long AmountCents, DateTimeOffset? Date, Guid? RecordedByPersonId, string? Description = null);
 
 // ---------- Registro ----------
 public record AuditEntryDto(long Id, DateTimeOffset At, string Account, Guid? PersonId, string? PersonName, string EntityType, Guid EntityId,

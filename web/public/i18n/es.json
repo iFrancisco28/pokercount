@@ -92,7 +92,9 @@
     "amount": "Importe",
     "date": "Fecha",
     "recordedByLabel": "Anotado por",
-    "debtHint": "Para deudas de antes: quién debe dinero a quién y cuánto."
+    "debtHint": "Para deudas de antes: quién debe dinero a quién y cuánto.",
+    "concept": "Concepto (opcional)",
+    "conceptHint": "Cena del sábado, gasolina..."
   },
   "people": {
     "add": "Añadir persona",
@@ -219,7 +221,8 @@
     "isDeleted": "Esta partida está borrada.",
     "rebuyChips": "Un rebuy da {{n}} puntos",
     "mismatch": "Las fichas no cuadran: hay {{counted}} y deberían ser {{expected}}.",
-    "finishAnyway": "Cerrar igualmente (se reparte en proporción)"
+    "finishAnyway": "Cerrar igualmente (se reparte en proporción)",
+    "rebuyNotExact": "Con ese precio el rebuy no da puntos enteros: se redondean las fichas. Mejor un precio que dé puntos exactos."
   },
   "timer": {
     "onThisPhone": "Temporizador en este móvil",
@@ -282,5 +285,14 @@
     "delete": "Borrar tricount",
     "deleteQ": "Se marcará como borrado para todos. Se podrá recuperar desde la lista.",
     "profilesHint": "Crear y editar fichas, ciegas y premios"
+  },
+  "count": {
+    "byChips": "Por fichas",
+    "byPoints": "Por puntos",
+    "chipWorth": "{{points}} puntos · {{euros}} cada una",
+    "points": "Puntos",
+    "total": "Total: {{n}} puntos",
+    "hint": "Cuenta cuántas fichas tiene de cada color, o escribe directamente los puntos.",
+    "count": "Contar"
   }
 }

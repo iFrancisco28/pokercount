@@ -72,6 +72,7 @@
             <ion-item-sliding>
               <ion-item (click)="m.isDeleted ? null : editMovement(m)" [detail]="!m.isDeleted" button>
                 <ion-label class="ion-text-wrap">
+                  @if (m.description) { <h2 class="concept" [style.text-decoration]="m.isDeleted ? 'line-through' : null">{{ m.description }}</h2> }
                   <h3 [style.text-decoration]="m.isDeleted ? 'line-through' : null">{{ movementTitle(m) }}</h3>
                   <p>{{ m.date | date: 'd MMM y' }} · {{ 'movements.type.' + m.type | transloco }}
                     @if (m.recordedByPersonId) { · {{ 'movements.recordedBy' | transloco: { name: name(m.recordedByPersonId) } }} }</p>
@@ -229,6 +230,10 @@
                 <ion-select-option value="Debt">{{ 'movements.type.Debt' | transloco }}</ion-select-option>
                 <ion-select-option value="Reimbursement">{{ 'movements.type.Reimbursement' | transloco }}</ion-select-option>
               </ion-select>
+            </ion-item>
+            <ion-item>
+              <ion-input [label]="'movements.concept' | transloco" labelPlacement="stacked" [placeholder]="'movements.conceptHint' | transloco"
+                maxlength="80" [value]="f.description" (ionInput)="patchForm({ description: $any($event.detail.value) })" />
             </ion-item>
             <ion-item>
               <ion-select [label]="(f.type === 'Debt' ? 'movements.whoOwes' : 'movements.whoPays') | transloco" [value]="f.from" (ionChange)="patchForm({ from: $event.detail.value })">

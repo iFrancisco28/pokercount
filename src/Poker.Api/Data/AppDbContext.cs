@@ -42,6 +42,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => x.TricountId);
             e.HasIndex(x => x.GameId);
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Description).HasMaxLength(80);
             e.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.MovementId);
         });
 

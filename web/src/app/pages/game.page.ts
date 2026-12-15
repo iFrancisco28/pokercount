@@ -2,7 +2,7 @@ import { Component, computed, DestroyRef, inject, input, signal } from '@angular
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import {
-  AlertController, IonBackButton, IonBadge, IonButton, IonButtons, IonCard, IonCardContent,
+  AlertController, ModalController, IonBackButton, IonBadge, IonButton, IonButtons, IonCard, IonCardContent,
   IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonNote,
   IonRefresher, IonRefresherContent, IonText, IonTitle, IonToggle, IonToolbar,
 } from '@ionic/angular';
@@ -18,6 +18,7 @@ import { DurationPipe, MoneyPipe, balanceColor, toCents } from '../core/format';
 import { Ui } from '../core/ui.service';
 import { advance } from '../game/local-clock';
 import { GameSettings, SettingsEditor, normalizeChip, normalizeLevel } from '../game/settings-editor';
+import { countChips } from '../game/chip-counter';
 import { TimerService } from '../timer/timer.service';
 
 @Component({
@@ -48,6 +49,7 @@ export class GamePage {
   private router = inject(Router);
   private i18n = inject(TranslocoService);
   private alerts = inject(AlertController);
+  private modals = inject(ModalController);
   timer = inject(TimerService);
 
   game = signal<GameDto | null>(null);
@@ -162,11 +164,11 @@ export class GamePage {
 
   async out(p: GamePlayerDto) {
     if (this.isCash()) {
-      const v = await this.ui.prompt(this.i18n.translate('game.leaves', { name: p.name }), [
-        { name: 'chips', label: this.i18n.translate('game.chipsLeft'), type: 'number' },
-      ], this.i18n.translate('common.confirm'));
-      if (!v || v['chips'] === '') return;
-      this.act(this.api.playerOut(this.id(), p.personId, { finalChips: Number(v['chips']) }));
+      // Quien se va cuenta sus fichas (por colores o en puntos) y ve lo que cobra.
+      const g = this.game()!;
+      const points = await countChips(this.modals, this.i18n.translate('game.leaves', { name: p.name }), g.chips, g.chipValueCents);
+      if (points === null) return;
+      this.act(this.api.playerOut(this.id(), p.personId, { finalChips: points }));
     } else {
       if (!(await this.ui.confirm(this.i18n.translate('game.eliminate'), this.i18n.translate('game.eliminateQ', { name: p.name })))) return;
       this.act(this.api.playerOut(this.id(), p.personId, { finalChips: undefined }));
@@ -236,6 +238,19 @@ export class GamePage {
     if (this.stillIn().length !== 1) return this.ui.toast(this.i18n.translate('game.oneLeft', { n: this.stillIn().length }), 'warning', 4000);
     if (!(await this.ui.confirm(this.i18n.translate('game.finish'), this.i18n.translate('game.finishQ', { name: this.stillIn()[0].name }), this.i18n.translate('game.finish')))) return;
     this.doFinish();
+  }
+
+  /** Abre el contador de fichas para un jugador que sigue en la mesa al cerrar. */
+  async countFor(personId: string, name: string) {
+    const g = this.game()!;
+    const current = Number(this.finishing()?.[personId]) || null;
+    const points = await countChips(this.modals, name, g.chips, g.chipValueCents, current);
+    if (points !== null) this.setFinishChips(personId, String(points));
+  }
+
+  /** Lo que vale un número de puntos en céntimos (para enseñarlo al lado). */
+  worth(points: string | number | undefined | null) {
+    return (Number(points) || 0) * (this.game()?.chipValueCents ?? 0);
   }
 
   setFinishChips(personId: string, value: string) {

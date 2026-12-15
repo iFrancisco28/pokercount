@@ -92,7 +92,9 @@
     "amount": "Amount",
     "date": "Date",
     "recordedByLabel": "Recorded by",
-    "debtHint": "For older debts: who owes money to whom and how much."
+    "debtHint": "For older debts: who owes money to whom and how much.",
+    "concept": "Description (optional)",
+    "conceptHint": "Saturday dinner, fuel..."
   },
   "people": {
     "add": "Add person",
@@ -219,7 +221,8 @@
     "isDeleted": "This game is deleted.",
     "rebuyChips": "A rebuy gives {{n}} points",
     "mismatch": "Chips don't add up: there are {{counted}} and there should be {{expected}}.",
-    "finishAnyway": "Close anyway (split proportionally)"
+    "finishAnyway": "Close anyway (split proportionally)",
+    "rebuyNotExact": "At that price a rebuy doesn't give whole points: chips are rounded. Better pick a price that gives exact points."
   },
   "timer": {
     "onThisPhone": "Timer on this phone",
@@ -282,5 +285,14 @@
     "delete": "Delete tricount",
     "deleteQ": "It will be marked as deleted for everyone. It can be restored from the list.",
     "profilesHint": "Create and edit chips, blinds and prizes"
+  },
+  "count": {
+    "byChips": "By chips",
+    "byPoints": "By points",
+    "chipWorth": "{{points}} points · {{euros}} each",
+    "points": "Points",
+    "total": "Total: {{n}} points",
+    "hint": "Count how many chips of each color, or type the points directly.",
+    "count": "Count"
   }
 }
