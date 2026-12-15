@@ -250,10 +250,10 @@ export class GamePage {
     return out + Object.values(f).reduce((s, v) => s + (Number(v) || 0), 0);
   });
 
-  async doFinish() {
+  async doFinish(acceptChipMismatch = false) {
     const f = this.finishing();
     const finalChips = f ? Object.entries(f).map(([personId, chips]) => ({ personId, chips: Number(chips) || 0 })) : undefined;
-    const ok = await this.act(this.api.finishGame(this.id(), { finalChips }), this.i18n.translate('game.finished'));
+    const ok = await this.act(this.api.finishGame(this.id(), { finalChips, acceptChipMismatch }), this.i18n.translate('game.finished'));
     if (ok) {
       this.finishing.set(null);
       if (this.isMineActive()) await this.timer.deactivate();

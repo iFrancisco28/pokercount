@@ -2,7 +2,7 @@
   "x-generator": "NSwag v14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))",
   "openapi": "3.0.0",
   "info": {
-    "title": "Poker casero API",
+    "title": "PokerCount API",
     "version": "1.0.0"
   },
   "servers": [
@@ -2534,6 +2534,17 @@
             "type": "integer",
             "format": "int64"
           },
+          "chipValueCents": {
+            "type": "number",
+            "format": "double"
+          },
+          "rebuyChips": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "acceptChipMismatch": {
+            "type": "boolean"
+          },
           "startedAt": {
             "type": "string",
             "format": "date-time"
@@ -2824,6 +2835,10 @@
             "items": {
               "$ref": "#/components/schemas/FinalChipsDto"
             }
+          },
+          "acceptChipMismatch": {
+            "type": "boolean",
+            "nullable": true
           }
         }
       },

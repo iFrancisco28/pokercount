@@ -96,6 +96,9 @@
           <div><b>{{ stillIn().length }}/{{ g.players.length }}</b>{{ 'game.stillIn' | transloco }}</div>
         }
       </ion-card-content>
+      <ion-card-content class="ion-text-center">
+        <ion-note>{{ 'game.chipValue' | transloco: { v: ((g.chipValueCents * 1000) | money), r: g.rebuyChips } }}</ion-note>
+      </ion-card-content>
     </ion-card>
 
     <!-- Jugadores -->
@@ -192,6 +195,14 @@
         <p class="ion-padding-horizontal">
           <ion-note>{{ 'game.chipsCheck' | transloco: { counted: finishTotal(), expected: game()?.expectedChips } }}</ion-note>
         </p>
+        @if (finishTotal() !== game()?.expectedChips) {
+          <ion-item lines="none" color="warning">
+            <ion-label class="ion-text-wrap">{{ 'game.mismatch' | transloco: { counted: finishTotal(), expected: game()?.expectedChips } }}</ion-label>
+          </ion-item>
+          <div class="ion-padding">
+            <ion-button expand="block" fill="outline" color="warning" (click)="doFinish(true)" [disabled]="busy()">{{ 'game.finishAnyway' | transloco }}</ion-button>
+          </div>
+        }
       </ion-content>
     </ng-template>
   </ion-modal>

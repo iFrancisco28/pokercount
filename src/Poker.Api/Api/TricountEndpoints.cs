@@ -37,6 +37,7 @@ public static class TricountEndpoints
             var tricount = new Tricount { Name = Clean(req.Name, 100, "nombre del tricount"), CreatedByAccount = email, InviteCode = NewInviteCode() };
             db.Tricounts.Add(tricount);
             db.People.Add(new Person { TricountId = tricount.Id, Name = Clean(req.MyName, 60, "tu nombre"), AccountEmail = email });
+            db.Profiles.AddRange(Defaults.Profiles(tricount.Id));
             await db.SaveChangesAsync();
             return await Detail(db, access, tricount.Id);
         }).WithName("CreateTricount");

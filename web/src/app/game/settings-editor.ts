@@ -26,25 +26,40 @@ export function defaultSettings(): GameSettings {
   const d = new Date();
   return {
     name: `Partida ${d.getDate()}/${d.getMonth() + 1}`,
-    payoutMode: PayoutMode.WinnerTakesAll,
+    payoutMode: PayoutMode.Cash,
     buyIn: '10',
     rebuy: '10',
-    chips: [
-      { color: 'blanco', value: 25, countPerPlayer: 8 },
-      { color: 'rojo', value: 100, countPerPlayer: 8 },
-      { color: 'verde', value: 500, countPerPlayer: 2 },
-    ],
-    levels: [],
-    prizePercents: [60, 30, 10],
+    chips: defaultChips(),
+    levels: defaultLevels(),
+    prizePercents: [70, 30],
   };
 }
+
+/** Blanca 25, roja 50, verde 100, azul 500 y negra 1.000; stack de 5.000 (igual que el perfil "Estándar" del servidor). */
+export function defaultChips(): ChipColor[] {
+  return [
+    { color: 'blanca', value: 25, countPerPlayer: 12 },
+    { color: 'roja', value: 50, countPerPlayer: 14 },
+    { color: 'verde', value: 100, countPerPlayer: 10 },
+    { color: 'azul', value: 500, countPerPlayer: 4 },
+    { color: 'negra', value: 1000, countPerPlayer: 1 },
+  ];
+}
+
+/** 25/50 → 50/100 → … → 800/1.600, 20 minutos cada nivel. */
+export function defaultLevels(): BlindLevel[] {
+  return [25, 50, 75, 100, 150, 200, 300, 400, 600, 800].map((s) => ({ small: s, big: s * 2, ante: 0, minutes: 20, isBreak: false }));
+}
+
+export type Section = 'name' | 'money' | 'prizes' | 'chips' | 'blinds';
+const ALL: Section[] = ['name', 'money', 'prizes', 'chips', 'blinds'];
 
 export function stackOf(chips: ChipColor[]) {
   return chips.reduce((s, c) => s + (Number(c.value) || 0) * (Number(c.countPerPlayer) || 0), 0);
 }
 
 const SWATCH: Record<string, string> = {
-  blanco: '#f4f4f4', rojo: '#d33', verde: '#2a9d4b', negro: '#222', azul: '#2563eb', amarillo: '#facc15', rosa: '#ec4899',
+  blanco: '#f4f4f4', blanca: '#f4f4f4', rojo: '#d33', roja: '#d33', verde: '#2a9d4b', negro: '#222', negra: '#222', azul: '#2563eb', amarillo: '#facc15', rosa: '#ec4899',
   morado: '#7c3aed', naranja: '#f97316', gris: '#9ca3af', white: '#f4f4f4', red: '#d33', green: '#2a9d4b', black: '#222', blue: '#2563eb',
 };
 
@@ -67,15 +82,19 @@ const SWATCH: Record<string, string> = {
 export class SettingsEditor {
   readonly settings = model.required<GameSettings>();
   readonly tricountId = input.required<string>();
-  /** Al editar una partida en marcha no se cargan perfiles. */
+  /** Al editar una partida en marcha o un perfil no se ofrecen perfiles. */
   readonly showProfiles = input(true);
+  /** Qué partes se muestran (en un perfil, solo la suya). */
+  readonly sections = input<Section[]>(ALL);
+  /** Perfil elegido de cada tipo en esta partida. */
+  chosen = signal<Record<string, string>>({});
 
   private api = inject(ApiClient);
   private ui = inject(Ui);
   private i18n = inject(TranslocoService);
 
   profiles = signal<ProfileDto[]>([]);
-  gen = { startBig: 50, factor: 1.5, minutes: 15, count: 12, withAnte: false, breakEvery: 4, breakMinutes: 10 };
+  gen = { startBig: 50, factor: 1.5, minutes: 20, count: 10, withAnte: false, breakEvery: 0, breakMinutes: 10 };
   showGenerator = signal(false);
 
   stack = computed(() => stackOf(this.settings().chips));
@@ -83,6 +102,12 @@ export class SettingsEditor {
     const s = this.stack();
     const b = toCents(this.settings().buyIn);
     return s > 0 && b > 0 ? b / s : 0;
+  });
+  /** Puntos que da un rebuy: su precio al mismo valor de ficha. */
+  rebuyChips = computed(() => {
+    const v = this.chipValueCents();
+    const r = toCents(this.settings().rebuy || '0');
+    return v > 0 && r >= 0 ? Math.round(r / v) : 0;
   });
   percentSum = computed(() => this.settings().prizePercents.reduce((a, b) => a + (Number(b) || 0), 0));
   totalMinutes = computed(() => this.settings().levels.reduce((a, l) => a + (Number(l.minutes) || 0), 0));
@@ -93,8 +118,17 @@ export class SettingsEditor {
   }
 
   async ngOnInit() {
-    if (this.showProfiles()) this.profiles.set((await this.ui.run(this.api.listProfiles(this.tricountId()))) ?? []);
-    if (this.settings().levels.length === 0) await this.generate();
+    if (!this.showProfiles()) return;
+    this.profiles.set((await this.ui.run(this.api.listProfiles(this.tricountId()))) ?? []);
+    // Se parte del primer perfil de cada tipo (los "Estándar" con los que nace el tricount).
+    for (const kind of ['Chips', 'Blinds', 'Prizes']) {
+      const first = this.profilesOf(kind)[0];
+      if (first) this.loadProfile(first.id);
+    }
+  }
+
+  show(section: Section) {
+    return this.sections().includes(section);
   }
 
   profilesOf(kind: string) {
@@ -166,6 +200,7 @@ export class SettingsEditor {
   loadProfile(id: string) {
     const p = this.profiles().find((x) => x.id === id);
     if (!p) return;
+    this.chosen.update((c) => ({ ...c, [p.kind]: p.id }));
     if (p.kind === ProfileKind.Chips) this.patch({ chips: structuredClone(p.chips) });
     if (p.kind === ProfileKind.Blinds) this.patch({ levels: structuredClone(p.levels) });
     if (p.kind === ProfileKind.Prizes) this.patch({ payoutMode: p.payoutMode, prizePercents: p.prizePercents.length ? [...p.prizePercents] : this.settings().prizePercents });
@@ -186,7 +221,10 @@ export class SettingsEditor {
       }),
       this.i18n.translate('profiles.saved'),
     );
-    if (p) this.profiles.update((list) => [...list, p]);
+    if (p) {
+      this.profiles.update((list) => [...list, p]);
+      this.chosen.update((c) => ({ ...c, [p.kind]: p.id }));
+    }
   }
 }
 

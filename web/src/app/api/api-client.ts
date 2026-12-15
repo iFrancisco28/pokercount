@@ -2702,6 +2702,9 @@ export interface GameDto {
     startingStack: number;
     potCents: number;
     expectedChips: number;
+    chipValueCents: number;
+    rebuyChips: number;
+    acceptChipMismatch: boolean;
     startedAt: string;
     finishedAt: string | undefined;
     movementId: string | undefined;
@@ -2784,6 +2787,7 @@ export interface ShiftLevelRequest {
 
 export interface FinishRequest {
     finalChips: FinalChipsDto[] | undefined;
+    acceptChipMismatch: boolean | undefined;
 }
 
 export interface FinalChipsDto {

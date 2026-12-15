@@ -199,15 +199,9 @@
           <ion-item button (click)="regenerate()"><ion-icon slot="start" name="refresh-outline" /><ion-label>{{ 'settings.regenerate' | transloco }}</ion-label></ion-item>
         </ion-list>
         <ion-list inset>
-          <ion-list-header>{{ 'settings.profiles' | transloco }}</ion-list-header>
-          @for (p of profiles(); track p.id) {
-            <ion-item>
-              <ion-label>{{ p.name }} <p>{{ 'profiles.kind.' + p.kind | transloco }}</p></ion-label>
-              <ion-button slot="end" fill="clear" color="danger" (click)="deleteProfile(p)"><ion-icon slot="icon-only" name="trash-outline" /></ion-button>
-            </ion-item>
-          } @empty {
-            <ion-item><ion-note>{{ 'settings.noProfiles' | transloco }}</ion-note></ion-item>
-          }
+          <ion-item [routerLink]="['/t', t.id, 'profiles']" detail>
+            <ion-label>{{ 'settings.profiles' | transloco }} <p>{{ 'settings.profilesHint' | transloco }}</p></ion-label>
+          </ion-item>
         </ion-list>
         <ion-list inset>
           <ion-item button (click)="rename()"><ion-label>{{ 'settings.rename' | transloco }}</ion-label></ion-item>

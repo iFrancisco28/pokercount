@@ -145,7 +145,7 @@ public static class GameEndpoints
         {
             var game = await access.Game(gameId);
             // Save ve la partida terminada y crea su movimiento en el tricount.
-            GameRules.Finish(game, req.FinalChips?.ToDictionary(x => x.PersonId, x => x.Chips), games.Now);
+            GameRules.Finish(game, req.FinalChips?.ToDictionary(x => x.PersonId, x => x.Chips), games.Now, req.AcceptChipMismatch ?? false);
             // Los móviles dejan de tener el temporizador de esta partida.
             foreach (var d in await db.Devices.Where(d => d.ActiveTimerGameId == game.Id).ToListAsync()) d.ActiveTimerGameId = null;
             return await games.Save(game);

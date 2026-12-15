@@ -46,13 +46,14 @@ public record ClockDto(int LevelIndex, double ElapsedSeconds, double? RemainingS
     List<DateTimeOffset> UpcomingChanges, DateTimeOffset ServerNow, string Version);
 public record GameDto(Guid Id, Guid TricountId, string Name, GameStatus Status, PayoutMode PayoutMode, long BuyInCents, long RebuyCents,
     List<ChipColor> Chips, List<BlindLevel> Levels, List<int> PrizePercents, long StartingStack, long PotCents, long ExpectedChips,
+    double ChipValueCents, long RebuyChips, bool AcceptChipMismatch,
     DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, Guid? MovementId, List<GamePlayerDto> Players, ClockDto Clock,
     int ActiveTimerDevices, bool IsDeleted);
 public record AddPlayerRequest(Guid PersonId);
 public record EditPlayerRequest(int Rebuys, long? FinalChips, int? OutOrder);
 public record RebuyRequest(int Delta);
 public record OutRequest(long? FinalChips);
-public record FinishRequest(List<FinalChipsDto>? FinalChips);
+public record FinishRequest(List<FinalChipsDto>? FinalChips, bool? AcceptChipMismatch);
 public record FinalChipsDto(Guid PersonId, long Chips);
 public record ShiftLevelRequest(int Delta);
 /// <summary>Resultado de una acción sobre una partida: su estado y, si hace falta, un aviso.</summary>

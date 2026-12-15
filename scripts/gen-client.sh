@@ -7,7 +7,7 @@ REPO="$(pwd -W 2>/dev/null || pwd)"
 MSYS_NO_PATHCONV=1 docker run --rm \
   -v "$REPO":/repo \
   -v poker-nuget:/root/.nuget/packages \
-  mcr.microsoft.com/dotnet/sdk:9.0 \
+  mcr.microsoft.com/dotnet/sdk:10.0 \
   sh -c '
     set -e
     mkdir /work && cd /repo && tar --exclude=./web --exclude="*/bin" --exclude="*/obj" --exclude=./.git -cf - . | tar -xf - -C /work

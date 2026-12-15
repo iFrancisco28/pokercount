@@ -7,7 +7,7 @@ COPY web/ ./
 RUN npm run build
 
 # 2) Compila y publica la API
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS api
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS api
 WORKDIR /src
 COPY src/Poker.Api/Poker.Api.csproj src/Poker.Api/
 RUN dotnet restore src/Poker.Api/Poker.Api.csproj
@@ -15,7 +15,7 @@ COPY src/ src/
 RUN dotnet publish src/Poker.Api/Poker.Api.csproj -c Release -o /app --no-restore
 
 # 3) Imagen final: la API sirve también la web desde wwwroot
-FROM mcr.microsoft.com/dotnet/aspnet:9.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=api /app ./
 COPY --from=web /web/www ./wwwroot

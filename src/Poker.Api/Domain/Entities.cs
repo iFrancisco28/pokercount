@@ -119,6 +119,8 @@ public class Game : ITricountScoped, ISoftDeletable
     public DateTimeOffset StartedAt { get; set; } = DateTimeOffset.UtcNow;
     public List<PausePeriod> Pauses { get; set; } = [];
     public DateTimeOffset? FinishedAt { get; set; }
+    /// <summary>En cash: se cerró aceptando un recuento de fichas que no cuadra (se reparte en proporción).</summary>
+    public bool AcceptChipMismatch { get; set; }
     /// <summary>Último nivel del que se envió aviso push, para no repetirlo tras un reinicio.</summary>
     public int LastNotifiedLevel { get; set; }
     public bool IsDeleted { get; set; }

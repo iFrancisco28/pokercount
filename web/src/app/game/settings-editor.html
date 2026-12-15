@@ -1,12 +1,30 @@
 @let s = settings();
 
+@if (showProfiles()) {
+  <ion-list inset>
+    <ion-list-header>{{ 'profiles.title' | transloco }}</ion-list-header>
+    @for (kind of ['Chips', 'Blinds', 'Prizes']; track kind) {
+      <ion-item>
+        <ion-select [label]="'profiles.kind.' + kind | transloco" interface="action-sheet" [value]="chosen()[kind]"
+          [placeholder]="'profiles.custom' | transloco" (ionChange)="loadProfile($event.detail.value)">
+          @for (p of profilesOf(kind); track p.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> }
+        </ion-select>
+      </ion-item>
+    }
+    <ion-item lines="none"><ion-note>{{ 'profiles.hint' | transloco }}</ion-note></ion-item>
+  </ion-list>
+}
+
+@if (show('name')) {
 <ion-list inset>
   <ion-item>
     <ion-input [label]="'game.name' | transloco" labelPlacement="stacked" [value]="s.name" (ionInput)="patch({ name: $any($event.detail.value) })" />
   </ion-item>
 </ion-list>
+}
 
 <!-- Dinero -->
+@if (show('money')) {
 <ion-list inset>
   <ion-list-header>{{ 'game.money' | transloco }}</ion-list-header>
   <ion-item>
@@ -18,15 +36,13 @@
   <ion-item lines="none"><ion-note>{{ 'game.rebuyHint' | transloco }}</ion-note></ion-item>
 </ion-list>
 
+}
+
 <!-- Premios -->
+@if (show('prizes')) {
 <ion-list inset>
   <ion-list-header>
     {{ 'game.prizes' | transloco }}
-    @if (showProfiles() && profilesOf('Prizes').length) {
-      <ion-select interface="action-sheet" [placeholder]="'profiles.load' | transloco" (ionChange)="loadProfile($event.detail.value)">
-        @for (p of profilesOf('Prizes'); track p.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> }
-      </ion-select>
-    }
   </ion-list-header>
   <ion-item>
     <ion-select [label]="'game.payoutMode' | transloco" [value]="s.payoutMode" (ionChange)="patch({ payoutMode: $event.detail.value })" interface="popover">
@@ -54,15 +70,13 @@
   }
 </ion-list>
 
+}
+
 <!-- Fichas -->
+@if (show('chips')) {
 <ion-list inset>
   <ion-list-header>
     {{ 'game.chips' | transloco }}
-    @if (showProfiles() && profilesOf('Chips').length) {
-      <ion-select interface="action-sheet" [placeholder]="'profiles.load' | transloco" (ionChange)="loadProfile($event.detail.value)">
-        @for (p of profilesOf('Chips'); track p.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> }
-      </ion-select>
-    }
   </ion-list-header>
   <ion-grid>
     <ion-row class="head">
@@ -89,8 +103,8 @@
   <ion-item lines="none">
     <ion-label class="ion-text-wrap">
       <b>{{ 'game.stack' | transloco: { n: stack() } }}</b>
-      @if (s.payoutMode === 'Cash' && chipValueCents() > 0) {
-        <p>{{ 'game.chipValue' | transloco: { v: money(chipValueCents() * 100) } }}</p>
+      @if (show('money') && chipValueCents() > 0) {
+        <p>{{ 'game.chipValue' | transloco: { v: money(chipValueCents() * 1000), r: rebuyChips() } }}</p>
       }
     </ion-label>
   </ion-item>
@@ -99,15 +113,13 @@
   }
 </ion-list>
 
+}
+
 <!-- Ciegas -->
+@if (show('blinds')) {
 <ion-list inset>
   <ion-list-header>
     {{ 'game.blinds' | transloco }}
-    @if (showProfiles() && profilesOf('Blinds').length) {
-      <ion-select interface="action-sheet" [placeholder]="'profiles.load' | transloco" (ionChange)="loadProfile($event.detail.value)">
-        @for (p of profilesOf('Blinds'); track p.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> }
-      </ion-select>
-    }
   </ion-list-header>
 
   <ion-item button (click)="showGenerator.set(!showGenerator())">
@@ -159,3 +171,4 @@
     <ion-item button (click)="saveProfile('Blinds')"><ion-icon slot="start" name="save-outline" /><ion-label>{{ 'profiles.saveThese' | transloco }}</ion-label></ion-item>
   }
 </ion-list>
+}

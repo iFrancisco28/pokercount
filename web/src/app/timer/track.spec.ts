@@ -1,4 +1,6 @@
-import { BEEP_SECONDS, MAX_TRACK_SECONDS, SAMPLE_RATE, beepSamples, planTrack, renderWav } from './track';
+import { BEEP_SECONDS, MAX_TRACK_SECONDS, beepSamples, planTrack, renderWav, sampleRateFor } from './track';
+
+const SAMPLE_RATE = 8000;
 
 describe('pista del temporizador', () => {
   const now = 1_000_000;
@@ -38,12 +40,16 @@ describe('pista del temporizador', () => {
   });
 
   it('el pitido empieza y acaba suave (sin chasquidos)', () => {
-    const beep = beepSamples();
+    const beep = beepSamples(8000);
     expect(Math.abs(beep[0] - 128)).toBeLessThan(3);
     expect(Math.abs(beep[beep.length - 1] - 128)).toBeLessThan(3);
   });
 
-  it('una hora de pista ocupa unos 10,8 MB', () => {
-    expect(SAMPLE_RATE * 3600).toBe(10_800_000);
+  it('usa 8 kHz hasta una hora y 4 kHz si dura más', () => {
+    expect(sampleRateFor(3600)).toBe(8000);
+    expect(sampleRateFor(3601)).toBe(4000);
+    const long = renderWav({ beeps: [], length: 3700 });
+    expect(new DataView(long.buffer).getUint32(24, true)).toBe(4000);
+    expect(long.length).toBe(44 + 3700 * 4000);
   });
 });

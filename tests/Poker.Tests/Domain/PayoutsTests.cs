@@ -99,15 +99,39 @@ public class PayoutsTests
     }
 
     [Fact]
-    public void Cash_si_se_cuenta_mal_igual_cuadra_el_bote()
+    public void Cash_si_no_cuadra_el_recuento_no_se_cierra_sin_aceptarlo()
     {
         var g = NewGame(PayoutMode.Cash, 3);
         g.Players[0].FinalChips = 333;
         g.Players[1].FinalChips = 333;
         g.Players[2].FinalChips = 333;
+        var ex = Assert.Throws<DomainException>(() => Payouts.Calculate(g));
+        Assert.Contains("faltan 2001", ex.Message);
+        Assert.Throws<DomainException>(() => GameRules.Finish(g, null, DateTimeOffset.UtcNow));
+        Assert.Equal(GameStatus.Running, g.Status);
+
+        // Aceptándolo, se reparte en proporción y el bote cuadra.
+        GameRules.Finish(g, null, DateTimeOffset.UtcNow, acceptChipMismatch: true);
         var r = Payouts.Calculate(g);
         Assert.Equal(3000, r.Sum(x => x.PayoutCents));
         Assert.Equal(0, r.Sum(x => x.NetCents));
+    }
+
+    [Fact]
+    public void Cash_cada_ficha_vale_lo_mismo_aunque_haya_rebuys_mas_baratos()
+    {
+        var g = NewGame(PayoutMode.Cash, 2, buyIn: 1000, rebuy: 500); // stack 1000 fichas → 1 céntimo por ficha
+        Assert.Equal(1m, Payouts.ChipValueCents(g));
+        Assert.Equal(500, Payouts.RebuyChips(g));
+        g.Players[0].Rebuys = 1;
+        Assert.Equal(2500, Payouts.ExpectedChips(g));
+        g.Players[0].FinalChips = 300;
+        g.Players[1].FinalChips = 2200;
+        var r = Payouts.Calculate(g).ToDictionary(x => x.PersonId);
+        Assert.Equal(300, r[g.Players[0].PersonId].PayoutCents);  // 300 fichas × 1 céntimo
+        Assert.Equal(-1200, r[g.Players[0].PersonId].NetCents);   // puso 15 €
+        Assert.Equal(2200, r[g.Players[1].PersonId].PayoutCents);
+        Assert.Equal(1200, r[g.Players[1].PersonId].NetCents);
     }
 
     [Fact]

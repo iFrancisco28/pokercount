@@ -1,10 +1,17 @@
 /**
  * Pista de audio larga, casi toda en silencio, con el mismo pitido largo y suave al final de cada nivel.
  *
- * Se reproduce con un <audio> normal: así suena con el móvil bloqueado y en silencio (es "multimedia", no un aviso).
- * Para que pese poco se genera WAV de 8 bits a 3000 Hz: ~10,8 MB por hora de pista.
+ * Se reproduce con un <audio> de HTML5 desde un Blob URL: así suena con el móvil bloqueado y con el interruptor de silencio
+ * (es "multimedia", no Web Audio). Para que pese poco: WAV de 8 bits, mono, a 8 kHz, y a 4 kHz si dura más de 1 hora
+ * (~28,8 MB/h a 8 kHz, ~14,4 MB/h a 4 kHz). Los tonos del pitido (523 y 659 Hz) quedan por debajo de Nyquist (2 kHz).
  */
-export const SAMPLE_RATE = 3000;
+export const SAMPLE_RATE_SHORT = 8000;
+export const SAMPLE_RATE_LONG = 4000;
+
+/** 8 kHz hasta 1 hora de pista; 4 kHz si es más larga. */
+export function sampleRateFor(lengthSeconds: number): number {
+  return lengthSeconds > 3600 ? SAMPLE_RATE_LONG : SAMPLE_RATE_SHORT;
+}
 export const BEEP_SECONDS = 2.2;
 /** Como mucho se construyen 4 h 15 min de pista; al acabarse se construye otra. */
 export const MAX_TRACK_SECONDS = 4 * 3600 + 15 * 60;
@@ -31,7 +38,7 @@ export function planTrack(changeTimesMs: number[], nowMs: number): TrackPlan {
 }
 
 /** Genera el WAV (PCM sin signo de 8 bits, mono). */
-export function renderWav(plan: TrackPlan, sampleRate = SAMPLE_RATE): Uint8Array {
+export function renderWav(plan: TrackPlan, sampleRate = sampleRateFor(plan.length)): Uint8Array {
   const samples = Math.ceil(plan.length * sampleRate);
   const buffer = new Uint8Array(44 + samples);
   const view = new DataView(buffer.buffer);
@@ -64,7 +71,7 @@ export function renderWav(plan: TrackPlan, sampleRate = SAMPLE_RATE): Uint8Array
  * Pitido largo y poco molesto: dos tonos suaves (523 y 659 Hz, do-mi) con subida y bajada lentas,
  * sin golpes al empezar ni al acabar.
  */
-export function beepSamples(sampleRate = SAMPLE_RATE): Uint8Array {
+export function beepSamples(sampleRate: number): Uint8Array {
   const n = Math.floor(BEEP_SECONDS * sampleRate);
   const out = new Uint8Array(n);
   const half = n / 2;

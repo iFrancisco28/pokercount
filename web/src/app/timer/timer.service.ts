@@ -122,6 +122,9 @@ export class TimerService {
 
   private unlockAudio() {
     if (!this.audio) {
+      // Safari 17+: sesión de audio de reproducción, para que suene con el interruptor de silencio y en segundo plano.
+      const session = (navigator as any).audioSession;
+      if (session) session.type = 'playback';
       this.audio = new Audio();
       this.audio.preload = 'auto';
       this.audio.addEventListener('ended', () => {
@@ -131,6 +134,7 @@ export class TimerService {
       });
       this.audio.addEventListener('pause', () => this.playing.set(false));
       this.audio.addEventListener('playing', () => this.playing.set(true));
+      this.setupMediaSessionControls();
     }
     // Un clip mínimo dentro del toque desbloquea la reproducción posterior en iOS.
     this.audio.src = wavBlobUrl({ beeps: [], length: 0.2 });
@@ -176,6 +180,29 @@ export class TimerService {
     }
   }
 
+  /** Controles en la pantalla de bloqueo: reanudar o parar la pista en este móvil (no pausa la partida). */
+  private setupMediaSessionControls() {
+    if (!('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    const set = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try {
+        ms.setActionHandler(action, handler);
+      } catch {
+        /* acción no soportada en este navegador */
+      }
+    };
+    set('play', () => {
+      this.audio?.play().catch(() => undefined);
+      ms.playbackState = 'playing';
+    });
+    set('pause', () => {
+      this.audio?.pause();
+      ms.playbackState = 'paused';
+    });
+    // Saltar adelante o atrás en la pista descuadraría los pitidos: se desactivan.
+    for (const a of ['seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack'] as MediaSessionAction[]) set(a, null);
+  }
+
   private updateMediaSession(clock: ClockDto, game?: GameDto) {
     if (!('mediaSession' in navigator)) return;
     const level = game?.levels?.[clock.levelIndex];
@@ -183,8 +210,10 @@ export class TimerService {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: `${this.gameName} · nivel ${clock.levelIndex + 1}`,
       artist: text,
-      album: 'Temporizador de poker',
+      album: 'PokerCount',
+      artwork: [{ src: 'icons/icon-512x512.png', sizes: '512x512', type: 'image/png' }],
     });
+    navigator.mediaSession.playbackState = 'playing';
   }
 
   private async readBattery(when: 'start' | 'now') {

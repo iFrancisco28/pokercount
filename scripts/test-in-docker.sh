@@ -10,5 +10,5 @@ MSYS_NO_PATHCONV=1 docker run --rm \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
   -v poker-nuget:/root/.nuget/packages \
-  mcr.microsoft.com/dotnet/sdk:9.0 \
+  mcr.microsoft.com/dotnet/sdk:10.0 \
   sh -c 'mkdir /work && cd /repo && tar --exclude=./web --exclude="*/bin" --exclude="*/obj" --exclude=./.git -cf - . | tar -xf - -C /work && cd /work && dotnet test tests/Poker.Tests --logger "console;verbosity=normal" "$@"' -- "$@"

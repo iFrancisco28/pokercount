@@ -108,6 +108,9 @@ namespace Poker.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AcceptChipMismatch")
+                        .HasColumnType("boolean");
+
                     b.Property<long>("BuyInCents")
                         .HasColumnType("bigint");
 

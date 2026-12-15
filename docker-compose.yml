@@ -1,4 +1,4 @@
-name: poker-casero
+name: pokercount
 # Desarrollo local: Postgres en Docker. La API se arranca con "dotnet run" (o con el perfil "app" para probar la imagen).
 services:
   db:

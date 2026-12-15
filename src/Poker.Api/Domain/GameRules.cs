@@ -102,9 +102,10 @@ public static class GameRules
     }
 
     /// <summary>Cierra la partida. En modo cash recibe las fichas finales de quien sigue en la mesa.</summary>
-    public static List<PlayerResult> Finish(Game game, IReadOnlyDictionary<Guid, long>? finalChips, DateTimeOffset now)
+    public static List<PlayerResult> Finish(Game game, IReadOnlyDictionary<Guid, long>? finalChips, DateTimeOffset now, bool acceptChipMismatch = false)
     {
         EnsureOpen(game);
+        game.AcceptChipMismatch = acceptChipMismatch;
         if (game.PayoutMode == PayoutMode.Cash && finalChips is not null)
         {
             foreach (var p in game.Players.Where(p => p.OutOrder is null))

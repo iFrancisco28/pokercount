@@ -4,7 +4,7 @@
 
   Requisitos: Azure CLI (az) con sesión iniciada (az login) y GitHub CLI (gh) con sesión iniciada (gh auth login).
   Uso:
-    ./scripts/azure-setup.ps1 -AppName poker-casero-fran -Repo usuario/poker-casero `
+    ./scripts/azure-setup.ps1 -AppName pokercount-fran -Repo usuario/pokercount `
       -DbConnection "Host=...neon.tech;Database=...;Username=...;Password=...;SSL Mode=Require" `
       -GoogleClientId "xxxx.apps.googleusercontent.com"
 
@@ -17,7 +17,7 @@ param(
   [Parameter(Mandatory)] [string] $DbConnection,     # cadena de conexión de Neon
   [Parameter(Mandatory)] [string] $GoogleClientId,   # ID de cliente OAuth de Google
   [string] $Location = 'westeurope',
-  [string] $ResourceGroup = 'poker-casero-rg'
+  [string] $ResourceGroup = 'pokercount-rg'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -27,13 +27,13 @@ az appservice plan create -g $ResourceGroup -n "$AppName-plan" --sku F1 --is-lin
 $sku = az appservice plan show -g $ResourceGroup -n "$AppName-plan" --query sku.name -o tsv
 if ($sku -ne 'F1') { throw "El plan no es F1 (es $sku). Paro para no generar costes." }
 
-Write-Host '2/6 Web app con .NET 9...'
-az webapp create -g $ResourceGroup -p "$AppName-plan" -n $AppName --runtime 'DOTNETCORE:9.0' | Out-Null
+Write-Host '2/6 Web app con .NET 10...'
+az webapp create -g $ResourceGroup -p "$AppName-plan" -n $AppName --runtime 'DOTNETCORE:10.0' | Out-Null
 az webapp update -g $ResourceGroup -n $AppName --https-only true | Out-Null
 
 Write-Host '3/6 Claves VAPID para los avisos push...'
 docker compose build app | Out-Null
-$vapid = docker run --rm poker-casero-app --generate-vapid
+$vapid = docker run --rm pokercount-app --generate-vapid
 $public = ($vapid | Select-String 'Push__PublicKey=').ToString().Split('=', 2)[1]
 $private = ($vapid | Select-String 'Push__PrivateKey=').ToString().Split('=', 2)[1]
 

@@ -53,7 +53,11 @@ public static class Payouts
                 var chips = players.Select(p => p.FinalChips!.Value).ToArray();
                 if (chips.Any(c => c < 0)) throw new DomainException("Las fichas no pueden ser negativas.");
                 if (chips.Sum() == 0) throw new DomainException("No hay fichas en la mesa.");
-                // Cada ficha vale lo mismo; se reparte el bote en proporción a las fichas, así siempre cuadra aunque se cuente mal.
+                // Cada ficha vale buy-in ÷ stack inicial, también las de los rebuys. Si el recuento cuadra con las fichas
+                // en juego, cada uno cobra exactamente sus fichas a ese valor (Split solo reparte los céntimos sueltos).
+                if (!ChipsMatch(game, chips.Sum()) && !game.AcceptChipMismatch)
+                    throw new DomainException(MismatchMessage(game, chips.Sum()));
+                // Recuento aceptado aunque no cuadre: se reparte el bote en proporción para que el tricount sume 0.
                 payouts = Split(pot, chips);
                 break;
             default:
@@ -63,8 +67,25 @@ public static class Payouts
         return players.Select((p, i) => new PlayerResult(p.PersonId, positions[p.PersonId], PaidIn(game, p), payouts[i])).ToList();
     }
 
-    /// <summary>Fichas que deberían quedar en la mesa en modo cash (cada rebuy da un stack inicial).</summary>
-    public static long ExpectedChips(Game game) => game.Players.Sum(p => (1L + p.Rebuys) * game.StartingStack);
+    /// <summary>Céntimos que vale una ficha: buy-in ÷ stack inicial. No cambia con los rebuys.</summary>
+    public static decimal ChipValueCents(Game game) => game.StartingStack > 0 ? (decimal)game.BuyInCents / game.StartingStack : 0;
+
+    /// <summary>Fichas que da un rebuy: su precio al valor de la ficha.</summary>
+    public static long RebuyChips(Game game) =>
+        game.BuyInCents > 0 ? (long)Math.Round((decimal)game.RebuyCents * game.StartingStack / game.BuyInCents) : 0;
+
+    /// <summary>Fichas que deberían quedar en la mesa: todo lo pagado al valor de la ficha.</summary>
+    public static long ExpectedChips(Game game) => game.Players.Sum(p => game.StartingStack + p.Rebuys * RebuyChips(game));
+
+    public static bool ChipsMatch(Game game, long counted) => counted == ExpectedChips(game);
+
+    public static string MismatchMessage(Game game, long counted)
+    {
+        var diff = counted - ExpectedChips(game);
+        var euros = Math.Abs(diff) * ChipValueCents(game) / 100m;
+        return $"Las fichas no cuadran: hay {counted} y deberían ser {ExpectedChips(game)} " +
+               $"({(diff > 0 ? "sobran" : "faltan")} {Math.Abs(diff)}, {euros:0.00} €). Revisa el recuento o ciérrala igualmente.";
+    }
 
     public static void ValidatePercents(IReadOnlyList<int> percents)
     {

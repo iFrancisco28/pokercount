@@ -40,7 +40,7 @@ if (config.GetValue("Timer:Enabled", true)) services.AddHostedService<TimerSched
 services.AddEndpointsApiExplorer();
 services.AddOpenApiDocument(o =>
 {
-    o.Title = "Poker casero API";
+    o.Title = "PokerCount API";
     o.DocumentName = "v1";
     // Los enums viajan como texto ("Debt", "Cash"...), igual que en la API.
     if (o.SchemaSettings is NJsonSchema.Generation.SystemTextJsonSchemaGeneratorSettings s)

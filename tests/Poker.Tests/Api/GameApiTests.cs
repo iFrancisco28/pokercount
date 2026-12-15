@@ -44,10 +44,10 @@ public class GameApiTests(ApiFixture api)
         Assert.Equal(4500, r.Game.PotCents);
         await c.Post($"/api/games/{game.Id}/players/{p[3]}/out", new OutRequest(null)).Ok<GameActionResult>();
         await c.Post($"/api/games/{game.Id}/players/{p[2]}/out", new OutRequest(null)).Ok<GameActionResult>();
-        await c.Post($"/api/games/{game.Id}/finish", new FinishRequest(null)).Problem(400);
+        await c.Post($"/api/games/{game.Id}/finish", new FinishRequest(null, null)).Problem(400);
         await c.Post($"/api/games/{game.Id}/players/{p[1]}/out", new OutRequest(null)).Ok<GameActionResult>();
 
-        r = await c.Post($"/api/games/{game.Id}/finish", new FinishRequest(null)).Ok<GameActionResult>();
+        r = await c.Post($"/api/games/{game.Id}/finish", new FinishRequest(null, null)).Ok<GameActionResult>();
         Assert.Equal(GameStatus.Finished, r.Game.Status);
         Assert.NotNull(r.Game.MovementId);
         var ana = r.Game.Players.Single(x => x.PersonId == p[0]);
@@ -77,14 +77,16 @@ public class GameApiTests(ApiFixture api)
         var game = await c.Post($"/api/tricounts/{t.Id}/games", new CreateGameRequest("Cash", [.. p], PayoutMode.Cash,
             1000, 1000, Chips, Levels, null)).Ok<GameDto>();
         await c.Post($"/api/games/{game.Id}/players/{p[1]}/out", new OutRequest(500)).Ok<GameActionResult>();
-        var r = await c.Post($"/api/games/{game.Id}/finish", new FinishRequest([new FinalChipsDto(p[0], 1500)])).Ok<GameActionResult>();
+        var r = await c.Post($"/api/games/{game.Id}/finish", new FinishRequest([new FinalChipsDto(p[0], 1500)], null)).Ok<GameActionResult>();
         Assert.Equal(500, r.Game.Players.Single(x => x.PersonId == p[0]).NetCents);
         Assert.Null(r.Warning);
 
         // Fede le paga a Eva los 5 € y después se corrige el recuento.
         await c.Post($"/api/tricounts/{t.Id}/movements", new MovementRequest(MovementType.Reimbursement, p[1], p[0], 500, null, null)).Ok<MovementDto>();
         r = await c.Put($"/api/games/{game.Id}/players/{p[1]}", new EditPlayerRequest(0, 1500, 1)).Ok<GameActionResult>();
-        Assert.NotNull(r.Warning);
+        Assert.Contains("no cuadran", r.Warning);   // 3000 fichas contadas para 2000 en juego
+        Assert.Contains("reembolsos", r.Warning);
+        Assert.True(r.Game.AcceptChipMismatch);
         Assert.Equal(0, r.Game.Players.Single(x => x.PersonId == p[0]).NetCents);
 
         var movements = await c.GetAsync($"/api/tricounts/{t.Id}/movements").Ok<List<MovementDto>>();
@@ -130,7 +132,7 @@ public class GameApiTests(ApiFixture api)
         var game = await c.Post($"/api/tricounts/{t.Id}/games", new CreateGameRequest("Borrar", [.. p], PayoutMode.WinnerTakesAll,
             1000, 0, Chips, Levels, null)).Ok<GameDto>();
         await c.Post($"/api/games/{game.Id}/players/{p[1]}/out", new OutRequest(null)).Ok<GameActionResult>();
-        await c.Post($"/api/games/{game.Id}/finish", new FinishRequest(null)).Ok<GameActionResult>();
+        await c.Post($"/api/games/{game.Id}/finish", new FinishRequest(null, null)).Ok<GameActionResult>();
         (await c.DeleteAsync($"/api/games/{game.Id}")).EnsureSuccessStatusCode();
         var detail = await c.GetAsync($"/api/tricounts/{t.Id}").Ok<TricountDto>();
         Assert.All(detail.People, x => Assert.Equal(0, x.BalanceCents));

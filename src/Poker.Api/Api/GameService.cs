@@ -38,6 +38,7 @@ public class GameService(AppDbContext db, TimeProvider time, TimerSignal signal)
 
         return new GameDto(game.Id, game.TricountId, game.Name, game.Status, game.PayoutMode, game.BuyInCents, game.RebuyCents,
             game.Chips, game.Levels, game.PrizePercents, game.StartingStack, Payouts.Pot(game), Payouts.ExpectedChips(game),
+            (double)Payouts.ChipValueCents(game), Payouts.RebuyChips(game), game.AcceptChipMismatch,
             game.StartedAt, game.FinishedAt, movementId, players, ClockDto(game, now), active, game.IsDeleted);
     }
 
@@ -61,7 +62,19 @@ public class GameService(AppDbContext db, TimeProvider time, TimerSignal signal)
     {
         string? warning = null;
         if (game.Status == GameStatus.Finished)
+        {
+            // Al corregir una partida cash ya cerrada, el recuento puede no cuadrar mientras se corrige jugador a jugador:
+            // se reparte en proporción y se avisa, hasta que vuelva a cuadrar.
+            string? chipsWarning = null;
+            if (game.PayoutMode == PayoutMode.Cash && game.Players.All(p => p.FinalChips is not null))
+            {
+                var counted = game.Players.Sum(p => p.FinalChips!.Value);
+                game.AcceptChipMismatch = !Payouts.ChipsMatch(game, counted);
+                if (game.AcceptChipMismatch) chipsWarning = Payouts.MismatchMessage(game, counted);
+            }
             warning = await SyncMovement(game, Payouts.Calculate(game));
+            warning = string.Join(" ", new[] { chipsWarning, warning }.Where(w => w is not null)) is { Length: > 0 } w ? w : null;
+        }
         await db.SaveChangesAsync();
         signal.Wake();
         return new GameActionResult(await ToDto(game), warning);

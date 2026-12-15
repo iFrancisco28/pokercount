@@ -27,7 +27,7 @@ const get = (obj, key) => key.split('.').reduce((o, k) => (o == null ? undefined
 let failed = false;
 for (const lang of ['es', 'en']) {
   const dict = JSON.parse(readFileSync(`public/i18n/${lang}.json`, 'utf8'));
-  const missing = [...used].filter((k) => typeof get(dict, k) !== 'string');
+  const missing = [...used].filter((k) => !k.endsWith('.') && typeof get(dict, k) !== 'string');
   const missingPrefixes = dynamic.filter((p) => typeof get(dict, p.slice(0, -1)) !== 'object');
   if (missing.length || missingPrefixes.length) {
     console.log(`${lang}: faltan ${missing.length + missingPrefixes.length}:`, [...missing, ...missingPrefixes].join(', '));
