@@ -1,4 +1,4 @@
-# Poker casero
+# PokerCount
 
 App web (instalable en iPhone y Android) con dos ventanas:
 
@@ -10,7 +10,7 @@ El diseño completo está en *Diseño de la app de poker casero (v1).md*. Las de
 ## Estructura
 
 ```
-src/Poker.Api/          API en ASP.NET Core 9 (minimal APIs) que también sirve la web
+src/Poker.Api/          API en ASP.NET Core 10 (minimal APIs) que también sirve la web
   Domain/               Lógica pura: saldos, premios, reloj de ciegas y reglas de partida
   Data/                 EF Core + Postgres, interceptor del registro de cambios y migraciones
   Api/                  Endpoints, DTOs y permisos
@@ -88,10 +88,10 @@ Nada de esto cuesta dinero si se hace como se indica, pero necesita tus cuentas 
 
 ### 1. Subir a GitHub
 
-Crea un repositorio **público** vacío llamado `poker-casero` en github.com y después:
+Crea un repositorio **público** vacío llamado `pokercount` en github.com y después:
 
 ```powershell
-git remote add origin https://github.com/TU_USUARIO/poker-casero.git
+git remote add origin https://github.com/TU_USUARIO/pokercount.git
 ```
 
 ```powershell
@@ -119,7 +119,7 @@ Para probar Google en local, pon el ID en `src/Poker.Api/appsettings.Development
 Con la CLI de Azure (`az login`) y la de GitHub (`gh auth login`):
 
 ```powershell
-./scripts/azure-setup.ps1 -AppName poker-casero-TU_NOMBRE -Repo TU_USUARIO/poker-casero -DbConnection "Host=...;SSL Mode=Require" -GoogleClientId "xxx.apps.googleusercontent.com"
+./scripts/azure-setup.ps1 -AppName pokercount-TU_NOMBRE -Repo TU_USUARIO/pokercount -DbConnection "Host=...;SSL Mode=Require" -GoogleClientId "xxx.apps.googleusercontent.com"
 ```
 
 El script crea solo un plan **F1** (y se para si no lo es), la web app, las claves VAPID de los avisos push y el acceso de GitHub Actions por OIDC, sin guardar claves de Azure. Desde ese momento, cada push a `main` despliega solo.

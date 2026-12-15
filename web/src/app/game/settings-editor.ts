@@ -122,7 +122,9 @@ export class SettingsEditor {
     this.profiles.set((await this.ui.run(this.api.listProfiles(this.tricountId()))) ?? []);
     // Se parte del primer perfil de cada tipo (los "Estándar" con los que nace el tricount).
     for (const kind of ['Chips', 'Blinds', 'Prizes']) {
-      const first = this.profilesOf(kind)[0];
+      const list = this.profilesOf(kind);
+      // En premios se parte del proporcional (casino) si existe.
+      const first = (kind === 'Prizes' ? list.find((p) => p.payoutMode === PayoutMode.Cash) : undefined) ?? list[0];
       if (first) this.loadProfile(first.id);
     }
   }
