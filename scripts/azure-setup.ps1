@@ -14,7 +14,7 @@ param(
   [Parameter(Mandatory)] [string] $AppName,          # nombre único: será https://<AppName>.azurewebsites.net
   [Parameter(Mandatory)] [string] $Repo,             # usuario/repositorio de GitHub
   [Parameter(Mandatory)] [string] $AlertEmail,       # correo para la alerta de presupuesto
-  [string] $Location = 'westeurope',
+  [string] $Location = 'spaincentral',   # West Europe no acepta clientes nuevos
   [string] $ResourceGroup = 'pokercount-rg'
 )
 $ErrorActionPreference = 'Stop'
@@ -60,12 +60,12 @@ if ($DbConnection -notmatch 'Host=') { throw 'La cadena de conexión de Neon no 
 
 $account = azx account show --query "{name:name, id:id, user:user.name}" -o json | ConvertFrom-Json
 Write-Host "Suscripción de Azure: $($account.name) ($($account.id)) · cuenta $($account.user)"
-Write-Host "Se creará: grupo $ResourceGroup, plan F1 gratis, web app $AppName y una alerta de presupuesto de 1 €."
+Write-Host "Se creará en $Location`: grupo $ResourceGroup, plan F1 gratis, web app $AppName y un aviso por correo si apareciera cualquier gasto (0,01 €)."
 if ((Read-Host '¿Seguir? (s/n)') -ne 's') { Write-Host 'Cancelado, no se ha creado nada.'; exit 1 }
 
 Write-Host '1/6 Grupo de recursos y plan F1 (gratis)...'
-azx group create -n $ResourceGroup -l $Location | Out-Null
-azx appservice plan create -g $ResourceGroup -n "$AppName-plan" --sku F1 --is-linux | Out-Null
+if ((azx group exists -n $ResourceGroup) -ne 'true') { azx group create -n $ResourceGroup -l $Location | Out-Null }
+azx appservice plan create -g $ResourceGroup -n "$AppName-plan" -l $Location --sku F1 --is-linux | Out-Null
 $sku = azx appservice plan show -g $ResourceGroup -n "$AppName-plan" --query sku.name -o tsv
 if ($sku -ne 'F1') { throw "El plan no es F1 (es $sku). Paro para no generar costes." }
 
@@ -112,7 +112,7 @@ $subscription = azx account show --query id -o tsv
 & $ghExe secret set AZURE_SUBSCRIPTION_ID --repo $Repo --body $subscription
 & $ghExe variable set AZURE_WEBAPP_NAME --repo $Repo --body $AppName
 
-Write-Host 'Alerta de presupuesto de 1 € (gratis: solo avisa por correo)...'
+Write-Host 'Aviso por correo al primer céntimo de gasto (gratis; solo avisa, no cobra)...'
 try {
   $start = (Get-Date -Day 1).ToString('yyyy-MM-dd')
   $notifications = @{ aviso = @{ enabled = $true; operator = 'GreaterThan'; threshold = 1; contactEmails = @($AlertEmail) } } |
