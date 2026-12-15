@@ -116,13 +116,13 @@ Para probar Google en local, pon el ID en `src/Poker.Api/appsettings.Development
 
 ### 4. Azure App Service F1 (gratis)
 
-Con la CLI de Azure (`az login`) y la de GitHub (`gh auth login`):
+Con la CLI de Azure (`az login`) y la de GitHub (`gh auth login`), desde la carpeta del proyecto:
 
 ```powershell
-./scripts/azure-setup.ps1 -AppName pokercount-TU_NOMBRE -Repo TU_USUARIO/pokercount -DbConnection "Host=...;SSL Mode=Require" -GoogleClientId "xxx.apps.googleusercontent.com"
+./scripts/azure-setup.ps1 -AppName pokercount-fran -Repo iFrancisco28/pokercount -AlertEmail tu@correo.com
 ```
 
-El script crea solo un plan **F1** (y se para si no lo es), la web app, las claves VAPID de los avisos push y el acceso de GitHub Actions por OIDC, sin guardar claves de Azure. Desde ese momento, cada push a `main` despliega solo.
+Te pide la cadena de conexión de Neon (sin mostrarla) y el Client ID de Google, y te enseña la suscripción antes de crear nada. El script crea solo un plan **F1** (y se para si no lo es), la web app, las claves VAPID de los avisos push y el acceso de GitHub Actions por OIDC, sin guardar claves de Azure. Desde ese momento, cada push a `main` despliega solo.
 
 Antes, en *Cost Management + Billing*, mira si tu suscripción tiene límite de gasto (ver "Coste cero" en el diseño).
 
