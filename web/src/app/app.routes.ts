@@ -8,6 +8,7 @@ const loggedIn: CanActivateFn = (_route, state) => {
 };
 
 export const routes: Routes = [
+  { path: 'privacidad', loadComponent: () => import('./pages/privacy.page').then((m) => m.PrivacyPage) },
   { path: 'login', loadComponent: () => import('./pages/login.page').then((m) => m.LoginPage) },
   { path: '', canActivate: [loggedIn], loadComponent: () => import('./pages/home.page').then((m) => m.HomePage) },
   { path: 'join/:code', canActivate: [loggedIn], loadComponent: () => import('./pages/join.page').then((m) => m.JoinPage) },
