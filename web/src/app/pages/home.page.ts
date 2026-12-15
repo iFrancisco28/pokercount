@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   IonBadge, IonButton, IonButtons, IonContent, IonFab, IonFabButton, IonHeader, IonIcon, IonItem, IonLabel, IonList,
@@ -10,18 +10,19 @@ import { add, logOutOutline, trashOutline, linkOutline } from 'ionicons/icons';
 import { ApiClient, TricountSummaryDto } from '../api/api-client';
 import { AuthService } from '../core/auth.service';
 import { MoneyPipe, balanceColor } from '../core/format';
+import { Avatar } from '../core/avatar';
 import { Ui } from '../core/ui.service';
 
 @Component({
   selector: 'app-home',
   imports: [
-    RouterLink, TranslocoPipe, MoneyPipe, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon, IonContent, IonList,
-    IonListHeader, IonItem, IonLabel, IonNote, IonBadge, IonFab, IonFabButton, IonRefresher, IonRefresherContent, IonText,
+    RouterLink, TranslocoPipe, MoneyPipe, Avatar, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon, IonContent, IonList,
+    IonListHeader, IonItem, IonLabel, IonNote, IonFab, IonFabButton, IonRefresher, IonRefresherContent,
   ],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-title>{{ 'home.title' | transloco }}</ion-title>
+        <ion-title>{{ 'app.name' | transloco }}</ion-title>
         <ion-buttons slot="end">
           <ion-button (click)="logout()" [attr.aria-label]="'home.logout' | transloco"><ion-icon slot="icon-only" name="log-out-outline" /></ion-button>
         </ion-buttons>
@@ -29,27 +30,41 @@ import { Ui } from '../core/ui.service';
     </ion-header>
     <ion-content>
       <ion-refresher slot="fixed" (ionRefresh)="load($event)"><ion-refresher-content /></ion-refresher>
-      <p class="ion-padding-horizontal hello">{{ 'home.hello' | transloco: { name: auth.user()?.name } }}</p>
+
+      <div class="pc-hero hello">
+        <div>
+          <div class="text-muted">{{ 'home.hello' | transloco: { name: auth.user()?.name } }}</div>
+          <div class="total pc-amount" [class.pos]="total() > 0" [class.neg]="total() < 0" [class.zero]="total() === 0">{{ total() | money }}</div>
+          <div class="text-muted small">{{ (total() > 0 ? 'home.theyOweYou' : total() < 0 ? 'home.youOwe' : 'home.allEven') | transloco }}</div>
+        </div>
+        <div class="pc-suits big"><span>♠</span><span class="r">♥</span></div>
+      </div>
 
       @if (loaded() && tricounts().length === 0) {
-        <div class="ion-padding empty">
-          <ion-text color="medium"><p>{{ 'home.empty' | transloco }}</p></ion-text>
-          <ion-button (click)="create()">{{ 'home.create' | transloco }}</ion-button>
+        <div class="pc-empty">
+          <div class="big">🃏</div>
+          <p>{{ 'home.empty' | transloco }}</p>
+          <ion-button (click)="create()"><ion-icon slot="start" name="add" />{{ 'home.create' | transloco }}</ion-button>
           <ion-button fill="outline" (click)="joinWithLink()"><ion-icon slot="start" name="link-outline" />{{ 'home.join' | transloco }}</ion-button>
         </div>
       }
 
-      <ion-list inset>
+      <div class="grid">
         @for (t of tricounts(); track t.id) {
-          <ion-item [routerLink]="['/t', t.id]" detail>
-            <ion-label>
-              <h2>{{ t.name }}</h2>
-              <p>{{ 'home.youAre' | transloco: { name: t.myName } }} · {{ 'home.people' | transloco: { n: t.peopleCount } }}</p>
-            </ion-label>
-            <ion-badge slot="end" [color]="color(t.myBalanceCents)">{{ t.myBalanceCents | money }}</ion-badge>
-          </ion-item>
+          <a class="tile" [routerLink]="['/t', t.id]">
+            <div class="tile-top">
+              <app-avatar [name]="t.name" [size]="44" />
+              <div class="tile-title">
+                <div class="name">{{ t.name }}</div>
+                <div class="text-muted small">{{ 'home.youAre' | transloco: { name: t.myName } }} · {{ 'home.people' | transloco: { n: t.peopleCount } }}</div>
+              </div>
+            </div>
+            <div class="tile-balance pc-amount" [class.pos]="t.myBalanceCents > 0" [class.neg]="t.myBalanceCents < 0" [class.zero]="t.myBalanceCents === 0">
+              {{ t.myBalanceCents | money }}
+            </div>
+          </a>
         }
-      </ion-list>
+      </div>
 
       @if (tricounts().length > 0) {
         <ion-button fill="clear" expand="block" (click)="joinWithLink()"><ion-icon slot="start" name="link-outline" />{{ 'home.join' | transloco }}</ion-button>
@@ -71,13 +86,33 @@ import { Ui } from '../core/ui.service';
           }
         </ion-list>
       }
+      <div style="height: 90px"></div>
 
       <ion-fab slot="fixed" vertical="bottom" horizontal="end">
         <ion-fab-button (click)="create()" [attr.aria-label]="'home.create' | transloco"><ion-icon name="add" /></ion-fab-button>
       </ion-fab>
     </ion-content>
   `,
-  styles: `.hello { font-size: 1.1rem; } .empty { text-align: center; }`,
+  styles: `
+    .hello { display: flex; justify-content: space-between; align-items: center; }
+    .total { font-size: 2.3rem; line-height: 1.1; margin: 4px 0 2px; }
+    .small { font-size: .85rem; }
+    .pc-suits.big { font-size: 2.4rem; letter-spacing: .2rem; opacity: .5; }
+    .grid { display: grid; gap: 12px; padding: 0 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    .tile {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px;
+      border-radius: 18px; text-decoration: none; color: inherit;
+      background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.09); box-shadow: 0 10px 28px rgba(0,0,0,.28);
+      transition: transform .15s ease, border-color .15s ease;
+    }
+    .tile:active { transform: scale(.98); }
+    .tile:hover { border-color: rgba(233,185,73,.45); }
+    .tile-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .tile-title { min-width: 0; }
+    .tile-title .name { font-family: var(--pc-display); font-weight: 650; font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tile-balance { font-size: 1.25rem; }
+  `,
 })
 export class HomePage {
   auth = inject(AuthService);
@@ -91,6 +126,7 @@ export class HomePage {
   showDeleted = signal(false);
   loaded = signal(false);
   color = balanceColor;
+  total = computed(() => this.tricounts().reduce((sum, t) => sum + t.myBalanceCents, 0));
 
   constructor() {
     addIcons({ add, logOutOutline, trashOutline, linkOutline });

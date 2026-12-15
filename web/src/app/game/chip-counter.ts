@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import {
   IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonNote, IonSegment, IonSegmentButton,
   IonTitle, IonToolbar, ModalController,
@@ -22,7 +22,7 @@ import { swatchOf } from './settings-editor';
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-button (click)="cancel()">{{ 'common.cancel' | transloco }}</ion-button></ion-buttons>
-        <ion-title>{{ title() }}</ion-title>
+        <ion-title>{{ title }}</ion-title>
         <ion-buttons slot="end"><ion-button strong (click)="done()" [disabled]="total() === null">{{ 'common.confirm' | transloco }}</ion-button></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
@@ -35,12 +35,12 @@ import { swatchOf } from './settings-editor';
     <ion-content>
       @if (mode() === 'chips') {
         <ion-list inset>
-          @for (c of chips(); track c.color; let i = $index) {
+          @for (c of chips; track c.color; let i = $index) {
             <ion-item>
               <span class="chip" slot="start" [style.background]="swatch(c.color)"></span>
               <ion-label>
                 {{ c.color }}
-                <p>{{ 'count.chipWorth' | transloco: { points: c.value, euros: (c.value * chipValueCents() | money) } }}</p>
+                <p>{{ 'count.chipWorth' | transloco: { points: c.value, euros: (c.value * chipValueCents | money) } }}</p>
               </ion-label>
               <ion-input slot="end" class="count" type="number" inputmode="numeric" min="0" placeholder="0"
                 [value]="counts()[i] || null" (ionInput)="setCount(i, $any($event.detail.value))" [attr.aria-label]="c.color" />
@@ -57,7 +57,7 @@ import { swatchOf } from './settings-editor';
       }
       <div class="total">
         <div class="points">{{ 'count.total' | transloco: { n: (total() ?? 0) } }}</div>
-        <div class="euros">{{ (total() ?? 0) * chipValueCents() | money }}</div>
+        <div class="euros">{{ (total() ?? 0) * chipValueCents | money }}</div>
       </div>
       <p class="ion-padding-horizontal"><ion-note>{{ 'count.hint' | transloco }}</ion-note></p>
     </ion-content>
@@ -71,13 +71,14 @@ import { swatchOf } from './settings-editor';
   `,
 })
 export class ChipCounter {
-  readonly title = input('');
-  readonly chips = input.required<ChipColor[]>();
-  readonly chipValueCents = input.required<number>();
+  // Ionic asigna estos datos como propiedades normales al abrir el modal (componentProps).
+  title = '';
+  chips: ChipColor[] = [];
+  chipValueCents = 0;
   /** Puntos de partida (si ya se habían contado). */
-  readonly initial = input<number | null | undefined>(null);
+  initial: number | null | undefined = null;
 
-  private modal = inject(ModalController);
+  private modalCtrl = inject(ModalController);
   mode = signal<'chips' | 'points'>('chips');
   counts = signal<number[]>([]);
   points = signal<string>('');
@@ -88,12 +89,12 @@ export class ChipCounter {
       const n = Number(this.points());
       return this.points() === '' || !Number.isFinite(n) || n < 0 ? null : Math.round(n);
     }
-    return this.chips().reduce((sum, c, i) => sum + c.value * (this.counts()[i] || 0), 0);
+    return this.chips.reduce((sum, c, i) => sum + c.value * (this.counts()[i] || 0), 0);
   });
 
   ngOnInit() {
-    this.counts.set(this.chips().map(() => 0));
-    const initial = this.initial();
+    this.counts.set(this.chips.map(() => 0));
+    const initial = this.initial;
     if (initial != null && initial > 0) {
       // Ya tenía puntos apuntados: se muestran en modo puntos para no perderlos.
       this.mode.set('points');
@@ -107,11 +108,11 @@ export class ChipCounter {
   }
 
   cancel() {
-    this.modal.dismiss(null, 'cancel');
+    this.modalCtrl.dismiss(null, 'cancel');
   }
 
   done() {
-    this.modal.dismiss(this.total(), 'confirm');
+    this.modalCtrl.dismiss(this.total(), 'confirm');
   }
 }
 

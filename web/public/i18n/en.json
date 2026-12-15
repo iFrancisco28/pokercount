@@ -40,7 +40,10 @@
     "pasteLink": "Paste the invite link",
     "showDeleted": "Show deleted tricounts",
     "hideDeleted": "Hide deleted",
-    "deleted": "Deleted tricounts"
+    "deleted": "Deleted tricounts",
+    "theyOweYou": "owed to you in total",
+    "youOwe": "you owe in total",
+    "allEven": "you're even with everyone"
   },
   "join": {
     "title": "Invitation",
@@ -188,7 +191,7 @@
     "stillIn": "still in",
     "results": "Results",
     "paid": "Paid {{v}}",
-    "rebuysN": "{{n}} rebuy(s)",
+    "rebuysN": "{{n}} rebuys",
     "chipsN": "{{n}} chips",
     "won": "Gets {{v}}",
     "addRebuy": "Add rebuy",
@@ -212,7 +215,7 @@
     "finishQ": "End the game with {{name}} as the winner? It will be added to the tricount.",
     "oneLeft": "{{n}} players are still in: eliminate everyone but the winner.",
     "countChips": "Count the chips of those still at the table.",
-    "chipsCheck": "Chips counted: {{counted}} of {{expected}} expected.",
+    "chipsCheck": "Counted {{counted}} of {{expected}}",
     "finished": "Game closed and added to the tricount",
     "finishedAt": "Finished on {{d}}",
     "correctHint": "If you correct something, the tricount movement is recalculated.",
@@ -222,7 +225,17 @@
     "rebuyChips": "A rebuy gives {{n}} points",
     "mismatch": "Chips don't add up: there are {{counted}} and there should be {{expected}}.",
     "finishAnyway": "Close anyway (split proportionally)",
-    "rebuyNotExact": "At that price a rebuy doesn't give whole points: chips are rounded. Better pick a price that gives exact points."
+    "rebuyNotExact": "At that price a rebuy doesn't give whole points: chips are rounded. Better pick a price that gives exact points.",
+    "leftWith": "left with {{n}} points ({{v}})",
+    "endedWith": "ended with {{n}} points ({{v}})",
+    "closeTitle": "Close game",
+    "close": "Close",
+    "restTo": "Give the rest to {{name}} ({{n}} points)",
+    "remainingToCount": "{{n}} points left to count",
+    "allCounted": "It adds up: all chips counted",
+    "tooMany": "{{n}} points too many: check the count",
+    "oneRebuy": "1 rebuy",
+    "seeBalances": "See tricount balances"
   },
   "timer": {
     "onThisPhone": "Timer on this phone",

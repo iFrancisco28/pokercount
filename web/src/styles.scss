@@ -7,14 +7,209 @@
 @use '@ionic/angular/css/flex-utils.css';
 @use '@ionic/angular/css/text-alignment.css';
 @use '@ionic/angular/css/display.css';
-@use '@ionic/angular/css/palettes/dark.system.css';
+@use '@ionic/angular/css/palettes/dark.always.css';
+/* Tipografía para títulos y cifras, empaquetada con la app (sin pedir nada a Google Fonts) */
+@use '@fontsource-variable/outfit';
 
-/* Verde de tapete como color principal */
-:root {
-  --ion-color-primary: #1f7a4d;
-  --ion-color-primary-rgb: 31, 122, 77;
-  --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #1b6b44;
-  --ion-color-primary-tint: #35875f;
+/* ============ Tema PokerCount: mesa de casino ============ */
+/* Mismo peso que la paleta oscura de Ionic (".ios body") y declarada después, para que ganen estos colores */
+:root,
+.ios body,
+.md body {
+  --pc-felt: #0d3b26;
+  --pc-felt-dark: #072418;
+  --pc-felt-light: #155c3b;
+  --pc-gold: #e9b949;
+  --pc-gold-soft: rgba(233, 185, 73, 0.16);
+  --pc-red: #ef4f4f;
+  --pc-green: #3ddc84;
+  --pc-card: rgba(255, 255, 255, 0.06);
+  --pc-card-border: rgba(255, 255, 255, 0.09);
+  --pc-radius: 18px;
+  --pc-display: 'Outfit Variable', 'Segoe UI', system-ui, sans-serif;
+
+  --ion-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ion-background-color: var(--pc-felt-dark);
+  --ion-background-color-rgb: 7, 36, 24;
+  --ion-text-color: #f3f6f4;
+  --ion-text-color-rgb: 243, 246, 244;
+  --ion-toolbar-background: transparent;
+  --ion-toolbar-border-color: transparent;
+  --ion-item-background: transparent;
+  --ion-card-background: var(--pc-card);
+  --ion-border-color: rgba(255, 255, 255, 0.08);
+  --ion-color-step-50: #0b2a1d;
+  --ion-color-step-100: #113224;
+
+  --ion-color-primary: #e9b949;
+  --ion-color-primary-rgb: 233, 185, 73;
+  --ion-color-primary-contrast: #1d1503;
+  --ion-color-primary-contrast-rgb: 29, 21, 3;
+  --ion-color-primary-shade: #cda340;
+  --ion-color-primary-tint: #ebc05b;
+
+  --ion-color-success: #3ddc84;
+  --ion-color-success-rgb: 61, 220, 132;
+  --ion-color-success-contrast: #062a16;
+  --ion-color-danger: #ef4f4f;
+  --ion-color-danger-rgb: 239, 79, 79;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-light: #17402c;
+  --ion-color-light-rgb: 23, 64, 44;
+  --ion-color-light-contrast: #f3f6f4;
 }
+
+/* Fondo de tapete con viñeta y un brillo suave arriba */
+ion-content {
+  --background: radial-gradient(120% 60% at 50% -10%, rgba(233, 185, 73, 0.10), transparent 60%),
+    radial-gradient(140% 100% at 50% 0%, var(--pc-felt-light) 0%, var(--pc-felt) 38%, var(--pc-felt-dark) 100%);
+}
+
+ion-header ion-toolbar {
+  --background: linear-gradient(180deg, rgba(7, 36, 24, 0.96), rgba(7, 36, 24, 0.82));
+  backdrop-filter: blur(10px);
+}
+
+ion-title {
+  font-family: var(--pc-display);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+h1, h2, .pc-display {
+  font-family: var(--pc-display);
+  letter-spacing: 0.01em;
+}
+
+/* Listas como tarjetas de cristal sobre el tapete */
+ion-list.list-inset,
+ion-list[inset] {
+  background: var(--pc-card);
+  border: 1px solid var(--pc-card-border);
+  border-radius: var(--pc-radius);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+ion-list-header {
+  font-family: var(--pc-display);
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: var(--pc-gold);
+  letter-spacing: 0.02em;
+}
+
+ion-card {
+  border: 1px solid var(--pc-card-border);
+  border-radius: var(--pc-radius);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.3);
+}
+
+ion-button {
+  --border-radius: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+ion-segment {
+  --background: rgba(255, 255, 255, 0.06);
+}
+
+ion-segment-button {
+  --indicator-color: var(--pc-gold);
+  --color-checked: #1d1503;
+  font-weight: 600;
+}
+
+ion-badge {
+  font-family: var(--pc-display);
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+
+ion-fab-button {
+  --box-shadow: 0 10px 24px rgba(233, 185, 73, 0.35);
+}
+
+ion-modal ion-content {
+  --background: var(--pc-felt-dark);
+}
+
+ion-toast {
+  --border-radius: 14px;
+}
+
+/* ============ Piezas reutilizables ============ */
+
+/* Avatar redondo con la inicial */
+.pc-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--pc-display);
+  font-weight: 700;
+  font-size: 1rem;
+  color: #fff;
+  flex: none;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25), 0 4px 10px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Ficha de poker: borde de rayas y centro del mismo color */
+.pc-chip {
+  --chip: #d33;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex: none;
+  background:
+    radial-gradient(circle at center, var(--chip) 0 42%, rgba(255, 255, 255, 0.9) 43% 47%, transparent 48%),
+    repeating-conic-gradient(var(--chip) 0 22.5deg, #fff 22.5deg 45deg);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+
+/* Importe grande con signo y color */
+.pc-amount {
+  font-family: var(--pc-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pc-amount.pos { color: var(--pc-green); }
+.pc-amount.neg { color: var(--pc-red); }
+.pc-amount.zero { color: rgba(255, 255, 255, 0.5); }
+
+/* Tarjeta destacada con borde dorado */
+.pc-hero {
+  margin: 16px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(233, 185, 73, 0.18), rgba(255, 255, 255, 0.04) 55%);
+  border: 1px solid rgba(233, 185, 73, 0.35);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* Palos de la baraja como adorno de fondo */
+.pc-suits {
+  font-size: 1.4rem;
+  letter-spacing: 0.6rem;
+  opacity: 0.35;
+}
+.pc-suits .r { color: var(--pc-red); }
+
+/* Estado vacío con ilustración */
+.pc-empty {
+  text-align: center;
+  padding: 28px 24px;
+  color: rgba(255, 255, 255, 0.7);
+}
+.pc-empty .big {
+  font-size: 3.2rem;
+  line-height: 1;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.4));
+}
+
+.text-muted { color: rgba(255, 255, 255, 0.6); }

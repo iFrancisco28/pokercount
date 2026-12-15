@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
 import {
   AlertController, ModalController, IonBackButton, IonBadge, IonButton, IonButtons, IonCard, IonCardContent,
   IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonNote,
@@ -11,10 +11,12 @@ import { addIcons } from 'ionicons';
 import {
   addCircleOutline, removeCircleOutline, pauseOutline, playOutline, playSkipForwardOutline, playSkipBackOutline, exitOutline,
   returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
+  walletOutline,
 } from 'ionicons/icons';
 import { Observable } from 'rxjs';
 import { ApiClient, GameActionResult, GameDto, GamePlayerDto, PersonDto } from '../api/api-client';
 import { DurationPipe, MoneyPipe, balanceColor, toCents } from '../core/format';
+import { Avatar } from '../core/avatar';
 import { Ui } from '../core/ui.service';
 import { advance } from '../game/local-clock';
 import { GameSettings, SettingsEditor, normalizeChip, normalizeLevel } from '../game/settings-editor';
@@ -24,22 +26,43 @@ import { TimerService } from '../timer/timer.service';
 @Component({
   selector: 'app-game',
   imports: [
-    DatePipe, TranslocoPipe, MoneyPipe, DurationPipe, SettingsEditor, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
+    DatePipe, DecimalPipe, RouterLink, TranslocoPipe, MoneyPipe, DurationPipe, SettingsEditor, Avatar, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
     IonButton, IonIcon, IonContent, IonCard, IonCardContent, IonList, IonListHeader,
-    IonItem, IonLabel, IonNote, IonBadge, IonToggle, IonRefresher, IonRefresherContent, IonModal, IonInput, IonText,
+    IonItem, IonLabel, IonNote, IonToggle, IonRefresher, IonRefresherContent, IonModal, IonInput, IonText,
   ],
   templateUrl: './game.page.html',
   styles: `
-    .clock { text-align: center; }
-    .clock .level { font-size: .9rem; color: var(--ion-color-medium); text-transform: uppercase; letter-spacing: .05em; }
-    .clock .blinds { font-size: 2.6rem; font-weight: 700; line-height: 1.1; margin: 4px 0; }
-    .clock .time { font-size: 3.4rem; font-variant-numeric: tabular-nums; font-weight: 300; }
-    .clock .time.paused { color: var(--ion-color-warning); }
-    .clock .next { color: var(--ion-color-medium); }
+    .table {
+      margin: 14px 16px 6px; padding: 22px 18px 12px; text-align: center; border-radius: 28px; position: relative; overflow: hidden;
+      background: radial-gradient(120% 90% at 50% 0%, #1d7a4e 0%, #0f4a30 55%, #0a3221 100%);
+      border: 3px solid rgba(233,185,73,.55);
+      box-shadow: inset 0 0 0 6px rgba(0,0,0,.18), inset 0 0 60px rgba(0,0,0,.35), 0 18px 44px rgba(0,0,0,.45);
+    }
+    .table.break { background: radial-gradient(120% 90% at 50% 0%, #2b5e86 0%, #173a57 60%, #0f2638 100%); }
+    .table.paused .time { color: var(--pc-gold); animation: blink 1.6s ease-in-out infinite; }
+    @keyframes blink { 50% { opacity: .45; } }
+    .level { font-size: .8rem; color: rgba(255,255,255,.7); text-transform: uppercase; letter-spacing: .18em; }
+    .blinds { font-family: var(--pc-display); font-size: 2.8rem; font-weight: 800; line-height: 1.1; margin: 6px 0 0; color: #fff3cf; text-shadow: 0 4px 14px rgba(0,0,0,.4); }
+    .time { font-family: var(--pc-display); font-size: 4.4rem; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1.05; }
+    .progress { height: 8px; margin: 8px 24px 4px; border-radius: 999px; background: rgba(0,0,0,.3); overflow: hidden; }
+    .progress span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f4e7c4, var(--pc-gold)); transition: width 1s linear; }
+    .paused-badge { display: inline-block; margin-top: 6px; padding: 3px 12px; border-radius: 999px; background: var(--pc-gold); color: #1d1503; font-weight: 700; font-size: .85rem; }
+    .next { color: rgba(255,255,255,.75); margin: 10px 0 2px; }
+    .controls { display: flex; justify-content: center; align-items: center; gap: 4px; }
+    .controls .main { min-width: 140px; }
     .stats { display: flex; justify-content: space-around; text-align: center; }
-    .stats b { display: block; font-size: 1.2rem; }
+    .stats b { display: block; font-family: var(--pc-display); font-size: 1.35rem; color: var(--pc-gold); }
     .out ion-label h2 { text-decoration: line-through; opacity: .6; }
+    .out app-avatar { opacity: .45; filter: grayscale(1); }
     .rebuys { display: flex; align-items: center; gap: 2px; }
+    .rebuy-count { font-family: var(--pc-display); font-weight: 700; min-width: 22px; text-align: center; }
+    .pos-badge { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--pc-gold); color: #1d1503; font-weight: 800; font-size: .8rem; margin-right: 6px; }
+    .pos-badge.first { box-shadow: 0 0 0 3px rgba(233,185,73,.35); }
+    .remaining { text-align: center; margin: 18px 16px; padding: 14px; border-radius: 16px; background: var(--pc-card); border: 1px solid var(--pc-card-border); font-family: var(--pc-display); font-size: 1.15rem; font-weight: 650; }
+    .remaining.ok { border-color: rgba(61,220,132,.6); color: var(--pc-green); }
+    .remaining.bad { border-color: rgba(239,79,79,.6); color: var(--pc-red); }
+    .small { font-size: .8rem; font-weight: 400; font-family: var(--ion-font-family); margin-top: 4px; }
+    ion-input.finish-points { max-width: 110px; text-align: right; }
   `,
 })
 export class GamePage {
@@ -71,12 +94,27 @@ export class GamePage {
     const l = this.local();
     return g && l ? g.levels[l.levelIndex] : null;
   });
+  /** Porcentaje del nivel actual ya jugado, para la barra de progreso. */
+  levelProgress = computed(() => {
+    const l = this.local();
+    const lvl = this.level();
+    if (!l || !lvl || l.remaining == null) return 100;
+    const total = lvl.minutes * 60;
+    return Math.min(100, Math.max(0, ((total - l.remaining) / total) * 100));
+  });
   nextLevel = computed(() => {
     const g = this.game();
     const l = this.local();
     return g && l ? (g.levels[l.levelIndex + 1] ?? null) : null;
   });
   stillIn = computed(() => this.game()?.players.filter((p) => p.outOrder === undefined || p.outOrder === null) ?? []);
+  /** En juego, el orden del servidor (en mesa primero); al terminar, de quien más gana a quien más pierde. */
+  sortedPlayers = computed(() => {
+    const g = this.game();
+    if (!g) return [];
+    if (g.status !== 'Finished') return g.players;
+    return [...g.players].sort((a, b) => (b.netCents ?? 0) - (a.netCents ?? 0));
+  });
   isOpen = computed(() => this.game()?.status !== 'Finished');
   isMineActive = computed(() => this.timer.activeGameId() === this.id());
   notPlaying = computed(() => this.game()?.players ? this.people().filter((p) => !p.isDeleted && !this.game()!.players.some((x) => x.personId === p.id)) : []);
@@ -86,6 +124,7 @@ export class GamePage {
     addIcons({
       addCircleOutline, removeCircleOutline, pauseOutline, playOutline, playSkipForwardOutline, playSkipBackOutline, exitOutline,
       returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
+      walletOutline,
     });
     const tick = setInterval(() => this.now.set(Date.now()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
@@ -263,6 +302,18 @@ export class GamePage {
     if (!f || !g) return 0;
     const out = g.players.filter((p) => p.outOrder != null).reduce((s, p) => s + (p.finalChips ?? 0), 0);
     return out + Object.values(f).reduce((s, v) => s + (Number(v) || 0), 0);
+  });
+
+  /** Puntos que faltan por contar para que cuadre (negativo si sobran). */
+  finishRemaining = computed(() => (this.game()?.expectedChips ?? 0) - this.finishTotal());
+  /** Todos los que siguen en la mesa tienen sus puntos puestos. */
+  allCounted = computed(() => Object.values(this.finishing() ?? {}).every((v) => v !== '' && v !== null && v !== undefined));
+  /** Si solo falta uno por contar, se le puede poner "el resto". */
+  lastEmpty = computed(() => {
+    const f = this.finishing();
+    if (!f) return null;
+    const empty = this.stillIn().filter((p) => f[p.personId] === '' || f[p.personId] == null);
+    return empty.length === 1 ? empty[0] : null;
   });
 
   async doFinish(acceptChipMismatch = false) {

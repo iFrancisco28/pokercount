@@ -40,7 +40,10 @@
     "pasteLink": "Pega el enlace de invitación",
     "showDeleted": "Ver tricounts borrados",
     "hideDeleted": "Ocultar borrados",
-    "deleted": "Tricounts borrados"
+    "deleted": "Tricounts borrados",
+    "theyOweYou": "te deben en total",
+    "youOwe": "debes en total",
+    "allEven": "estás en paz con todos"
   },
   "join": {
     "title": "Invitación",
@@ -188,7 +191,7 @@
     "stillIn": "siguen",
     "results": "Resultados",
     "paid": "Puso {{v}}",
-    "rebuysN": "{{n}} rebuy(s)",
+    "rebuysN": "{{n}} rebuys",
     "chipsN": "{{n}} fichas",
     "won": "Cobra {{v}}",
     "addRebuy": "Añadir rebuy",
@@ -212,7 +215,7 @@
     "finishQ": "¿Terminar la partida con {{name}} como ganador? Se insertará en el tricount.",
     "oneLeft": "Quedan {{n}} jugadores en juego: elimina a todos menos al ganador.",
     "countChips": "Cuenta las fichas de quien sigue en la mesa.",
-    "chipsCheck": "Fichas contadas: {{counted}} de {{expected}} esperadas.",
+    "chipsCheck": "Contadas {{counted}} de {{expected}}",
     "finished": "Partida cerrada e insertada en el tricount",
     "finishedAt": "Terminada el {{d}}",
     "correctHint": "Si corriges algo, el movimiento del tricount se recalcula.",
@@ -222,7 +225,17 @@
     "rebuyChips": "Un rebuy da {{n}} puntos",
     "mismatch": "Las fichas no cuadran: hay {{counted}} y deberían ser {{expected}}.",
     "finishAnyway": "Cerrar igualmente (se reparte en proporción)",
-    "rebuyNotExact": "Con ese precio el rebuy no da puntos enteros: se redondean las fichas. Mejor un precio que dé puntos exactos."
+    "rebuyNotExact": "Con ese precio el rebuy no da puntos enteros: se redondean las fichas. Mejor un precio que dé puntos exactos.",
+    "leftWith": "se fue con {{n}} puntos ({{v}})",
+    "endedWith": "acabó con {{n}} puntos ({{v}})",
+    "closeTitle": "Cerrar partida",
+    "close": "Cerrar",
+    "restTo": "Poner el resto a {{name}} ({{n}} puntos)",
+    "remainingToCount": "Quedan {{n}} puntos por contar",
+    "allCounted": "Cuadra: todas las fichas contadas",
+    "tooMany": "Sobran {{n}} puntos: revisa el recuento",
+    "oneRebuy": "1 rebuy",
+    "seeBalances": "Ver saldos del tricount"
   },
   "timer": {
     "onThisPhone": "Temporizador en este móvil",
