@@ -1,10 +1,12 @@
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  IonBackButton, IonButton, IonButtons, IonCheckbox, IonContent, IonFooter, IonHeader, IonItem, IonList, IonListHeader, IonNote,
+  IonBackButton, IonButton, IonButtons, IonCheckbox, IonContent, IonFooter, IonHeader, IonIcon, IonItem, IonList, IonListHeader, IonNote,
   IonTitle, IonToolbar,
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { addIcons } from 'ionicons';
+import { play } from 'ionicons/icons';
 import { ApiClient, PersonDto } from '../api/api-client';
 import { toCents } from '../core/format';
 import { Ui } from '../core/ui.service';
@@ -15,7 +17,7 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
   selector: 'app-new-game',
   imports: [
     TranslocoPipe, SettingsEditor, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList, IonListHeader,
-    IonItem, IonCheckbox, IonNote, IonFooter, IonButton,
+    IonItem, IonCheckbox, IonNote, IonFooter, IonButton, IonIcon,
   ],
   template: `
     <ion-header>
@@ -38,13 +40,15 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
         <app-settings-editor [(settings)]="settings" [tricountId]="id()" />
       }
     </ion-content>
-    <ion-footer>
-      <ion-toolbar>
-        <ion-button expand="block" class="ion-padding-horizontal" (click)="start()" [disabled]="busy() || selected().size < 2">
-          {{ 'game.start' | transloco }}
-        </ion-button>
-      </ion-toolbar>
+    <ion-footer class="start-bar">
+      <ion-button expand="block" fill="solid" (click)="start()" [disabled]="busy() || selected().size < 2">
+        <ion-icon slot="start" name="play" />{{ 'game.start' | transloco }}
+      </ion-button>
     </ion-footer>
+  `,
+  styles: `
+    .start-bar { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(7,36,24,.6), rgba(7,36,24,.98)); backdrop-filter: blur(8px); }
+    .start-bar ion-button { margin: 0; height: 52px; font-size: 1.05rem; }
   `,
 })
 export class NewGamePage implements OnInit {
@@ -60,6 +64,10 @@ export class NewGamePage implements OnInit {
   settings = signal<GameSettings>(defaultSettings());
   ready = signal(false);
   busy = signal(false);
+
+  constructor() {
+    addIcons({ play });
+  }
 
   async ngOnInit() {
     const t = await this.ui.run(this.api.getTricount(this.id()));
