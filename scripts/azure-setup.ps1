@@ -44,8 +44,7 @@ function ConvertTo-NpgsqlConnection([string] $value) {
 
 $DbConnection = ConvertTo-NpgsqlConnection (Read-Secret 'Pega la cadena de conexión de Neon (no se verá)')
 if ($DbConnection -notmatch 'Host=') { throw 'La cadena de conexión de Neon no parece válida.' }
-$GoogleClientId = (Read-Host 'Pega el Client ID de Google (acaba en .apps.googleusercontent.com)').Trim()
-if ($GoogleClientId -notmatch '\.apps\.googleusercontent\.com$') { throw 'El Client ID de Google no parece válido.' }
+# El Client ID de Google no es secreto: va en appsettings.json y no hace falta configurarlo aquí.
 
 $account = azx account show --query "{name:name, id:id, user:user.name}" -o json | ConvertFrom-Json
 Write-Host "Suscripción de Azure: $($account.name) ($($account.id)) · cuenta $($account.user)"
@@ -71,7 +70,6 @@ $private = ($vapid | Select-String 'Push__PrivateKey=').ToString().Split('=', 2)
 Write-Host '4/6 Configuración (se guarda en Azure, nunca en el código)...'
 azx webapp config appsettings set -g $ResourceGroup -n $AppName --settings `
   "ConnectionStrings__Db=$DbConnection" `
-  "Auth__GoogleClientId=$GoogleClientId" `
   "Push__PublicKey=$public" "Push__PrivateKey=$private" "Push__Subject=https://$AppName.azurewebsites.net" `
   'ASPNETCORE_ENVIRONMENT=Production' | Out-Null
 
