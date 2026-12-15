@@ -31,6 +31,7 @@ import { AuthService } from '../core/auth.service';
         <ion-button expand="block" (click)="dev()" [disabled]="!email.includes('@')">{{ 'login.devEnter' | transloco }}</ion-button>
         <ion-note class="center">{{ 'login.devNote' | transloco }}</ion-note>
       }
+      <p class="center"><a href="/privacidad">Política de privacidad</a></p>
     </ion-content>
   `,
   styles: `
