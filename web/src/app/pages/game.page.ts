@@ -3,7 +3,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import {
   AlertController, ModalController, IonBackButton, IonBadge, IonButton, IonButtons, IonCard, IonCardContent,
-  IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonNote,
+  IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonNote,
   IonRefresher, IonRefresherContent, IonText, IonTitle, IonToggle, IonToolbar,
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -17,18 +17,19 @@ import { Observable } from 'rxjs';
 import { ApiClient, GameActionResult, GameDto, GamePlayerDto, PersonDto } from '../api/api-client';
 import { DurationPipe, MoneyPipe, balanceColor, toCents } from '../core/format';
 import { Avatar } from '../core/avatar';
+import { LoadError } from '../core/load-error';
 import { Ui } from '../core/ui.service';
 import { advance } from '../game/local-clock';
 import { GameSettings, SettingsEditor, normalizeChip, normalizeLevel } from '../game/settings-editor';
-import { countChips } from '../game/chip-counter';
+import { ChipCount, countChips } from '../game/chip-counter';
 import { TimerService } from '../timer/timer.service';
 
 @Component({
   selector: 'app-game',
   imports: [
-    DatePipe, DecimalPipe, RouterLink, TranslocoPipe, MoneyPipe, DurationPipe, SettingsEditor, Avatar, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
+    DatePipe, DecimalPipe, RouterLink, TranslocoPipe, MoneyPipe, DurationPipe, SettingsEditor, Avatar, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
     IonButton, IonIcon, IonContent, IonCard, IonCardContent, IonList, IonListHeader,
-    IonItem, IonLabel, IonNote, IonToggle, IonRefresher, IonRefresherContent, IonModal, IonInput, IonText,
+    IonItem, IonLabel, IonNote, IonToggle, IonRefresher, IonRefresherContent, IonModal, IonText,
   ],
   templateUrl: './game.page.html',
   styles: `
@@ -62,7 +63,8 @@ import { TimerService } from '../timer/timer.service';
     .remaining.ok { border-color: rgba(61,220,132,.6); color: var(--pc-green); }
     .remaining.bad { border-color: rgba(239,79,79,.6); color: var(--pc-red); }
     .small { font-size: .8rem; font-weight: 400; font-family: var(--ion-font-family); margin-top: 4px; }
-    ion-input.finish-points { max-width: 110px; text-align: right; }
+    .count-cta { color: var(--pc-gold); border: 1px solid var(--pc-gold); border-radius: 12px; padding: 6px 12px; font-weight: 600; }
+    .counted { text-align: right; font-family: var(--pc-display); font-weight: 650; }
   `,
 })
 export class GamePage {
@@ -80,8 +82,11 @@ export class GamePage {
   fetchedAt = signal(Date.now());
   now = signal(Date.now());
   editing = signal<GameSettings | null>(null);
-  finishing = signal<Record<string, string> | null>(null);
+  /** Al cerrar: lo contado de cada uno que sigue en la mesa (null = sin contar). */
+  finishing = signal<Record<string, ChipCount | null> | null>(null);
   busy = signal(false);
+  /** No se ha podido cargar la partida. */
+  failed = signal(false);
   color = balanceColor;
 
   local = computed(() => {
@@ -136,6 +141,7 @@ export class GamePage {
 
   async load(event?: CustomEvent) {
     const g = await this.ui.run(this.api.getGame(this.id()));
+    this.failed.set(!g);
     if (g) {
       this.set(g);
       if (!this.people().length) {
@@ -205,12 +211,12 @@ export class GamePage {
     if (this.isCash()) {
       // Quien se va cuenta sus fichas (por colores o en puntos) y ve lo que cobra.
       const g = this.game()!;
-      const points = await countChips(this.modals, this.i18n.translate('game.leaves', { name: p.name }), g.chips, g.chipValueCents);
-      if (points === null) return;
-      this.act(this.api.playerOut(this.id(), p.personId, { finalChips: points }));
+      const c = await countChips(this.modals, this.i18n.translate('game.leaves', { name: p.name }), g, p);
+      if (!c) return;
+      this.act(this.api.playerOut(this.id(), p.personId, { finalChips: c.points, chipCounts: c.counts ?? undefined }));
     } else {
       if (!(await this.ui.confirm(this.i18n.translate('game.eliminate'), this.i18n.translate('game.eliminateQ', { name: p.name })))) return;
-      this.act(this.api.playerOut(this.id(), p.personId, { finalChips: undefined }));
+      this.act(this.api.playerOut(this.id(), p.personId, { finalChips: undefined, chipCounts: undefined }));
     }
   }
 
@@ -236,16 +242,23 @@ export class GamePage {
     this.act(this.api.removeGamePlayer(this.id(), p.personId));
   }
 
-  /** Corrección libre (también con la partida cerrada): rebuys, fichas y orden de salida. */
+  /** Corrección, también con la partida cerrada: en cash, fichas y rebuys; en torneo, rebuys y orden de salida. */
   async correct(p: GamePlayerDto) {
-    const v = await this.ui.prompt(this.i18n.translate('game.correct', { name: p.name }), [
+    const title = this.i18n.translate('game.correct', { name: p.name });
+    if (this.isCash()) {
+      const c = await countChips(this.modals, title, this.game()!, p, { editRebuys: true });
+      if (!c) return;
+      this.act(this.api.editGamePlayer(this.id(), p.personId, { rebuys: c.rebuys ?? p.rebuys, finalChips: c.points, outOrder: p.outOrder, chipCounts: c.counts ?? undefined }));
+      return;
+    }
+    const v = await this.ui.prompt(title, [
       { name: 'rebuys', label: this.i18n.translate('game.rebuys'), type: 'number', value: p.rebuys },
-      { name: 'chips', label: this.i18n.translate('game.finalChips'), type: 'number', value: p.finalChips ?? '' },
       { name: 'out', label: this.i18n.translate('game.outOrder'), type: 'number', value: p.outOrder ?? '' },
     ]);
     if (!v) return;
-    const num = (s: string) => (s === '' || s === undefined ? undefined : Number(s));
-    this.act(this.api.editGamePlayer(this.id(), p.personId, { rebuys: Number(v['rebuys']) || 0, finalChips: num(v['chips']), outOrder: num(v['out']) }));
+    this.act(this.api.editGamePlayer(this.id(), p.personId, {
+      rebuys: Number(v['rebuys']) || 0, finalChips: p.finalChips, outOrder: v['out'] ? Number(v['out']) : undefined, chipCounts: undefined,
+    }));
   }
 
   // ---------- Ajustes ----------
@@ -271,7 +284,7 @@ export class GamePage {
   // ---------- Cerrar ----------
   async finish() {
     if (this.isCash()) {
-      this.finishing.set(Object.fromEntries(this.stillIn().map((p) => [p.personId, ''])));
+      this.finishing.set(Object.fromEntries(this.stillIn().map((p) => [p.personId, null])));
       return;
     }
     if (this.stillIn().length !== 1) return this.ui.toast(this.i18n.translate('game.oneLeft', { n: this.stillIn().length }), 'warning', 4000);
@@ -280,45 +293,35 @@ export class GamePage {
   }
 
   /** Abre el contador de fichas para un jugador que sigue en la mesa al cerrar. */
-  async countFor(personId: string, name: string) {
-    const g = this.game()!;
-    const current = Number(this.finishing()?.[personId]) || null;
-    const points = await countChips(this.modals, name, g.chips, g.chipValueCents, current);
-    if (points !== null) this.setFinishChips(personId, String(points));
+  async countFor(p: GamePlayerDto) {
+    const c = await countChips(this.modals, p.name, this.game()!, p, { initial: this.finishing()?.[p.personId] });
+    if (c) this.setFinishChips(p.personId, { points: c.points, counts: c.counts });
   }
 
-  /** Lo que vale un número de puntos en céntimos (para enseñarlo al lado). */
-  worth(points: string | number | undefined | null) {
-    return (Number(points) || 0) * (this.game()?.chipValueCents ?? 0);
-  }
-
-  setFinishChips(personId: string, value: string) {
-    this.finishing.update((f) => ({ ...f, [personId]: value }));
+  setFinishChips(personId: string, count: ChipCount) {
+    this.finishing.update((f) => ({ ...f, [personId]: count }));
   }
 
   finishTotal = computed(() => {
-    const f = this.finishing();
-    const g = this.game();
-    if (!f || !g) return 0;
-    const out = g.players.filter((p) => p.outOrder != null).reduce((s, p) => s + (p.finalChips ?? 0), 0);
-    return out + Object.values(f).reduce((s, v) => s + (Number(v) || 0), 0);
+    const out = (this.game()?.players ?? []).filter((p) => p.outOrder != null).reduce((s, p) => s + (p.finalChips ?? 0), 0);
+    return out + Object.values(this.finishing() ?? {}).reduce((s, c) => s + (c?.points ?? 0), 0);
   });
 
   /** Puntos que faltan por contar para que cuadre (negativo si sobran). */
   finishRemaining = computed(() => (this.game()?.expectedChips ?? 0) - this.finishTotal());
-  /** Todos los que siguen en la mesa tienen sus puntos puestos. */
-  allCounted = computed(() => Object.values(this.finishing() ?? {}).every((v) => v !== '' && v !== null && v !== undefined));
+  /** Todos los que siguen en la mesa tienen sus fichas contadas. */
+  allCounted = computed(() => Object.values(this.finishing() ?? {}).every((c) => c !== null));
   /** Si solo falta uno por contar, se le puede poner "el resto". */
   lastEmpty = computed(() => {
     const f = this.finishing();
     if (!f) return null;
-    const empty = this.stillIn().filter((p) => f[p.personId] === '' || f[p.personId] == null);
+    const empty = this.stillIn().filter((p) => !f[p.personId]);
     return empty.length === 1 ? empty[0] : null;
   });
 
   async doFinish(acceptChipMismatch = false) {
     const f = this.finishing();
-    const finalChips = f ? Object.entries(f).map(([personId, chips]) => ({ personId, chips: Number(chips) || 0 })) : undefined;
+    const finalChips = f ? Object.entries(f).map(([personId, c]) => ({ personId, chips: c?.points ?? 0, chipCounts: c?.counts ?? undefined })) : undefined;
     const ok = await this.act(this.api.finishGame(this.id(), { finalChips, acceptChipMismatch }), this.i18n.translate('game.finished'));
     if (ok) {
       this.finishing.set(null);

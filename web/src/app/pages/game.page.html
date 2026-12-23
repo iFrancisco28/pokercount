@@ -13,6 +13,8 @@
 <ion-content>
   <ion-refresher slot="fixed" (ionRefresh)="load($event)"><ion-refresher-content /></ion-refresher>
 
+  @if (failed()) { <app-load-error (retry)="load()" /> }
+
   @if (game(); as g) {
     @if (g.isDeleted) {
       <ion-card color="warning">
@@ -190,15 +192,18 @@
         <p class="ion-padding-horizontal">{{ 'game.countChips' | transloco }}</p>
         <ion-list inset>
           @for (p of stillIn(); track p.personId) {
-            <ion-item>
+            @let c = finishing()?.[p.personId];
+            <ion-item button [detail]="false" (click)="countFor(p)">
               <app-avatar slot="start" [name]="p.name" [size]="32" />
               <ion-label>
                 {{ p.name }}
-                <p>{{ worth(finishing()?.[p.personId]) | money }}</p>
+                @if (c) { <p>{{ 'count.total' | transloco: { n: (c.points | number) } }}</p> }
               </ion-label>
-              <ion-input slot="end" class="finish-points" type="number" inputmode="numeric" [placeholder]="'count.points' | transloco"
-                [value]="finishing()?.[p.personId]" (ionInput)="setFinishChips(p.personId, $any($event.detail.value))" />
-              <ion-button slot="end" fill="outline" size="small" (click)="countFor(p.personId, p.name)">{{ 'count.count' | transloco }}</ion-button>
+              @if (c) {
+                <div slot="end" class="counted">{{ c.points * game()!.chipValueCents | money }}</div>
+              } @else {
+                <span slot="end" class="count-cta">{{ 'count.count' | transloco }}</span>
+              }
             </ion-item>
           }
         </ion-list>
@@ -206,7 +211,7 @@
         @if (lastEmpty(); as last) {
           @if (finishRemaining() > 0) {
             <div class="ion-padding-horizontal">
-              <ion-button expand="block" fill="outline" (click)="setFinishChips(last.personId, '' + finishRemaining())">
+              <ion-button expand="block" fill="outline" (click)="setFinishChips(last.personId, { points: finishRemaining(), counts: null })">
                 {{ 'game.restTo' | transloco: { name: last.name, n: (finishRemaining() | number) } }}
               </ion-button>
             </div>

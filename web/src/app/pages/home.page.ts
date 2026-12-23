@@ -11,12 +11,13 @@ import { ApiClient, TricountSummaryDto } from '../api/api-client';
 import { AuthService } from '../core/auth.service';
 import { MoneyPipe, balanceColor } from '../core/format';
 import { Avatar } from '../core/avatar';
+import { LoadError } from '../core/load-error';
 import { Ui } from '../core/ui.service';
 
 @Component({
   selector: 'app-home',
   imports: [
-    RouterLink, TranslocoPipe, MoneyPipe, Avatar, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon, IonContent, IonList,
+    RouterLink, TranslocoPipe, MoneyPipe, Avatar, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon, IonContent, IonList,
     IonListHeader, IonItem, IonLabel, IonNote, IonFab, IonFabButton, IonRefresher, IonRefresherContent,
   ],
   template: `
@@ -40,6 +41,7 @@ import { Ui } from '../core/ui.service';
         <div class="pc-suits big"><span>♠</span><span class="r">♥</span></div>
       </div>
 
+      @if (failed() && tricounts().length === 0) { <app-load-error (retry)="load()" /> }
       @if (loaded() && tricounts().length === 0) {
         <div class="pc-empty">
           <div class="big">🃏</div>
@@ -125,6 +127,7 @@ export class HomePage {
   deleted = signal<TricountSummaryDto[]>([]);
   showDeleted = signal(false);
   loaded = signal(false);
+  failed = signal(false);
   color = balanceColor;
   total = computed(() => this.tricounts().reduce((sum, t) => sum + t.myBalanceCents, 0));
 
@@ -139,7 +142,8 @@ export class HomePage {
   async load(event?: CustomEvent) {
     const list = await this.ui.run(this.api.listTricounts(false));
     if (list) this.tricounts.set(list);
-    this.loaded.set(true);
+    this.failed.set(!list);
+    this.loaded.set(!!list);
     if (this.showDeleted()) this.deleted.set((await this.ui.run(this.api.listTricounts(true))) ?? []);
     (event?.target as any)?.complete?.();
   }
@@ -171,8 +175,8 @@ export class HomePage {
     if (await this.ui.run(this.api.restoreTricount(t.id), this.i18n.translate('common.restored'))) this.load();
   }
 
-  logout() {
-    this.auth.logout();
+  async logout() {
+    await this.auth.logout();
     this.router.navigate(['/login']);
   }
 }

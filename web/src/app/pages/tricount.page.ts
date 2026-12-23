@@ -11,10 +11,11 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import { add, checkmarkCircleOutline, copyOutline, refreshOutline, shareOutline, trashOutline, personOutline, playOutline } from 'ionicons/icons';
 import {
-  ApiClient, AuditEntryDto, GameSummaryDto, MovementDto, MovementType, PersonDto, ProfileDto, TransferDto, TricountDto,
+  ApiClient, AuditEntryDto, GameSummaryDto, MovementDto, MovementType, PersonDto, TransferDto, TricountDto,
 } from '../api/api-client';
 import { MoneyPipe, balanceColor, money, toCents } from '../core/format';
 import { Avatar } from '../core/avatar';
+import { LoadError } from '../core/load-error';
 import { Ui } from '../core/ui.service';
 
 type Tab = 'balances' | 'movements' | 'games' | 'people' | 'log' | 'settings';
@@ -33,7 +34,7 @@ interface MovementForm {
 @Component({
   selector: 'app-tricount',
   imports: [
-    FormsModule, RouterLink, DatePipe, TranslocoPipe, MoneyPipe, Avatar, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
+    FormsModule, RouterLink, DatePipe, TranslocoPipe, MoneyPipe, Avatar, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
     IonSegment, IonSegmentButton, IonLabel, IonList, IonListHeader, IonItem, IonNote, IonBadge, IonButton, IonIcon,
     IonRefresher, IonRefresherContent, IonItemSliding, IonItemOptions, IonItemOption, IonModal, IonSelect,
     IonSelectOption, IonInput, IonToggle,
@@ -87,9 +88,10 @@ export class TricountPage {
   movements = signal<MovementDto[]>([]);
   games = signal<GameSummaryDto[]>([]);
   audit = signal<AuditEntryDto[]>([]);
-  profiles = signal<ProfileDto[]>([]);
   showDeleted = signal(false);
-  auditDone = signal(false);
+  auditDone = signal(true);
+  /** Lo último que se pidió no ha llegado. */
+  failed = signal(false);
 
   form = signal<MovementForm | null>(null);
   color = balanceColor;
@@ -111,7 +113,9 @@ export class TricountPage {
   async load(event?: CustomEvent) {
     const t = await this.ui.run(this.api.getTricount(this.id()));
     if (t) this.tricount.set(t);
-    await this.loadTab();
+    // Si no se ha podido cargar el tricount, pedir también la pestaña solo repetiría el error.
+    this.failed.set(!t);
+    if (t) await this.loadTab();
     (event?.target as any)?.complete?.();
   }
 
@@ -120,24 +124,27 @@ export class TricountPage {
     await this.loadTab();
   }
 
+  /** Si falla, se queda lo que ya se veía en lugar de una lista vacía que parezca real. */
   private async loadTab() {
     const id = this.id();
+    let ok = true;
+    const show = <T>(value: T | undefined, set: (v: T) => void) => (value === undefined ? (ok = false) : set(value));
     switch (this.tab()) {
       case 'movements':
-        this.movements.set((await this.ui.run(this.api.listMovements(id, this.showDeleted()))) ?? []);
+        show(await this.ui.run(this.api.listMovements(id, this.showDeleted())), (v) => this.movements.set(v));
         break;
       case 'games':
       case 'balances':
-        this.games.set((await this.ui.run(this.api.listGames(id, this.showDeleted()))) ?? []);
+        show(await this.ui.run(this.api.listGames(id, this.showDeleted())), (v) => this.games.set(v));
         break;
       case 'log':
-        this.audit.set((await this.ui.run(this.api.listAudit(id, 0, 50))) ?? []);
-        this.auditDone.set(this.audit().length < 50);
-        break;
-      case 'settings':
-        this.profiles.set((await this.ui.run(this.api.listProfiles(id))) ?? []);
+        show(await this.ui.run(this.api.listAudit(id, 0, 50)), (v) => {
+          this.audit.set(v);
+          this.auditDone.set(v.length < 50);
+        });
         break;
     }
+    this.failed.set(!ok);
   }
 
   /** Ancho de la barra de saldo, relativo al saldo más grande (en valor absoluto). */
@@ -272,7 +279,8 @@ export class TricountPage {
 
   // ---------- Registro ----------
   async moreAudit() {
-    const more = (await this.ui.run(this.api.listAudit(this.id(), this.audit().length, 50))) ?? [];
+    const more = await this.ui.run(this.api.listAudit(this.id(), this.audit().length, 50));
+    if (!more) return;
     this.audit.update((a) => [...a, ...more]);
     this.auditDone.set(more.length < 50);
   }
@@ -325,12 +333,6 @@ export class TricountPage {
     if (!(await this.ui.confirm(this.i18n.translate('settings.regenerate'), this.i18n.translate('settings.regenerateQ')))) return;
     const t = await this.ui.run(this.api.regenerateInvite(this.id()));
     if (t) this.tricount.set(t);
-  }
-
-  async deleteProfile(p: ProfileDto) {
-    if (!(await this.ui.confirm(this.i18n.translate('common.delete'), p.name, this.i18n.translate('common.delete')))) return;
-    await this.ui.run(this.api.deleteProfile(this.id(), p.id));
-    this.loadTab();
   }
 
   async deleteTricount() {

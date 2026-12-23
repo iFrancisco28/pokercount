@@ -37,7 +37,7 @@ public static class GameRules
         if (delta > 0 && player.OutOrder is not null && game.PayoutMode != PayoutMode.Cash)
         {
             player.OutOrder = null;
-            player.FinalChips = null;
+            SetChips(game, player, null, null);
         }
     }
 
@@ -59,11 +59,21 @@ public static class GameRules
         player.OutOrder = (game.Players.Max(p => p.OutOrder) ?? 0) + 1;
     }
 
+    /// <summary>Apunta los puntos de un jugador y, si cuadran con ellos, las fichas de cada color que contó.</summary>
+    public static void SetChips(Game game, GamePlayer player, long? points, IReadOnlyList<int>? counts)
+    {
+        if (points < 0 || counts?.Any(c => c < 0) == true) throw new DomainException("Las fichas no pueden ser negativas.");
+        player.FinalChips = points;
+        var matches = counts is not null && counts.Count == game.Chips.Count
+            && game.Chips.Zip(counts, (chip, count) => chip.Value * count).Sum() == points;
+        player.FinalChipCounts = matches ? [.. counts!] : [];
+    }
+
     public static void Back(Game game, GamePlayer player)
     {
         EnsureOpen(game);
         player.OutOrder = null;
-        player.FinalChips = null;
+        SetChips(game, player, null, null);
     }
 
     public static void Pause(Game game, DateTimeOffset now)

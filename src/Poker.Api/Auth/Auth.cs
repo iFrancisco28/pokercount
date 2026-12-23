@@ -1,8 +1,11 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
+using Poker.Api.Data;
 
 namespace Poker.Api.Auth;
 
@@ -36,6 +39,12 @@ public class AuthOptions
 public static class AuthSetup
 {
     public const string DevScheme = "Dev";
+    /// <summary>Elige cookie de sesión o, si la petición trae "Authorization: Bearer", el token de Google.</summary>
+    private const string SessionScheme = "Session";
+    /// <summary>Solo para iniciar sesión: exige un token de Google válido con el correo verificado.</summary>
+    public const string GooglePolicy = "google";
+    /// <summary>La sesión dura esto desde el último uso (se renueva sola).</summary>
+    public static readonly TimeSpan SessionLength = TimeSpan.FromDays(90);
 
     public static IServiceCollection AddAppAuth(this IServiceCollection services, IConfiguration config, IHostEnvironment env)
     {
@@ -46,9 +55,30 @@ public static class AuthSetup
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
-        var auth = services.AddAuthentication(options.DevMode ? DevScheme : JwtBearerDefaults.AuthenticationScheme);
+        var auth = services.AddAuthentication(options.DevMode ? DevScheme : SessionScheme);
         if (options.DevMode)
             auth.AddScheme<AuthenticationSchemeOptions, DevAuthHandler>(DevScheme, null);
+
+        // El token de Google solo dura 1 hora y no se puede renovar con el móvil bloqueado, así que solo sirve para entrar:
+        // después manda la sesión propia, en una cookie que el JavaScript no puede leer.
+        auth.AddPolicyScheme(SessionScheme, null, o => o.ForwardDefaultSelector = ctx =>
+            ctx.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                ? JwtBearerDefaults.AuthenticationScheme
+                : CookieAuthenticationDefaults.AuthenticationScheme);
+        auth.AddCookie(o =>
+        {
+            o.Cookie.Name = "pokercount.session";
+            o.Cookie.HttpOnly = true;
+            o.Cookie.SameSite = SameSiteMode.Lax; // otra web no puede hacer cambios con tu sesión
+            o.Cookie.SecurePolicy = env.IsProduction() ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
+            o.ExpireTimeSpan = SessionLength;
+            o.SlidingExpiration = true;
+            // Es una API: sin sesión se responde 401/403, no se redirige a una página de login.
+            o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
+            o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+        });
+        // Las claves que cifran la cookie van en la base de datos: un reinicio del servidor no cierra la sesión a nadie.
+        services.AddDataProtection().SetApplicationName("PokerCount").PersistKeysToDbContext<AppDbContext>();
 
         // Tokens de identidad de Google: se validan con las claves públicas de Google.
         auth.AddJwtBearer(o =>
@@ -61,6 +91,10 @@ public static class AuthSetup
 
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(null)
+            .AddPolicy(GooglePolicy, p => p.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
+                .RequireAuthenticatedUser().RequireAssertion(c =>
+                    c.User.FindFirstValue("email") is not null
+                    && c.User.FindFirstValue("email_verified") is "true" or "True"))
             .AddDefaultPolicy("user", p => p.RequireAuthenticatedUser().RequireAssertion(c =>
                 c.User.FindFirstValue("email") is not null
                 && c.User.FindFirstValue("email_verified") is null or "true" or "True"));

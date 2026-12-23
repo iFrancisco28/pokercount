@@ -38,7 +38,7 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 
 ## Día a día (tras probarla como un jugador)
 
-- **Contar fichas**: al irse alguien en cash y al cerrar, cada jugador se cuenta **por fichas** (cuántas de cada color; la app suma los puntos y enseña lo que vale cada color en €) o **por puntos**. Al cerrar se ve en vivo cuántos puntos quedan por contar, y cuando solo falta uno hay un botón "Poner el resto a X".
+- **Contar fichas**: al irse alguien en cash, al cerrar y al corregir, cada jugador se cuenta **por fichas de colores**, partiendo de su stack inicial (más un stack por rebuy, si el rebuy da uno entero) y con botones − / +. También se pueden escribir los puntos. Se guarda cuántas fichas de cada color se contaron, para corregir sobre lo mismo; en partidas anteriores se calculan a partir de los puntos. Al cerrar se ve en vivo cuántos puntos quedan por contar, y cuando solo falta uno hay un botón "Poner el resto a X".
 - Si el **rebuy no da puntos enteros** (p. ej. stack de 131 puntos y rebuy a mitad de precio), la app avisa al configurarla: se redondean las fichas y ese redondeo se reparte entre todos al cerrar, para que el tricount siga sumando 0.
 - **Concepto opcional** en deudas y reembolsos ("Pizzas del jueves"). Las partidas ya tenían nombre.
 - **Quien crea la partida tiene el temporizador activo por defecto** (lo pedía el diseño y faltaba).
@@ -61,6 +61,12 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **Sin consultas periódicas**: la partida se pide al abrirla, al tirar hacia abajo y tras cada acción. La cuenta atrás avanza en el móvil con la misma fórmula que el servidor.
 - **Modo desarrollo de login**: con `Auth:DevMode=true` (solo en Development; en Production la app se niega a arrancar así) se entra escribiendo un correo, sin Google. Es lo que usan los tests y la prueba local.
 
+## Sesión y reinicios del servidor
+
+- **Sesión propia de 90 días**: el token de Google dura 1 hora y no se puede renovar con el móvil bloqueado, así que a mitad de una partida larga la app dejaba de funcionar. Ahora solo sirve para entrar: el servidor lo cambia por una cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) que se renueva al usarla. Las claves que la cifran están en la base de datos, para que un reinicio no cierre la sesión a nadie.
+- **Azure F1 duerme y reinicia la app cuando quiere** (visto: el 23 dic a las 22:25 UTC tardó 70 s en volver). Las lecturas se reintentan solas durante algo más de un minuto, con un aviso en pantalla. Los cambios no se reintentan, porque podrían aplicarse dos veces.
+- Si aun así no cargan los datos, se dice y hay un botón "Reintentar", en lugar de una lista vacía que parece real.
+
 ## Seguridad
 
 - Cada endpoint comprueba que tu cuenta está vinculada a una persona del tricount; si no, 403.
@@ -70,7 +76,7 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 
 ## Comprobado y sin comprobar
 
-- ✅ 59 tests de .NET (incluidas 1.600 partidas cash generadas al azar con stacks, buy-ins y rebuys distintos) (dominio + API contra Postgres real con Testcontainers) y 11 tests de la web.
+- ✅ 63 tests de .NET (incluidas 1.600 partidas cash generadas al azar con stacks, buy-ins y rebuys distintos) (dominio + API contra Postgres real con Testcontainers) y 21 tests de la web.
 - ✅ Probado en el navegador integrado (tamaño móvil): login, crear tricount, invitar y unirse, deudas, saldos, reembolso "hecho", nueva partida, temporizador activo, pausa, saltar nivel, eliminar, cerrar e insertar en el tricount, y registro.
 - ⚠️ **Service worker y avisos push**: el navegador integrado no deja registrar service workers, así que no los he podido probar. El servidor envía los avisos (probado con un emisor falso en los tests). Falta probarlos en un móvil real con la web desplegada en HTTPS.
 - ⚠️ **Pista con el móvil bloqueado** en una partida real de 2 a 4 horas: sigue siendo la decisión abierta del diseño. Hay que probarlo en tus móviles.

@@ -1,22 +1,32 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import {
-  IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonNote, IonSegment, IonSegmentButton,
+  IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonSegment, IonSegmentButton,
   IonTitle, IonToolbar, ModalController,
 } from '@ionic/angular';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ChipColor } from '../api/api-client';
+import { addIcons } from 'ionicons';
+import { add, remove } from 'ionicons/icons';
+import { DecimalPipe } from '@angular/common';
+import { GameDto, GamePlayerDto } from '../api/api-client';
 import { MoneyPipe } from '../core/format';
+import { chipsFor, pointsOf, savedCounts, startingCounts } from './chips';
 import { swatchOf } from './settings-editor';
 
+/** Lo contado: los puntos y, si se contó por colores, cuántas fichas de cada uno. */
+export interface ChipCount {
+  points: number;
+  counts: number[] | null;
+}
+
 /**
- * Cuenta las fichas de un jugador: o escribes los puntos directamente, o cuántas fichas tiene de cada color
- * y la app suma los puntos. Siempre enseña lo que valen en euros. Devuelve los puntos al cerrar.
+ * Cuenta las fichas de un jugador por colores, partiendo de su stack inicial para solo subir o bajar.
+ * También se pueden escribir los puntos. Siempre enseña lo que valen en euros.
  */
 @Component({
   selector: 'app-chip-counter',
   imports: [
-    TranslocoPipe, MoneyPipe, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton,
-    IonLabel, IonList, IonItem, IonInput, IonNote,
+    TranslocoPipe, MoneyPipe, DecimalPipe, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon, IonContent, IonSegment,
+    IonSegmentButton, IonLabel, IonList, IonItem, IonInput,
   ],
   template: `
     <ion-header>
@@ -26,27 +36,41 @@ import { swatchOf } from './settings-editor';
         <ion-buttons slot="end"><ion-button strong (click)="done()" [disabled]="total() === null">{{ 'common.confirm' | transloco }}</ion-button></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
-        <ion-segment [value]="mode()" (ionChange)="mode.set($any($event.detail.value))">
+        <ion-segment [value]="mode()" (ionChange)="setMode($any($event.detail.value))">
           <ion-segment-button value="chips"><ion-label>{{ 'count.byChips' | transloco }}</ion-label></ion-segment-button>
           <ion-segment-button value="points"><ion-label>{{ 'count.byPoints' | transloco }}</ion-label></ion-segment-button>
         </ion-segment>
       </ion-toolbar>
     </ion-header>
     <ion-content>
+      <div class="total" aria-live="polite">
+        <div class="euros">{{ (total() ?? 0) * game.chipValueCents | money }}</div>
+        <div class="points">{{ 'count.total' | transloco: { n: (total() ?? 0 | number) } }}</div>
+      </div>
       @if (mode() === 'chips') {
         <ion-list inset>
-          @for (c of chips; track c.color; let i = $index) {
+          @for (c of game.chips; track $index; let i = $index) {
             <ion-item>
-              <span class="chip" slot="start" [style.background]="swatch(c.color)"></span>
+              <span class="pc-chip" slot="start" [style.--chip]="swatch(c.color)"></span>
               <ion-label>
-                {{ c.color }}
-                <p>{{ 'count.chipWorth' | transloco: { points: c.value, euros: (c.value * chipValueCents | money) } }}</p>
+                <h2>{{ c.color }}</h2>
+                <p>{{ 'count.chipWorth' | transloco: { points: (c.value | number), euros: (c.value * game.chipValueCents | money) } }}</p>
               </ion-label>
-              <ion-input slot="end" class="count" type="number" inputmode="numeric" min="0" placeholder="0"
-                [value]="counts()[i] || null" (ionInput)="setCount(i, $any($event.detail.value))" [attr.aria-label]="c.color" />
+              <div slot="end" class="stepper">
+                <ion-button fill="outline" (click)="setCount(i, counts()[i] - 1)" [disabled]="counts()[i] === 0"
+                  [attr.aria-label]="'count.less' | transloco: { color: c.color }"><ion-icon slot="icon-only" name="remove" /></ion-button>
+                <input type="number" inputmode="numeric" min="0" [value]="counts()[i]" (focus)="$any($event.target).select()"
+                  (input)="setCount(i, $any($event.target).valueAsNumber)" [attr.aria-label]="c.color" />
+                <ion-button fill="outline" (click)="setCount(i, counts()[i] + 1)"
+                  [attr.aria-label]="'count.more' | transloco: { color: c.color }"><ion-icon slot="icon-only" name="add" /></ion-button>
+              </div>
             </ion-item>
           }
         </ion-list>
+        <div class="presets">
+          <ion-button fill="clear" size="small" (click)="counts.set(starting)">{{ 'count.startingStack' | transloco }}</ion-button>
+          <ion-button fill="clear" size="small" (click)="clear()">{{ 'count.zero' | transloco }}</ion-button>
+        </div>
       } @else {
         <ion-list inset>
           <ion-item>
@@ -55,73 +79,118 @@ import { swatchOf } from './settings-editor';
           </ion-item>
         </ion-list>
       }
-      <div class="total">
-        <div class="points">{{ 'count.total' | transloco: { n: (total() ?? 0) } }}</div>
-        <div class="euros">{{ (total() ?? 0) * chipValueCents | money }}</div>
-      </div>
-      <p class="ion-padding-horizontal"><ion-note>{{ 'count.hint' | transloco }}</ion-note></p>
+      @if (rebuys() !== null) {
+        <ion-list inset>
+          <ion-item>
+            <ion-label>{{ 'game.rebuys' | transloco }}</ion-label>
+            <div slot="end" class="stepper">
+              <ion-button fill="outline" (click)="rebuys.set(rebuys()! - 1)" [disabled]="rebuys() === 0"
+                [attr.aria-label]="'game.removeRebuy' | transloco"><ion-icon slot="icon-only" name="remove" /></ion-button>
+              <span class="n">{{ rebuys() }}</span>
+              <ion-button fill="outline" (click)="rebuys.set(rebuys()! + 1)" [attr.aria-label]="'game.addRebuy' | transloco"><ion-icon slot="icon-only" name="add" /></ion-button>
+            </div>
+          </ion-item>
+        </ion-list>
+      }
     </ion-content>
   `,
   styles: `
-    .chip { width: 26px; height: 26px; border-radius: 50%; border: 4px dashed rgba(0,0,0,.35); }
-    ion-input.count { max-width: 90px; text-align: right; font-size: 1.2rem; }
-    .total { text-align: center; margin: 16px 0; }
-    .total .points { font-size: 1.1rem; color: var(--ion-color-medium); }
-    .total .euros { font-size: 2.2rem; font-weight: 700; }
+    ion-label h2 { text-transform: capitalize; }
+    .stepper { display: flex; align-items: center; gap: 4px; }
+    .stepper ion-button { width: 44px; height: 44px; margin: 0; --padding-start: 0; --padding-end: 0; }
+    .stepper input, .stepper .n {
+      width: 52px; text-align: center; font: 700 1.25rem var(--pc-display); color: inherit; font-variant-numeric: tabular-nums;
+    }
+    .stepper input { height: 44px; background: rgba(0, 0, 0, .25); border: 0; border-radius: 10px; appearance: textfield; }
+    .stepper input::-webkit-inner-spin-button { appearance: none; }
+    .presets { display: flex; justify-content: center; gap: 8px; }
+    .total { text-align: center; margin: 18px 16px 4px; }
+    .total .points { color: var(--pc-muted); }
+    .total .euros { font: 700 2.4rem/1.1 var(--pc-display); font-variant-numeric: tabular-nums; }
   `,
 })
 export class ChipCounter {
   // Ionic asigna estos datos como propiedades normales al abrir el modal (componentProps).
   title = '';
-  chips: ChipColor[] = [];
-  chipValueCents = 0;
-  /** Puntos de partida (si ya se habían contado). */
-  initial: number | null | undefined = null;
+  game!: GameDto;
+  /** Fichas con las que empezó, para volver a ellas. */
+  starting: number[] = [];
+  /** Lo que ya estaba contado, si había algo. */
+  initial: ChipCount | null = null;
+  /** Al corregir se pueden cambiar también los rebuys. */
+  initialRebuys: number | null = null;
 
-  private modalCtrl = inject(ModalController);
+  /**
+   * Cierra esta ventana. No vale ModalController.dismiss(): con otra ventana abierta debajo puede cerrar la que no es.
+   */
+  close!: (data: unknown, role: 'confirm' | 'cancel') => void;
+
   mode = signal<'chips' | 'points'>('chips');
   counts = signal<number[]>([]);
   points = signal<string>('');
+  rebuys = signal<number | null>(null);
   swatch = swatchOf;
 
   total = computed<number | null>(() => {
-    if (this.mode() === 'points') {
-      const n = Number(this.points());
-      return this.points() === '' || !Number.isFinite(n) || n < 0 ? null : Math.round(n);
-    }
-    return this.chips.reduce((sum, c, i) => sum + c.value * (this.counts()[i] || 0), 0);
+    if (this.mode() === 'chips') return pointsOf(this.game.chips, this.counts());
+    const n = Number(this.points());
+    return this.points() === '' || !Number.isFinite(n) || n < 0 ? null : Math.round(n);
   });
 
   ngOnInit() {
-    this.counts.set(this.chips.map(() => 0));
-    const initial = this.initial;
-    if (initial != null && initial > 0) {
-      // Ya tenía puntos apuntados: se muestran en modo puntos para no perderlos.
+    this.rebuys.set(this.initialRebuys);
+    const counts = this.initial ? (this.initial.counts ?? chipsFor(this.game.chips, this.initial.points, this.starting)) : this.starting;
+    this.counts.set(counts ?? this.starting);
+    if (!counts) {
+      // Puntos que no se pueden formar con estas fichas: se enseñan tal cual para no cambiarlos.
       this.mode.set('points');
-      this.points.set(String(initial));
+      this.points.set(String(this.initial!.points));
     }
   }
 
-  setCount(i: number, value: string) {
-    const n = Math.max(0, Math.floor(Number(value) || 0));
+  /** Al cambiar de forma de contar se mantiene el total. */
+  setMode(mode: 'chips' | 'points') {
+    if (mode === this.mode()) return;
+    const total = this.total();
+    if (mode === 'points') this.points.set(String(total));
+    else if (total !== null && total !== pointsOf(this.game.chips, this.counts())) this.counts.set(chipsFor(this.game.chips, total, this.starting) ?? this.counts());
+    this.mode.set(mode);
+  }
+
+  setCount(i: number, value: number) {
+    const n = Math.max(0, Math.floor(value || 0));
     this.counts.update((c) => c.map((x, j) => (j === i ? n : x)));
   }
 
+  clear() {
+    this.counts.update((c) => c.map(() => 0));
+  }
+
   cancel() {
-    this.modalCtrl.dismiss(null, 'cancel');
+    this.close(null, 'cancel');
   }
 
   done() {
-    this.modalCtrl.dismiss(this.total(), 'confirm');
+    this.close({ points: this.total(), counts: this.mode() === 'chips' ? this.counts() : null, rebuys: this.rebuys() }, 'confirm');
   }
 }
 
-/** Abre el contador y devuelve los puntos, o null si se cancela. */
+/** Abre el contador para un jugador. Devuelve lo contado, o null si se cancela. */
 export async function countChips(
-  modals: ModalController, title: string, chips: ChipColor[], chipValueCents: number, initial?: number | null,
-): Promise<number | null> {
-  const m = await modals.create({ component: ChipCounter, componentProps: { title, chips, chipValueCents, initial } });
+  modals: ModalController, title: string, game: GameDto, player: GamePlayerDto, options: { initial?: ChipCount | null; editRebuys?: boolean } = {},
+): Promise<(ChipCount & { rebuys: number | null }) | null> {
+  const saved = player.finalChips != null ? { points: player.finalChips, counts: savedCounts(game, player) } : null;
+  const m: HTMLIonModalElement = await modals.create({
+    component: ChipCounter,
+    componentProps: {
+      title, game, starting: startingCounts(game, player.rebuys), initial: options.initial ?? saved,
+      initialRebuys: options.editRebuys ? player.rebuys : null,
+      close: (data: unknown, role: string) => m.dismiss(data, role),
+    },
+  });
   await m.present();
   const r = await m.onDidDismiss();
-  return r.role === 'confirm' ? (r.data as number) : null;
+  return r.role === 'confirm' ? r.data : null;
 }
+
+addIcons({ add, remove });

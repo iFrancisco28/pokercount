@@ -1,13 +1,15 @@
 import { Injectable, inject } from '@angular/core';
-import { AlertController, ToastController } from '@ionic/angular';
+import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { firstValueFrom, Observable } from 'rxjs';
 import { errorMessage } from './http';
+import { PromptField, PromptForm } from './prompt-form';
 
 /** Avisos y confirmaciones comunes, y una forma corta de llamar a la API mostrando el error si falla. */
 @Injectable({ providedIn: 'root' })
 export class Ui {
   private toasts = inject(ToastController);
   private alerts = inject(AlertController);
+  private modals = inject(ModalController);
 
   async toast(message: string, color: 'success' | 'danger' | 'warning' | 'medium' = 'medium', duration = 2500) {
     const t = await this.toasts.create({ message, color, duration, position: 'top' });
@@ -27,18 +29,16 @@ export class Ui {
     return (await a.onDidDismiss()).role === 'confirm';
   }
 
-  async prompt(header: string, fields: { name: string; label: string; type?: string; value?: string | number }[], ok = 'Guardar') {
-    const a = await this.alerts.create({
-      header,
-      inputs: fields.map((f) => ({ name: f.name, placeholder: f.label, label: f.label, type: (f.type ?? 'text') as any, value: f.value })),
-      buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        { text: ok, role: 'confirm' },
-      ],
+  /** Pide unos datos en una ventana. Devuelve null si se cancela. */
+  async prompt(header: string, fields: PromptField[], ok = 'Guardar'): Promise<Record<string, string> | null> {
+    const m: HTMLIonModalElement = await this.modals.create({
+      component: PromptForm,
+      componentProps: { header, fields, ok, close: (data: unknown, role: string) => m.dismiss(data, role) },
+      cssClass: 'pc-dialog',
     });
-    await a.present();
-    const r = await a.onDidDismiss();
-    return r.role === 'confirm' ? (r.data?.values as Record<string, string>) : null;
+    await m.present();
+    const r = await m.onDidDismiss();
+    return r.role === 'confirm' ? r.data : null;
   }
 
   /** Llama a la API; si falla muestra el error y devuelve undefined. */

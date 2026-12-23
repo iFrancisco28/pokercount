@@ -21,6 +21,8 @@
 <ion-content>
   <ion-refresher slot="fixed" (ionRefresh)="load($event)"><ion-refresher-content /></ion-refresher>
 
+  @if (failed()) { <app-load-error (retry)="load()" /> }
+
   @if (tricount(); as t) {
     @switch (tab()) {
       @case ('balances') {

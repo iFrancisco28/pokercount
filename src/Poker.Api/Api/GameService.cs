@@ -32,7 +32,7 @@ public class GameService(AppDbContext db, TimeProvider time, TimerSignal signal)
             .Select(p =>
             {
                 var r = results?.GetValueOrDefault(p.PersonId);
-                return new GamePlayerDto(p.PersonId, names.GetValueOrDefault(p.PersonId, "?"), p.Rebuys, p.FinalChips, p.OutOrder,
+                return new GamePlayerDto(p.PersonId, names.GetValueOrDefault(p.PersonId, "?"), p.Rebuys, p.FinalChips, p.FinalChipCounts, p.OutOrder,
                     positions[p.PersonId], Payouts.PaidIn(game, p), r?.PayoutCents, r?.NetCents);
             }).ToList();
 

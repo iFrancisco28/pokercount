@@ -26,6 +26,8 @@
   --pc-card: rgba(255, 255, 255, 0.06);
   --pc-card-border: rgba(255, 255, 255, 0.09);
   --pc-radius: 18px;
+  /* Textos secundarios: se tienen que leer sobre el tapete */
+  --pc-muted: rgba(255, 255, 255, 0.72);
   --pc-display: 'Outfit Variable', 'Segoe UI', system-ui, sans-serif;
 
   --ion-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -212,4 +214,20 @@ ion-toast {
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.4));
 }
 
-.text-muted { color: rgba(255, 255, 255, 0.6); }
+.text-muted,
+ion-note,
+ion-label p { --color: var(--pc-muted); color: var(--pc-muted) !important; }
+
+/* En pantallas anchas el contenido va centrado en una columna, no de lado a lado */
+ion-content::part(scroll) {
+  padding-left: max(var(--padding-start, 0px), calc((100% - 760px) / 2));
+  padding-right: max(var(--padding-end, 0px), calc((100% - 760px) / 2));
+}
+
+/* Ventana pequeña con campos (Ui.prompt) */
+ion-modal.pc-dialog {
+  --width: min(420px, calc(100vw - 32px));
+  --height: auto;
+  --border-radius: 20px;
+  --background: #113224;
+}

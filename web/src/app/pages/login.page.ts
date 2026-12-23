@@ -4,6 +4,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { IonButton, IonContent, IonInput, IonNote, IonText } from '@ionic/angular';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '../core/auth.service';
+import { errorMessage } from '../core/http';
+import { Ui } from '../core/ui.service';
 
 @Component({
   selector: 'app-login',
@@ -60,6 +62,7 @@ import { AuthService } from '../core/auth.service';
 })
 export class LoginPage implements AfterViewInit {
   private auth = inject(AuthService);
+  private ui = inject(Ui);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private googleButton = viewChild.required<ElementRef<HTMLElement>>('googleButton');
@@ -72,7 +75,7 @@ export class LoginPage implements AfterViewInit {
     if (this.auth.isLoggedIn()) return this.go();
     const config = await this.auth.loadConfig().catch(() => null);
     this.devMode.set(!!config?.devMode);
-    const ok = await this.auth.renderGoogleButton(this.googleButton().nativeElement, () => this.go()).catch(() => false);
+    const ok = await this.auth.renderGoogleButton(this.googleButton().nativeElement, () => this.go(), async (e) => this.ui.toast(await errorMessage(e), 'danger', 5000)).catch(() => false);
     this.noGoogle.set(!ok && !config?.devMode);
   }
 

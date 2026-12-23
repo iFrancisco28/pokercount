@@ -94,6 +94,7 @@ else
 app.MapGet("/api/health", () => Results.Ok(new { ok = true })).AllowAnonymous().ExcludeFromDescription();
 app.MapGet("/api/config", (IConfiguration c) => new ClientConfigDto(c["Auth:GoogleClientId"], c.GetValue<bool>("Auth:DevMode")))
     .AllowAnonymous().WithName("GetClientConfig").WithTags("Config");
+app.MapAuthEndpoints();
 app.MapTricountEndpoints();
 app.MapMovementEndpoints();
 app.MapProfileEndpoints();

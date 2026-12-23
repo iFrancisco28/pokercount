@@ -140,6 +140,8 @@ public class GamePlayer : ITricountScoped
     public int Rebuys { get; set; }
     /// <summary>Fichas con las que acaba o se va.</summary>
     public long? FinalChips { get; set; }
+    /// <summary>Cuántas fichas de cada color contó, en el orden de los colores de la partida; vacío si puso los puntos a mano.</summary>
+    public List<int> FinalChipCounts { get; set; } = [];
     /// <summary>Orden en que quedó eliminado o se fue (1 = el primero). Null si sigue jugando.</summary>
     public int? OutOrder { get; set; }
 }

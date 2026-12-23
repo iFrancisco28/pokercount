@@ -305,7 +305,15 @@
     "chipWorth": "{{points}} puntos · {{euros}} cada una",
     "points": "Puntos",
     "total": "Total: {{n}} puntos",
-    "hint": "Cuenta cuántas fichas tiene de cada color, o escribe directamente los puntos.",
-    "count": "Contar"
+    "count": "Contar fichas",
+    "startingStack": "Stack inicial",
+    "zero": "Poner a 0",
+    "less": "Una {{color}} menos",
+    "more": "Una {{color}} más"
+  },
+  "connection": {
+    "waking": "El servidor se está despertando. Puede tardar un minuto.",
+    "failed": "No se han podido cargar los datos.",
+    "retry": "Reintentar"
   }
 }

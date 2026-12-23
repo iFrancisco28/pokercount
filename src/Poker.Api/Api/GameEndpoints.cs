@@ -89,11 +89,10 @@ public static class GameEndpoints
             var game = await access.Game(gameId);
             var player = Player(game, personId);
             if (req.Rebuys < 0) throw new DomainException("Los rebuys no pueden ser negativos.");
-            if (req.FinalChips < 0) throw new DomainException("Las fichas no pueden ser negativas.");
             if (req.OutOrder is { } o && game.Players.Any(p => p != player && p.OutOrder == o))
                 throw new DomainException("Otro jugador ya tiene ese orden de salida.");
             player.Rebuys = req.Rebuys;
-            player.FinalChips = req.FinalChips;
+            GameRules.SetChips(game, player, req.FinalChips, req.ChipCounts);
             player.OutOrder = req.OutOrder;
             return await games.Save(game);
         }).WithName("EditGamePlayer");
@@ -109,7 +108,9 @@ public static class GameEndpoints
         g.MapPost("/players/{personId:guid}/out", async (Guid gameId, Guid personId, OutRequest req, Access access, GameService games) =>
         {
             var game = await access.Game(gameId);
-            GameRules.Out(game, Player(game, personId), req.FinalChips);
+            var player = Player(game, personId);
+            GameRules.Out(game, player, req.FinalChips);
+            GameRules.SetChips(game, player, player.FinalChips, req.ChipCounts);
             return await games.Save(game);
         }).WithName("PlayerOut");
 
@@ -146,6 +147,9 @@ public static class GameEndpoints
             var game = await access.Game(gameId);
             // Save ve la partida terminada y crea su movimiento en el tricount.
             GameRules.Finish(game, req.FinalChips?.ToDictionary(x => x.PersonId, x => x.Chips), games.Now, req.AcceptChipMismatch ?? false);
+            foreach (var f in req.FinalChips ?? [])
+                if (game.Players.FirstOrDefault(p => p.PersonId == f.PersonId) is { } p && p.FinalChips == f.Chips)
+                    GameRules.SetChips(game, p, f.Chips, f.ChipCounts);
             // Los móviles dejan de tener el temporizador de esta partida.
             foreach (var d in await db.Devices.Where(d => d.ActiveTimerGameId == game.Id).ToListAsync()) d.ActiveTimerGameId = null;
             return await games.Save(game);

@@ -1,56 +1,52 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ApiClient, ClientConfigDto } from '../api/api-client';
+import { HttpClient } from '@angular/common/http';
+import { ApiClient, ClientConfigDto, SessionDto } from '../api/api-client';
 
 declare const google: any;
 
 interface Session {
   kind: 'google' | 'dev';
-  /** Token de identidad de Google (JWT) o correo en modo desarrollo. */
-  token: string;
   email: string;
   name: string;
-  /** Caducidad en milisegundos desde 1970. */
-  exp: number;
 }
 
-const KEY = 'poker.session';
+const KEY = 'poker.user';
+export const LOGIN_URL = '/api/auth/google';
 
 /**
- * Inicio de sesión con Google (Google Identity Services). El token de identidad se manda como Bearer a la API,
- * que lo valida con las claves públicas de Google. En desarrollo se puede entrar solo con un correo.
+ * Inicio de sesión con Google (Google Identity Services). El token de Google solo dura 1 hora, así que se usa una vez:
+ * el servidor lo cambia por su propia sesión, una cookie de 90 días que se renueva sola al usar la app.
+ * Aquí solo se recuerda quién eres, para pintarlo; quien manda es la cookie.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private api = inject(ApiClient);
+  private http = inject(HttpClient);
   private session = signal<Session | null>(this.load());
   readonly config = signal<ClientConfigDto | null>(null);
 
-  readonly user = computed(() => {
-    const s = this.session();
-    return s && s.exp > Date.now() ? s : null;
-  });
-  readonly isLoggedIn = computed(() => this.user() !== null);
+  readonly user = this.session.asReadonly();
+  readonly isLoggedIn = computed(() => this.session() !== null);
 
   async loadConfig(): Promise<ClientConfigDto> {
     if (!this.config()) this.config.set(await firstValueFrom(this.api.getClientConfig()));
     return this.config()!;
   }
 
-  /** Cabeceras de autenticación para cada petición a la API. */
+  /** Cabeceras de cada petición a la API: solo hacen falta en modo desarrollo; la sesión real va en la cookie. */
   headers(): Record<string, string> {
-    const s = this.user();
-    if (!s) return {};
-    return s.kind === 'dev' ? { 'X-Dev-User': s.token } : { Authorization: `Bearer ${s.token}` };
+    const s = this.session();
+    return s?.kind === 'dev' ? { 'X-Dev-User': s.email } : {};
   }
 
   loginDev(email: string) {
     const clean = email.trim().toLowerCase();
-    this.save({ kind: 'dev', token: clean, email: clean, name: clean.split('@')[0], exp: Date.now() + 365 * 864e5 });
+    this.save({ kind: 'dev', email: clean, name: clean.split('@')[0] });
   }
 
   /** Pinta el botón de Google en el elemento indicado. */
-  async renderGoogleButton(element: HTMLElement, onLogin: () => void) {
+  async renderGoogleButton(element: HTMLElement, onLogin: () => void, onError: (e: unknown) => void) {
     const config = await this.loadConfig();
     if (!config.googleClientId) return false;
     await loadScript('https://accounts.google.com/gsi/client');
@@ -60,8 +56,7 @@ export class AuthService {
       cancel_on_tap_outside: false,
       use_fedcm_for_prompt: true,
       callback: (response: { credential: string }) => {
-        this.acceptGoogleToken(response.credential);
-        onLogin();
+        this.loginWithGoogle(response.credential).then(onLogin, onError);
       },
     });
     google.accounts.id.renderButton(element, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with' });
@@ -69,43 +64,28 @@ export class AuthService {
     return true;
   }
 
-  /** El token de Google dura 1 hora: si caduca se vuelve a pedir en silencio (auto_select). */
-  async refreshIfNeeded(): Promise<boolean> {
-    const s = this.session();
-    if (!s || s.kind !== 'google') return this.isLoggedIn();
-    if (s.exp - Date.now() > 5 * 60_000) return true;
-    const config = await this.loadConfig();
-    if (!config.googleClientId) return false;
-    await loadScript('https://accounts.google.com/gsi/client');
-    return new Promise((resolve) => {
-      google.accounts.id.initialize({
-        client_id: config.googleClientId,
-        auto_select: true,
-        use_fedcm_for_prompt: true,
-        callback: (r: { credential: string }) => {
-          this.acceptGoogleToken(r.credential);
-          resolve(true);
-        },
-      });
-      google.accounts.id.prompt((n: any) => {
-        if (n.isNotDisplayed?.() || n.isSkippedMoment?.()) resolve(false);
-      });
-    });
+  /** Cambia el token de Google por la sesión del servidor. */
+  async loginWithGoogle(credential: string) {
+    const user = await firstValueFrom(
+      this.http.post<SessionDto>(LOGIN_URL, null, { headers: { Authorization: `Bearer ${credential}` } }),
+    );
+    this.save({ kind: 'google', email: user.email, name: user.name });
   }
 
-  logout() {
+  /** Olvida la sesión en este móvil (p. ej. porque el servidor dice que ha caducado). */
+  forget() {
     localStorage.removeItem(KEY);
     this.session.set(null);
+  }
+
+  async logout() {
+    await firstValueFrom(this.api.logout()).catch(() => undefined);
+    this.forget();
     try {
       google?.accounts?.id?.disableAutoSelect();
     } catch {
       /* el script de Google no está cargado */
     }
-  }
-
-  private acceptGoogleToken(token: string) {
-    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    this.save({ kind: 'google', token, email: payload.email, name: payload.given_name ?? payload.name ?? payload.email, exp: payload.exp * 1000 });
   }
 
   private save(s: Session) {
