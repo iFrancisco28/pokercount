@@ -21,6 +21,8 @@ export interface TrackPlan {
   beeps: number[];
   /** Duración total de la pista en segundos. */
   length: number;
+  /** Pista de solo silencio (pausa o último nivel): se repite sin parar hasta que haya algo que anunciar. */
+  loop: boolean;
 }
 
 /**
@@ -32,13 +34,14 @@ export function planTrack(changeTimesMs: number[], nowMs: number): TrackPlan {
     .map((t) => (t - nowMs) / 1000)
     .filter((s) => s > 0.5 && s < MAX_TRACK_SECONDS - BEEP_SECONDS - 1)
     .sort((a, b) => a - b);
-  // Sin cambios pendientes (último nivel o pausa): una pista corta de silencio que mantiene la sesión de audio viva.
+  // Sin cambios pendientes (último nivel o pausa): silencio en bucle, que mantiene viva la sesión de audio. No puede ser una
+  // pista que se acabe: arrancar otra con el móvil bloqueado y sin tocar la pantalla puede no estar permitido.
   const length = beeps.length ? Math.ceil(beeps[beeps.length - 1] + BEEP_SECONDS + 3) : 60;
-  return { beeps, length };
+  return { beeps, length, loop: beeps.length === 0 };
 }
 
 /** Genera el WAV (PCM sin signo de 8 bits, mono). */
-export function renderWav(plan: TrackPlan, sampleRate = sampleRateFor(plan.length)): Uint8Array {
+export function renderWav(plan: Pick<TrackPlan, 'beeps' | 'length'>, sampleRate = sampleRateFor(plan.length)): Uint8Array {
   const samples = Math.ceil(plan.length * sampleRate);
   const buffer = new Uint8Array(44 + samples);
   const view = new DataView(buffer.buffer);
@@ -87,7 +90,7 @@ export function beepSamples(sampleRate: number): Uint8Array {
   return out;
 }
 
-export function wavBlobUrl(plan: TrackPlan): string {
+export function wavBlobUrl(plan: Pick<TrackPlan, 'beeps' | 'length'>): string {
   const bytes = renderWav(plan);
   return URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type: 'audio/wav' }));
 }

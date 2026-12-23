@@ -133,7 +133,7 @@ export class TimerService {
       this.audio = new Audio();
       this.audio.preload = 'auto';
       this.audio.addEventListener('ended', () => {
-        // La pista se ha acabado (último nivel, o más de 4 horas): se pide el estado y se construye otra.
+        // La pista se ha acabado (sonó el último pitido, o más de 4 horas): se pide el estado y se construye otra.
         this.playing.set(false);
         this.heartbeat();
       });
@@ -142,6 +142,7 @@ export class TimerService {
       this.setupMediaSessionControls();
     }
     // Un clip mínimo dentro del toque desbloquea la reproducción posterior en iOS.
+    this.audio.loop = false;
     this.audio.src = wavBlobUrl({ beeps: [], length: 0.2 });
     this.audio.play().catch(() => undefined);
   }
@@ -156,7 +157,7 @@ export class TimerService {
     this.url = wavBlobUrl(plan);
     this.version = clock.version;
     this.audio.src = this.url;
-    this.audio.loop = false;
+    this.audio.loop = plan.loop;
     this.audio
       .play()
       .then(() => this.lastError.set(null))
