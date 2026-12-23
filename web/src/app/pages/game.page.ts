@@ -154,6 +154,8 @@ export class GamePage {
 
   private set(g: GameDto) {
     this.game.set(g);
+    // Ya cerrada (aquí o desde otro móvil): la ventana de contar fichas no pinta nada.
+    if (g.status === 'Finished') this.finishing.set(null);
     this.fetchedAt.set(Date.now());
     this.now.set(Date.now());
     this.timer.onGameChanged(g);
@@ -161,13 +163,16 @@ export class GamePage {
 
   /** Ejecuta una acción sobre la partida y muestra el aviso si el servidor lo manda. */
   private async act(call: Observable<GameActionResult>, success?: string) {
+    if (this.busy()) return false;
     this.busy.set(true);
-    const r = await this.ui.run(call, success);
+    const r = await this.ui.run(call);
+    if (r) this.set(r.game);
+    // Si no ha salido, puede que otro móvil haya cambiado la partida: se vuelve a pedir para no quedarse con datos viejos.
+    else await this.load();
     this.busy.set(false);
-    if (!r) return false;
-    this.set(r.game);
-    if (r.warning) await this.ui.toast(r.warning, 'warning', 6000);
-    return true;
+    if (r?.warning) await this.ui.toast(r.warning, 'warning', 6000);
+    else if (r && success) await this.ui.toast(success, 'success', 1500);
+    return !!r;
   }
 
   // ---------- Reloj ----------
@@ -323,10 +328,7 @@ export class GamePage {
     const f = this.finishing();
     const finalChips = f ? Object.entries(f).map(([personId, c]) => ({ personId, chips: c?.points ?? 0, chipCounts: c?.counts ?? undefined })) : undefined;
     const ok = await this.act(this.api.finishGame(this.id(), { finalChips, acceptChipMismatch }), this.i18n.translate('game.finished'));
-    if (ok) {
-      this.finishing.set(null);
-      if (this.isMineActive()) await this.timer.deactivate();
-    }
+    if (ok && this.isMineActive()) await this.timer.deactivate();
   }
 
   async remove() {
