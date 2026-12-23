@@ -11,8 +11,9 @@ describe('pista del temporizador', () => {
     expect(plan.length).toBe(Math.ceil(1800 + BEEP_SECONDS + 3));
   });
 
-  it('sin cambios pendientes genera una pista corta de silencio', () => {
-    expect(planTrack([], now)).toEqual({ beeps: [], length: 60 });
+  it('sin cambios pendientes (pausa o último nivel) genera silencio en bucle, que no se acaba', () => {
+    expect(planTrack([], now)).toEqual({ beeps: [], length: 60, loop: true });
+    expect(planTrack([now + 600_000], now).loop).toBe(false);
   });
 
   it('no pasa de la duración máxima', () => {
