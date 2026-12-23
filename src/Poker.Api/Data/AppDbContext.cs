@@ -1,13 +1,16 @@
 using System.Linq.Expressions;
 using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Poker.Api.Domain;
 
 namespace Poker.Api.Data;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IDataProtectionKeyContext
 {
+    /// <summary>Claves que cifran las cookies de sesión.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<Tricount> Tricounts => Set<Tricount>();
     public DbSet<Person> People => Set<Person>();
     public DbSet<Movement> Movements => Set<Movement>();
@@ -72,7 +75,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Ignore(x => x.StartingStack);
         });
 
-        b.Entity<GamePlayer>(e => e.HasIndex(x => new { x.GameId, x.PersonId }).IsUnique());
+        b.Entity<GamePlayer>(e =>
+        {
+            e.HasIndex(x => new { x.GameId, x.PersonId }).IsUnique();
+            JsonColumn(e.Property(x => x.FinalChipCounts));
+        });
 
         b.Entity<Device>(e =>
         {

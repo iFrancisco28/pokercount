@@ -95,6 +95,31 @@ public class GameApiTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Las_fichas_contadas_por_color_se_guardan_solo_si_cuadran_con_los_puntos()
+    {
+        var (c, t, p) = await Setup("Rosa", "Saul");
+        var game = await c.Post($"/api/tricounts/{t.Id}/games", new CreateGameRequest("Colores", [.. p], PayoutMode.Cash,
+            1000, 1000, Chips, Levels, null)).Ok<GameDto>();
+        GamePlayerDto Of(GameActionResult r, int i) => r.Game.Players.Single(x => x.PersonId == p[i]);
+
+        // Fichas de 25 y de 100: 4 × 25 + 4 × 100 = 500.
+        var r = await c.Post($"/api/games/{game.Id}/players/{p[1]}/out", new OutRequest(500, [4, 4])).Ok<GameActionResult>();
+        Assert.Equal([4, 4], Of(r, 1).FinalChipCounts);
+        r = await c.PostAsync($"/api/games/{game.Id}/players/{p[1]}/back", null).Ok<GameActionResult>();
+        Assert.Empty(Of(r, 1).FinalChipCounts);
+        await c.Post($"/api/games/{game.Id}/players/{p[1]}/out", new OutRequest(500, [4, 4])).Ok<GameActionResult>();
+        r = await c.Post($"/api/games/{game.Id}/finish", new FinishRequest([new FinalChipsDto(p[0], 1500, [20, 10])], null)).Ok<GameActionResult>();
+        Assert.Equal([20, 10], Of(r, 0).FinalChipCounts);
+        Assert.Equal(500, Of(r, 0).NetCents);
+
+        // Corregir con puntos que no salen de esas fichas: mandan los puntos y las fichas se olvidan.
+        r = await c.Put($"/api/games/{game.Id}/players/{p[0]}", new EditPlayerRequest(0, 1400, null, [20, 10])).Ok<GameActionResult>();
+        Assert.Equal(1400, Of(r, 0).FinalChips);
+        Assert.Empty(Of(r, 0).FinalChipCounts);
+        await c.Put($"/api/games/{game.Id}/players/{p[0]}", new EditPlayerRequest(0, 1500, null, [-4, 16])).Problem(400);
+    }
+
+    [Fact]
     public async Task Pausar_reanudar_y_saltar_nivel()
     {
         var (c, t, p) = await Setup("Gema", "Hugo");

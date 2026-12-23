@@ -305,7 +305,15 @@
     "chipWorth": "{{points}} points · {{euros}} each",
     "points": "Points",
     "total": "Total: {{n}} points",
-    "hint": "Count how many chips of each color, or type the points directly.",
-    "count": "Count"
+    "count": "Count chips",
+    "startingStack": "Starting stack",
+    "zero": "Set to 0",
+    "less": "One {{color}} less",
+    "more": "One {{color}} more"
+  },
+  "connection": {
+    "waking": "The server is waking up. It may take a minute.",
+    "failed": "The data couldn't be loaded.",
+    "retry": "Try again"
   }
 }

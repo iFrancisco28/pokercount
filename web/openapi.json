@@ -86,6 +86,39 @@
         }
       }
     },
+    "/api/auth/google": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "LoginWithGoogle",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "Logout",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/tricounts": {
       "get": {
         "tags": [
@@ -1924,6 +1957,18 @@
           }
         }
       },
+      "SessionDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "TricountSummaryDto": {
         "type": "object",
         "additionalProperties": false,
@@ -2605,6 +2650,13 @@
             "format": "int64",
             "nullable": true
           },
+          "finalChipCounts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
           "outOrder": {
             "type": "integer",
             "format": "int32",
@@ -2799,6 +2851,14 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          },
+          "chipCounts": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -2820,6 +2880,14 @@
             "type": "integer",
             "format": "int64",
             "nullable": true
+          },
+          "chipCounts": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -2861,6 +2929,14 @@
           "chips": {
             "type": "integer",
             "format": "int64"
+          },
+          "chipCounts": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },

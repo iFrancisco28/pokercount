@@ -40,7 +40,7 @@ public record CreateGameRequest(string Name, List<Guid> PlayerPersonIds, PayoutM
     List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents);
 public record GameSettingsRequest(string Name, PayoutMode PayoutMode, long BuyInCents, long RebuyCents,
     List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents);
-public record GamePlayerDto(Guid PersonId, string Name, int Rebuys, long? FinalChips, int? OutOrder, int? Position, long PaidInCents,
+public record GamePlayerDto(Guid PersonId, string Name, int Rebuys, long? FinalChips, List<int> FinalChipCounts, int? OutOrder, int? Position, long PaidInCents,
     long? PayoutCents, long? NetCents);
 public record ClockDto(int LevelIndex, double ElapsedSeconds, double? RemainingSeconds, bool IsPaused, DateTimeOffset? NextChangeAt,
     List<DateTimeOffset> UpcomingChanges, DateTimeOffset ServerNow, string Version);
@@ -50,11 +50,11 @@ public record GameDto(Guid Id, Guid TricountId, string Name, GameStatus Status, 
     DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, Guid? MovementId, List<GamePlayerDto> Players, ClockDto Clock,
     int ActiveTimerDevices, bool IsDeleted);
 public record AddPlayerRequest(Guid PersonId);
-public record EditPlayerRequest(int Rebuys, long? FinalChips, int? OutOrder);
+public record EditPlayerRequest(int Rebuys, long? FinalChips, int? OutOrder, List<int>? ChipCounts = null);
 public record RebuyRequest(int Delta);
-public record OutRequest(long? FinalChips);
+public record OutRequest(long? FinalChips, List<int>? ChipCounts = null);
 public record FinishRequest(List<FinalChipsDto>? FinalChips, bool? AcceptChipMismatch);
-public record FinalChipsDto(Guid PersonId, long Chips);
+public record FinalChipsDto(Guid PersonId, long Chips, List<int>? ChipCounts = null);
 public record ShiftLevelRequest(int Delta);
 /// <summary>Resultado de una acción sobre una partida: su estado y, si hace falta, un aviso.</summary>
 public record GameActionResult(GameDto Game, string? Warning);
@@ -66,3 +66,4 @@ public record DeviceDto(Guid Id, bool HasPush, Guid? ActiveTimerGameId);
 public record TimerRequest(Guid DeviceId);
 public record HeartbeatResult(bool StillActive, ClockDto? Clock);
 public record ClientConfigDto(string? GoogleClientId, bool DevMode);
+public record SessionDto(string Email, string Name);

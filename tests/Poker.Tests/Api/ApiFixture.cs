@@ -15,6 +15,7 @@ public class ApiFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17-alpine").Build();
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
+    public string ConnectionString => _db.GetConnectionString();
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
