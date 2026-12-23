@@ -17,7 +17,7 @@ export interface PromptField {
     <form (submit)="$event.preventDefault(); save()">
       <h2>{{ header }}</h2>
       @for (f of fields; track f.name) {
-        <ion-input fill="outline" labelPlacement="stacked" [label]="f.label" [type]="$any(f.type ?? 'text')" [inputmode]="f.type === 'number' ? 'numeric' : 'text'"
+        <ion-input labelPlacement="stacked" [label]="f.label" [type]="$any(f.type ?? 'text')" [inputmode]="f.type === 'number' ? 'numeric' : 'text'"
           [value]="values()[f.name]" (ionInput)="set(f.name, $any($event.detail.value))" />
       }
       <div class="buttons">
@@ -28,6 +28,7 @@ export interface PromptField {
   `,
   styles: `
     form { display: grid; gap: 16px; padding: 22px 20px 16px; }
+    ion-input { background: rgba(0, 0, 0, .28); border-radius: 12px; --padding-start: 14px; --padding-end: 14px; }
     h2 { margin: 0; font-size: 1.25rem; font-weight: 650; }
     .buttons { display: flex; justify-content: flex-end; gap: 8px; }
   `,
