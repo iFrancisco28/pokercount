@@ -93,9 +93,11 @@ jobs:
           path: web/www
       - name: Publicar la API con la web dentro
         run: |
+          # La web entra antes de publicar: así .NET la deja comprimida (brotli) y con sus cabeceras de caché.
+          mkdir -p src/Poker.Api/wwwroot
+          cp -r web/www/. src/Poker.Api/wwwroot/
           dotnet publish src/Poker.Api -c Release -o publish
-          mkdir -p publish/wwwroot
-          cp -r web/www/. publish/wwwroot/
+          test -f publish/wwwroot/index.html && ls publish/wwwroot/main-*.js.br
       - uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}

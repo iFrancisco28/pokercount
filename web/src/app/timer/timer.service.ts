@@ -1,8 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { SwPush } from '@angular/service-worker';
 import { firstValueFrom } from 'rxjs';
-import { ApiClient, ClockDto, GameDto } from '../api/api-client';
-import { planTrack, wavBlobUrl } from './track';
+import { ApiClient, ClockDto, GameDto, TestPushResult } from '../api/api-client';
+import { PushKeys, PushService } from './push.service';
+import { driftSeconds, planTrack, wavBlobUrl } from './track';
 
 const DEVICE_KEY = 'poker.deviceId';
 const ACTIVE_KEY = 'poker.timerGame';
@@ -16,13 +16,12 @@ const HEARTBEAT_MS = 2 * 60_000;
 @Injectable({ providedIn: 'root' })
 export class TimerService {
   private api = inject(ApiClient);
-  private swPush = inject(SwPush, { optional: true });
+  readonly push = inject(PushService);
 
   /** Partida cuyo temporizador está activo en este móvil (aunque la pista esté parada). */
   readonly activeGameId = signal<string | null>(localStorage.getItem(ACTIVE_KEY));
   /** La pista está sonando ahora mismo. */
   readonly playing = signal(false);
-  readonly pushEnabled = signal(false);
   readonly lastError = signal<string | null>(null);
   readonly battery = signal<{ start?: number; now?: number }>({});
 
@@ -31,33 +30,55 @@ export class TimerService {
   private version: string | null = null;
   private heartbeatHandle: ReturnType<typeof setInterval> | null = null;
   private gameName = '';
+  /** Hora del móvil (ms) en que tendría que haber empezado la pista actual, para saber si se ha quedado atrás. */
+  private trackStart = 0;
 
-  /** Registra el móvil (y su suscripción push si hay permiso). Devuelve el id del dispositivo. */
-  async ensureDevice(askPush: boolean): Promise<string> {
-    let subscription: PushSubscriptionJSON | null = null;
-    if (askPush && this.swPush?.isEnabled && 'PushManager' in window) {
-      try {
-        const key = (await firstValueFrom(this.api.getPushKey())).publicKey;
-        // Si el service worker no llega a registrarse, Angular espera para siempre: se corta a los 15 s.
-        if (key && (await withTimeout(navigator.serviceWorker.getRegistration(), 5000))) {
-          const sub = await withTimeout(this.swPush.requestSubscription({ serverPublicKey: key }), 15000);
-          subscription = sub?.toJSON() ?? null;
-        }
-      } catch (e) {
-        console.warn('Sin avisos push', e);
+  constructor() {
+    // Al volver a la app, si algo paró la pista (una llamada, los auriculares...), se intenta seguir sin que haya que tocar nada.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && this.activeGameId() && this.audio?.paused && this.url) {
+        this.audio.play().catch(() => undefined);
       }
-    }
+    });
+  }
+
+  /** Registra el móvil y, si la hay, su suscripción a los avisos. Devuelve el id del dispositivo. */
+  private async registerDevice(keys: PushKeys | null): Promise<string> {
     const device = await firstValueFrom(
       this.api.registerDevice({
         deviceId: localStorage.getItem(DEVICE_KEY) ?? undefined,
-        pushEndpoint: subscription?.endpoint ?? undefined,
-        p256dh: subscription?.keys?.['p256dh'] ?? undefined,
-        auth: subscription?.keys?.['auth'] ?? undefined,
+        pushEndpoint: keys?.endpoint,
+        p256dh: keys?.p256dh,
+        auth: keys?.auth,
       }),
     );
     localStorage.setItem(DEVICE_KEY, device.id);
-    this.pushEnabled.set(device.hasPush);
     return device.id;
+  }
+
+  /**
+   * Conecta los avisos con las ciegas. Se repite cada vez que se abre la partida, porque las suscripciones caducan.
+   * Con `welcome` llega un primer aviso con las ciegas actuales: se ve que funcionan y ya quedan en la pantalla bloqueada.
+   */
+  async connectPush(welcome = false): Promise<boolean> {
+    const keys = await this.push.subscribe();
+    if (!keys) return false;
+    try {
+      const deviceId = await this.registerDevice(keys);
+      this.push.state.set('on');
+      if (welcome) await firstValueFrom(this.api.testPush({ deviceId, delaySeconds: 0 }));
+      return true;
+    } catch {
+      this.push.state.set('failed');
+      return false;
+    }
+  }
+
+  /** Pide un aviso de prueba que llega a los pocos segundos, para que dé tiempo a bloquear el móvil. */
+  async testPush(delaySeconds: number): Promise<TestPushResult['result'] | null> {
+    const deviceId = localStorage.getItem(DEVICE_KEY);
+    if (!deviceId) return null;
+    return (await firstValueFrom(this.api.testPush({ deviceId, delaySeconds }))).result;
   }
 
   /**
@@ -67,22 +88,23 @@ export class TimerService {
   async activate(game: GameDto): Promise<GameDto> {
     this.lastError.set(null);
     this.gameName = game.name;
-    this.unlockAudio();
-    const deviceId = await this.ensureDevice(false);
+    this.prime();
+    const deviceId = await this.registerDevice(null);
     const updated = await firstValueFrom(this.api.activateTimer({ deviceId }, game.id));
     this.activeGameId.set(game.id);
     localStorage.setItem(ACTIVE_KEY, game.id);
     this.build(updated.clock, updated);
     this.startHeartbeat();
     this.readBattery('start');
-    // Los avisos push se piden después, sin bloquear: el pitido va en la pista, el aviso es un extra.
-    this.ensureDevice(true).catch(() => undefined);
+    // Sin esperar: el pitido no puede depender de cuándo se conteste al permiso.
+    void this.connectPush(true);
     return updated;
   }
 
-  /** Desbloquea el audio dentro de un toque del usuario, para poder activar el temporizador justo después. */
+  /** Dentro de un toque del usuario: desbloquea el audio y pide permiso para los avisos (después ya no dejarían). */
   prime() {
     this.unlockAudio();
+    void this.push.askPermission();
   }
 
   /** Vuelve a poner en marcha la pista tras recargar la página (también necesita un toque). */
@@ -138,7 +160,10 @@ export class TimerService {
         this.heartbeat();
       });
       this.audio.addEventListener('pause', () => this.playing.set(false));
-      this.audio.addEventListener('playing', () => this.playing.set(true));
+      this.audio.addEventListener('playing', () => {
+        this.playing.set(true);
+        this.realign();
+      });
       this.setupMediaSessionControls();
     }
     // Un clip mínimo dentro del toque desbloquea la reproducción posterior en iOS.
@@ -152,7 +177,9 @@ export class TimerService {
     // Diferencia entre el reloj del servidor y el del móvil, para que el pitido caiga en su sitio.
     const offset = Date.parse(clock.serverNow) - Date.now();
     const changes = clock.upcomingChanges.map((t) => Date.parse(t) - offset);
-    const plan = planTrack(changes, Date.now());
+    const start = Date.now();
+    const plan = planTrack(changes, start);
+    this.trackStart = start;
     const old = this.url;
     this.url = wavBlobUrl(plan);
     this.version = clock.version;
@@ -163,7 +190,15 @@ export class TimerService {
       .then(() => this.lastError.set(null))
       .catch((e) => this.lastError.set('El navegador no deja reproducir la pista: toca "Reanudar". ' + (e?.message ?? '')));
     if (old) setTimeout(() => URL.revokeObjectURL(old), 5000);
-    this.updateMediaSession(clock, game);
+    if (game) this.gameName = game.name;
+    this.updateMediaSession();
+  }
+
+  /** Tras un corte (llamada, auriculares, otra app con sonido) la pista va con retraso: se adelanta para que pite a su hora. */
+  private realign() {
+    if (!this.audio || this.audio.loop || !this.url || this.audio.src !== this.url) return;
+    const drift = driftSeconds(this.trackStart, Date.now(), this.audio.currentTime);
+    if (Math.abs(drift) > 1.5) this.audio.currentTime = Math.min(this.audio.duration || Infinity, this.audio.currentTime + drift);
   }
 
   private startHeartbeat() {
@@ -181,12 +216,16 @@ export class TimerService {
         return;
       }
       if (r.clock && (r.clock.version !== this.version || !this.playing())) this.build(r.clock);
+      else this.realign();
     } catch {
       // Sin red: la pista sigue sonando con lo que ya tenía.
     }
   }
 
-  /** Controles en la pantalla de bloqueo: reanudar o parar la pista en este móvil (no pausa la partida). */
+  /**
+   * El reproductor que el sistema enseña mientras suena la pista no se puede ocultar desde una web, pero sí hacerlo inofensivo:
+   * su botón de pausa no hace nada, para que nadie deje sin pitidos la mesa por tocarlo sin querer. Se apaga desde la partida.
+   */
   private setupMediaSessionControls() {
     if (!('mediaSession' in navigator)) return;
     const ms = navigator.mediaSession;
@@ -197,25 +236,21 @@ export class TimerService {
         /* acción no soportada en este navegador */
       }
     };
-    set('play', () => {
+    const keepPlaying = () => {
       this.audio?.play().catch(() => undefined);
       ms.playbackState = 'playing';
-    });
-    set('pause', () => {
-      this.audio?.pause();
-      ms.playbackState = 'paused';
-    });
+    };
+    for (const a of ['play', 'pause', 'stop'] as MediaSessionAction[]) set(a, keepPlaying);
     // Saltar adelante o atrás en la pista descuadraría los pitidos: se desactivan.
     for (const a of ['seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack'] as MediaSessionAction[]) set(a, null);
   }
 
-  private updateMediaSession(clock: ClockDto, game?: GameDto) {
+  /** Sin ciegas a propósito: con el móvil bloqueado esto no se puede actualizar y enseñaría las viejas. Las ciegas van en el aviso. */
+  private updateMediaSession() {
     if (!('mediaSession' in navigator)) return;
-    const level = game?.levels?.[clock.levelIndex];
-    const text = level ? (level.big === 0 ? 'Descanso' : `Ciegas ${level.small}/${level.big}${level.ante ? ' · ante ' + level.ante : ''}`) : '';
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: `${this.gameName} · nivel ${clock.levelIndex + 1}`,
-      artist: text,
+      title: this.gameName,
+      artist: 'Temporizador en marcha',
       album: 'PokerCount',
       artwork: [{ src: 'icons/icon-512x512.png', sizes: '512x512', type: 'image/png' }],
     });
@@ -230,9 +265,4 @@ export class TimerService {
       /* no disponible (iPhone): se apunta a mano */
     }
   }
-}
-
-/** Devuelve null si la promesa no termina a tiempo. */
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
-  return Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
 }

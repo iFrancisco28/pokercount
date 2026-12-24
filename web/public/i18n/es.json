@@ -242,11 +242,32 @@
     "tapToResume": "La pista está parada. Toca aquí para que vuelva a sonar.",
     "noneActive": "Ningún móvil tiene el temporizador activo. Actívalo en el tuyo para oír los cambios de nivel.",
     "activeCount": "{{n}} móvil(es) con el temporizador activo.",
-    "pushOn": "Avisos con las ciegas nuevas: activados.",
-    "pushOff": "Avisos con las ciegas nuevas: desactivados (en iPhone instala la web y da permiso).",
     "battery": "Batería: {{start}} % al empezar, {{now}} % ahora.",
-    "hint": "Suena con el móvil bloqueado y en silencio. Gasta algo de batería: cada móvil decide.",
-    "error": "No se pudo activar el temporizador."
+    "hint": "Suena con el móvil bloqueado y en silencio, y te avisa de las ciegas nuevas. Cada móvil decide.",
+    "error": "No se pudo activar el temporizador.",
+    "push": {
+      "on": "Avisos con las ciegas: activados",
+      "ask": "Avisos con las ciegas: sin activar",
+      "denied": "Avisos bloqueados",
+      "install": "Avisos: falta instalar la web",
+      "unsupported": "Este navegador no puede avisar",
+      "failed": "Los avisos no han podido activarse",
+      "working": "Conectando los avisos…"
+    },
+    "pushDetail": {
+      "on": "En cada cambio de nivel verás las ciegas nuevas en la pantalla bloqueada.",
+      "ask": "Actívalos para ver las ciegas nuevas sin desbloquear el móvil.",
+      "denied": "Toca el icono a la izquierda de la dirección → Permisos → Notificaciones → Permitir, y recarga.",
+      "install": "En iPhone: Compartir → Añadir a pantalla de inicio. Ábrela desde ese icono y activa el temporizador.",
+      "unsupported": "En Android usa Chrome; en iPhone, Safari con la web instalada.",
+      "failed": "Comprueba la conexión y vuelve a probar.",
+      "working": "Tarda unos segundos la primera vez."
+    },
+    "pushTry": "Probar",
+    "pushEnable": "Activar",
+    "pushTesting": "Bloquea el móvil ahora: el aviso llega en {{n}} segundos.",
+    "pushSent": "Aviso enviado. Si no te ha salido, mira en los ajustes del móvil que las notificaciones del navegador estén permitidas y se vean en la pantalla bloqueada.",
+    "pushFailed": "No se ha podido enviar el aviso. Prueba otra vez."
   },
   "profiles": {
     "load": "Cargar perfil",

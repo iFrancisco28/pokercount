@@ -64,6 +64,19 @@
             <ion-icon slot="start" name="warning-outline" /><ion-label class="ion-text-wrap">{{ 'timer.tapToResume' | transloco }}</ion-label>
           </ion-item>
         }
+        @if (isMineActive()) {
+          @let push = timer.push.state();
+          <ion-item>
+            <ion-icon slot="start" [name]="push === 'on' || push === 'working' ? 'notifications-outline' : 'notifications-off-outline'" [color]="push === 'on' ? 'success' : push === 'working' ? 'medium' : 'warning'" />
+            <ion-label class="ion-text-wrap">
+              {{ 'timer.push.' + push | transloco }}
+              <p>{{ 'timer.pushDetail.' + push | transloco }}</p>
+            </ion-label>
+            @if (push === 'on' || push === 'ask' || push === 'failed') {
+              <ion-button slot="end" size="small" [fill]="push === 'on' ? 'outline' : 'solid'" (click)="tryPush()">{{ (push === 'on' ? 'timer.pushTry' : 'timer.pushEnable') | transloco }}</ion-button>
+            }
+          </ion-item>
+        }
         @if (timer.lastError(); as err) {
           <ion-item><ion-text color="danger" class="ion-text-wrap"><small>{{ err }}</small></ion-text></ion-item>
         }
@@ -75,7 +88,6 @@
               <p>{{ 'timer.activeCount' | transloco: { n: g.activeTimerDevices } }}</p>
             }
             @if (isMineActive()) {
-              <p>{{ (timer.pushEnabled() ? 'timer.pushOn' : 'timer.pushOff') | transloco }}</p>
               @if (timer.battery().start !== undefined) {
                 <p>{{ 'timer.battery' | transloco: { start: timer.battery().start, now: timer.battery().now ?? '—' } }}</p>
               }

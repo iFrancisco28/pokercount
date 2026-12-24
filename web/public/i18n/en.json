@@ -242,11 +242,32 @@
     "tapToResume": "The track is stopped. Tap here to make it play again.",
     "noneActive": "No phone has the timer on. Turn it on in yours to hear level changes.",
     "activeCount": "{{n}} phone(s) with the timer on.",
-    "pushOn": "New blinds notifications: on.",
-    "pushOff": "New blinds notifications: off (on iPhone, install the web app and allow notifications).",
     "battery": "Battery: {{start}}% at start, {{now}}% now.",
-    "hint": "It sounds with the phone locked and silenced. It uses some battery: each phone decides.",
-    "error": "The timer could not be turned on."
+    "hint": "It sounds with the phone locked and silent, and alerts you with the new blinds. Each phone decides.",
+    "error": "The timer could not be turned on.",
+    "push": {
+      "on": "Blind alerts: on",
+      "ask": "Blind alerts: off",
+      "denied": "Alerts are blocked",
+      "install": "Alerts: install the web app first",
+      "unsupported": "This browser cannot send alerts",
+      "failed": "Alerts could not be turned on",
+      "working": "Connecting alerts…"
+    },
+    "pushDetail": {
+      "on": "At every level change you will see the new blinds on the lock screen.",
+      "ask": "Turn them on to see the new blinds without unlocking your phone.",
+      "denied": "Tap the icon left of the address → Permissions → Notifications → Allow, then reload.",
+      "install": "On iPhone: Share → Add to Home Screen. Open it from that icon and turn on the timer.",
+      "unsupported": "On Android use Chrome; on iPhone, Safari with the web app installed.",
+      "failed": "Check your connection and try again.",
+      "working": "It takes a few seconds the first time."
+    },
+    "pushTry": "Test",
+    "pushEnable": "Turn on",
+    "pushTesting": "Lock your phone now: the alert arrives in {{n}} seconds.",
+    "pushSent": "Alert sent. If you did not see it, check in your phone settings that browser notifications are allowed and shown on the lock screen.",
+    "pushFailed": "The alert could not be sent. Try again."
   },
   "profiles": {
     "load": "Load profile",

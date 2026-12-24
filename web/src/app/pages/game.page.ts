@@ -11,7 +11,7 @@ import { addIcons } from 'ionicons';
 import {
   addCircleOutline, removeCircleOutline, pauseOutline, playOutline, playSkipForwardOutline, playSkipBackOutline, exitOutline,
   returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
-  walletOutline,
+  walletOutline, notificationsOutline, notificationsOffOutline,
 } from 'ionicons/icons';
 import { Observable } from 'rxjs';
 import { ApiClient, GameActionResult, GameDto, GamePlayerDto, PersonDto } from '../api/api-client';
@@ -23,6 +23,9 @@ import { advance } from '../game/local-clock';
 import { GameSettings, SettingsEditor, normalizeChip, normalizeLevel } from '../game/settings-editor';
 import { ChipCount, countChips } from '../game/chip-counter';
 import { TimerService } from '../timer/timer.service';
+
+/** Segundos entre tocar "Probar" y que llegue el aviso. */
+const PUSH_TEST_SECONDS = 8;
 
 @Component({
   selector: 'app-game',
@@ -82,6 +85,8 @@ export class GamePage {
   fetchedAt = signal(Date.now());
   now = signal(Date.now());
   editing = signal<GameSettings | null>(null);
+  /** Versión de la partida al abrir los ajustes: si otro la cambia mientras tanto, el servidor avisa en vez de pisarla. */
+  private editingRevision = 0;
   /** Al cerrar: lo contado de cada uno que sigue en la mesa (null = sin contar). */
   finishing = signal<Record<string, ChipCount | null> | null>(null);
   busy = signal(false);
@@ -129,7 +134,7 @@ export class GamePage {
     addIcons({
       addCircleOutline, removeCircleOutline, pauseOutline, playOutline, playSkipForwardOutline, playSkipBackOutline, exitOutline,
       returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
-      walletOutline,
+      walletOutline, notificationsOutline, notificationsOffOutline,
     });
     const tick = setInterval(() => this.now.set(Date.now()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
@@ -144,6 +149,7 @@ export class GamePage {
     this.failed.set(!g);
     if (g) {
       this.set(g);
+      if (this.isMineActive() && this.isOpen()) void this.timer.connectPush();
       if (!this.people().length) {
         const t = await this.ui.run(this.api.getTricount(g.tricountId));
         if (t) this.people.set(t.people);
@@ -205,6 +211,16 @@ export class GamePage {
   async resumeTrack() {
     const g = this.game();
     if (g) await this.timer.resume(g);
+  }
+
+  /** Pide permiso (si falta) y manda un aviso de prueba con tiempo para bloquear el móvil. */
+  async tryPush() {
+    const permission = this.timer.push.askPermission(); // lo primero, dentro del toque
+    if (!(await permission) || !(await this.timer.connectPush())) return;
+    await this.ui.toast(this.i18n.translate('timer.pushTesting', { n: PUSH_TEST_SECONDS }), 'success', PUSH_TEST_SECONDS * 1000);
+    const result = await this.timer.testPush(PUSH_TEST_SECONDS).catch(() => 'Failed');
+    if (result === 'Sent') await this.ui.toast(this.i18n.translate('timer.pushSent'), 'success', 8000);
+    else await this.ui.toast(this.i18n.translate('timer.pushFailed'), 'danger', 6000);
   }
 
   // ---------- Jugadores ----------
@@ -269,6 +285,7 @@ export class GamePage {
   // ---------- Ajustes ----------
   editSettings() {
     const g = this.game()!;
+    this.editingRevision = g.revision;
     this.editing.set({
       name: g.name, payoutMode: g.payoutMode, buyIn: String(g.buyInCents / 100), rebuy: String(g.rebuyCents / 100),
       chips: structuredClone(g.chips), levels: structuredClone(g.levels), prizePercents: g.prizePercents.length ? [...g.prizePercents] : [60, 30, 10],
@@ -282,6 +299,7 @@ export class GamePage {
       name: s.name, payoutMode: s.payoutMode, buyInCents: toCents(s.buyIn), rebuyCents: toCents(s.rebuy || '0'),
       chips: s.chips.map(normalizeChip), levels: s.levels.map(normalizeLevel),
       prizePercents: s.payoutMode === 'TopPercent' ? s.prizePercents.map(Number) : undefined,
+      revision: this.editingRevision,
     }), this.i18n.translate('common.saved'));
     if (ok) this.editing.set(null);
   }

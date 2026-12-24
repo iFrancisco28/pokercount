@@ -26,7 +26,7 @@ public record MovementDto(Guid Id, MovementType Type, string? Description, Guid?
 public record MovementRequest(MovementType Type, Guid FromPersonId, Guid ToPersonId, long AmountCents, DateTimeOffset? Date, Guid? RecordedByPersonId, string? Description = null);
 
 // ---------- Registro ----------
-public record AuditEntryDto(long Id, DateTimeOffset At, string Account, Guid? PersonId, string? PersonName, string EntityType, Guid EntityId,
+public record AuditEntryDto(long Id, DateTimeOffset At, Guid? PersonId, string? PersonName, string EntityType, Guid EntityId,
     AuditAction Action, string? Before, string? After);
 
 // ---------- Perfiles ----------

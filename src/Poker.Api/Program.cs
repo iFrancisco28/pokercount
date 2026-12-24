@@ -103,6 +103,7 @@ var api = app.MapGroup("").AddEndpointFilter<ConcurrencyRetryFilter>();
 api.MapGet("/api/config", (IConfiguration c) => new ClientConfigDto(c["Auth:GoogleClientId"], c.GetValue<bool>("Auth:DevMode")))
     .AllowAnonymous().WithName("GetClientConfig").WithTags("Config");
 api.MapAuthEndpoints();
+api.MapAccountEndpoints();
 api.MapTricountEndpoints();
 api.MapMovementEndpoints();
 api.MapProfileEndpoints();

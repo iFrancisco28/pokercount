@@ -68,6 +68,7 @@ public class WebPushSender : IPushSender
                 tag = message.Tag,
                 renotify = true, // aunque sustituya al anterior, vuelve a avisar
                 icon = "/icons/icon-192x192.png",
+                badge = "/icons/badge-96x96.png", // el dibujito de la barra de estado de Android
                 vibrate = new[] { 200, 100, 200 },
                 data = new { onActionClick = new { @default = new { operation = "navigateLastFocusedOrOpen", url = message.Url } } },
             },

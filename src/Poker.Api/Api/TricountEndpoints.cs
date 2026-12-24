@@ -122,6 +122,17 @@ public static class TricountEndpoints
             return await Detail(db, access, id);
         }).WithName("RestorePerson");
 
+        // Quitar la cuenta de una persona: alguien eligió la que no era, o ya no tiene que entrar. Sus deudas y partidas se quedan.
+        g.MapPost("/{id:guid}/people/{personId:guid}/unlink", async (Guid id, Guid personId, AppDbContext db, Access access) =>
+        {
+            var me = await access.Member(id);
+            var person = await access.PersonIn(id, personId);
+            if (person.Id == me.Id) throw new DomainException("Esa persona eres tú. Para salir del grupo, elige antes otra persona o borra tu cuenta.");
+            person.AccountEmail = null;
+            await db.SaveChangesAsync();
+            return await Detail(db, access, id);
+        }).WithName("UnlinkPerson");
+
         // Cambiar quién eres en este tricount.
         g.MapPost("/{id:guid}/me", async (Guid id, ChooseMeRequest req, AppDbContext db, Access access) =>
         {

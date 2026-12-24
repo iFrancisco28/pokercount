@@ -34,7 +34,8 @@ function inSpade(x, y) {
   return false;
 }
 
-function png(size) {
+/** badge: solo la silueta sobre transparente, para la barra de estado de Android (con un icono lleno sale un cuadrado blanco). */
+function png(size, badge = false) {
   const rows = [];
   const ss = 4; // supermuestreo para suavizar bordes
   for (let py = 0; py < size; py++) {
@@ -45,13 +46,14 @@ function png(size) {
         for (let sx = 0; sx < ss; sx++) {
           const x = ((px + (sx + 0.5) / ss) / size) * 2 - 1;
           const y = ((py + (sy + 0.5) / ss) / size) * 2 - 1;
-          if (inSpade(x / 0.62, y / 0.62)) inside++;
+          const zoom = badge ? 1.25 : 0.62;
+          if (inSpade(x / zoom, y / zoom)) inside++;
         }
       const a = inside / (ss * ss);
       const bg = [31, 122, 77];
       const o = 1 + px * 4;
-      for (let i = 0; i < 3; i++) row[o + i] = Math.round(bg[i] * (1 - a) + 255 * a);
-      row[o + 3] = 255;
+      for (let i = 0; i < 3; i++) row[o + i] = badge ? 255 : Math.round(bg[i] * (1 - a) + 255 * a);
+      row[o + 3] = badge ? Math.round(a * 255) : 255;
     }
     rows.push(row);
   }
@@ -70,4 +72,5 @@ function png(size) {
 
 mkdirSync('public/icons', { recursive: true });
 for (const size of [192, 512]) writeFileSync(`public/icons/icon-${size}x${size}.png`, png(size));
+writeFileSync('public/icons/badge-96x96.png', png(96, true));
 console.log('Iconos generados');
