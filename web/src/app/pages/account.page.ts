@@ -27,15 +27,15 @@ import { Ui } from '../core/ui.service';
         <div class="text"><div class="pc-display name">{{ auth.user()?.name }}</div><div class="text-muted">{{ auth.user()?.email }}</div></div>
       </div>
       <ion-list inset>
-        <ion-item button [detail]="false" (click)="logout()"><ion-icon slot="start" name="log-out-outline" /><ion-label>{{ 'home.logout' | transloco }}</ion-label></ion-item>
+        <ion-item button [detail]="false" (click)="logout()"><ion-icon aria-hidden="true" slot="start" name="log-out-outline" /><ion-label>{{ 'home.logout' | transloco }}</ion-label></ion-item>
         <ion-item button [detail]="false" (click)="download()">
-          <ion-icon slot="start" name="download-outline" /><ion-label class="ion-text-wrap">{{ 'account.export' | transloco }}<p>{{ 'account.exportHint' | transloco }}</p></ion-label>
+          <ion-icon aria-hidden="true" slot="start" name="download-outline" /><ion-label class="ion-text-wrap">{{ 'account.export' | transloco }}<p>{{ 'account.exportHint' | transloco }}</p></ion-label>
         </ion-item>
-        <ion-item routerLink="/privacidad" detail><ion-icon slot="start" name="shield-checkmark-outline" /><ion-label>{{ 'account.privacy' | transloco }}</ion-label></ion-item>
+        <ion-item routerLink="/privacidad" detail><ion-icon aria-hidden="true" slot="start" name="shield-checkmark-outline" /><ion-label>{{ 'account.privacy' | transloco }}</ion-label></ion-item>
       </ion-list>
       <ion-list inset>
         <ion-item button [detail]="false" (click)="remove()">
-          <ion-icon slot="start" name="trash-outline" color="danger" />
+          <ion-icon aria-hidden="true" slot="start" name="trash-outline" color="danger" />
           <ion-label class="ion-text-wrap" color="danger">{{ 'account.delete' | transloco }}<p>{{ 'account.deleteHint' | transloco }}</p></ion-label>
         </ion-item>
       </ion-list>

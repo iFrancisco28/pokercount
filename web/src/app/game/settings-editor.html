@@ -54,16 +54,16 @@
       <ion-item>
         <ion-label>{{ 'game.place' | transloco: { n: $index + 1 } }}</ion-label>
         <ion-input class="small" slot="end" type="number" inputmode="numeric" style="max-width: 80px" [value]="p" (ionInput)="setPercent($index, $any($event.detail.value))"><span slot="end">%</span></ion-input>
-        <ion-button slot="end" fill="clear" color="medium" (click)="removePlace($index)"><ion-icon slot="icon-only" name="close-circle-outline" /></ion-button>
+        <ion-button slot="end" fill="clear" color="medium" (click)="removePlace($index)"><ion-icon aria-hidden="true" slot="icon-only" name="close-circle-outline" /></ion-button>
       </ion-item>
     }
     <ion-item>
-      <ion-button fill="clear" (click)="addPlace()"><ion-icon slot="start" name="add-circle-outline" />{{ 'game.addPlace' | transloco }}</ion-button>
+      <ion-button fill="clear" (click)="addPlace()"><ion-icon aria-hidden="true" slot="start" name="add-circle-outline" />{{ 'game.addPlace' | transloco }}</ion-button>
       <ion-note slot="end" [class.sum-bad]="percentSum() !== 100">{{ 'game.sum' | transloco: { n: percentSum() } }}</ion-note>
     </ion-item>
   }
   @if (showProfiles()) {
-    <ion-item button (click)="saveProfile('Prizes')"><ion-icon slot="start" name="save-outline" /><ion-label>{{ 'profiles.saveThese' | transloco }}</ion-label></ion-item>
+    <ion-item button (click)="saveProfile('Prizes')"><ion-icon aria-hidden="true" slot="start" name="save-outline" /><ion-label>{{ 'profiles.saveThese' | transloco }}</ion-label></ion-item>
   }
 </ion-list>
 
@@ -83,7 +83,7 @@
           @for (c of s.chips; track $index) { <span class="mini"><span class="pc-chip" [style.--chip]="swatch(c.color)"></span>{{ c.countPerPlayer }}</span> }
         </div>
       </ion-label>
-      <ion-icon slot="end" [name]="isOpen('chips') ? 'chevron-up' : 'create-outline'" [attr.aria-label]="'game.customize' | transloco" />
+      <ion-icon aria-hidden="true" slot="end" [name]="isOpen('chips') ? 'chevron-up' : 'create-outline'" />
     </ion-item>
   }
   @if (isOpen('chips')) {
@@ -102,15 +102,15 @@
         </ion-col>
         <ion-col size="3"><ion-input class="small" type="number" inputmode="numeric" [value]="c.value" (ionInput)="setChip($index, { value: +$any($event.detail.value) })" /></ion-col>
         <ion-col size="3"><ion-input class="small" type="number" inputmode="numeric" [value]="c.countPerPlayer" (ionInput)="setChip($index, { countPerPlayer: +$any($event.detail.value) })" /></ion-col>
-        <ion-col size="1"><ion-button fill="clear" size="small" color="medium" (click)="removeChip($index)"><ion-icon slot="icon-only" name="close-circle-outline" /></ion-button></ion-col>
+        <ion-col size="1"><ion-button fill="clear" size="small" color="medium" (click)="removeChip($index)"><ion-icon aria-hidden="true" slot="icon-only" name="close-circle-outline" /></ion-button></ion-col>
       </ion-row>
     }
   </ion-grid>
   <ion-item>
-    <ion-button fill="clear" (click)="addChip()"><ion-icon slot="start" name="add-circle-outline" />{{ 'game.addChip' | transloco }}</ion-button>
+    <ion-button fill="clear" (click)="addChip()"><ion-icon aria-hidden="true" slot="start" name="add-circle-outline" />{{ 'game.addChip' | transloco }}</ion-button>
   </ion-item>
   @if (showProfiles()) {
-    <ion-item button (click)="saveProfile('Chips')"><ion-icon slot="start" name="save-outline" /><ion-label>{{ 'profiles.saveThese' | transloco }}</ion-label></ion-item>
+    <ion-item button (click)="saveProfile('Chips')"><ion-icon aria-hidden="true" slot="start" name="save-outline" /><ion-label>{{ 'profiles.saveThese' | transloco }}</ion-label></ion-item>
   }
   }
   <ion-item lines="none">
@@ -136,12 +136,12 @@
   @if (collapsible()) {
     <ion-item button [detail]="false" [lines]="isOpen('blinds') ? 'full' : 'none'" (click)="toggle('blinds')" [attr.aria-expanded]="isOpen('blinds')">
       <ion-label class="ion-text-wrap">{{ blindsSummary() }}</ion-label>
-      <ion-icon slot="end" [name]="isOpen('blinds') ? 'chevron-up' : 'create-outline'" [attr.aria-label]="'game.customize' | transloco" />
+      <ion-icon aria-hidden="true" slot="end" [name]="isOpen('blinds') ? 'chevron-up' : 'create-outline'" />
     </ion-item>
   }
   @if (isOpen('blinds')) {
   <ion-item button (click)="showGenerator.set(!showGenerator())">
-    <ion-icon slot="start" name="flash-outline" /><ion-label>{{ 'game.generator' | transloco }}</ion-label>
+    <ion-icon aria-hidden="true" slot="start" name="flash-outline" /><ion-label>{{ 'game.generator' | transloco }}</ion-label>
   </ion-item>
   @if (showGenerator()) {
     <ion-item><ion-input [label]="'game.gen.startBig' | transloco" type="number" [(ngModel)]="gen.startBig" /></ion-item>
@@ -176,17 +176,17 @@
         }
         <ion-col size="2"><ion-input class="small" type="number" [value]="l.minutes" (ionInput)="setLevel($index, { minutes: +$any($event.detail.value) })" /></ion-col>
         <ion-col size="2"><ion-checkbox [checked]="l.isBreak" (ionChange)="toggleBreak($index, $event.detail.checked)" [attr.aria-label]="'game.break' | transloco" /></ion-col>
-        <ion-col size="1"><ion-button fill="clear" size="small" color="medium" (click)="removeLevel($index)"><ion-icon slot="icon-only" name="close-circle-outline" /></ion-button></ion-col>
+        <ion-col size="1"><ion-button fill="clear" size="small" color="medium" (click)="removeLevel($index)"><ion-icon aria-hidden="true" slot="icon-only" name="close-circle-outline" /></ion-button></ion-col>
       </ion-row>
     }
   </ion-grid>
   <ion-item>
-    <ion-button fill="clear" (click)="addLevel()"><ion-icon slot="start" name="add-circle-outline" />{{ 'game.addLevel' | transloco }}</ion-button>
+    <ion-button fill="clear" (click)="addLevel()"><ion-icon aria-hidden="true" slot="start" name="add-circle-outline" />{{ 'game.addLevel' | transloco }}</ion-button>
     <ion-button fill="clear" (click)="addBreak()">{{ 'game.addBreak' | transloco }}</ion-button>
   </ion-item>
   <ion-item lines="none"><ion-note>{{ 'game.totalTime' | transloco: { h: (totalMinutes() / 60).toFixed(1) } }} · {{ 'game.lastLevelHint' | transloco }}</ion-note></ion-item>
   @if (showProfiles()) {
-    <ion-item button (click)="saveProfile('Blinds')"><ion-icon slot="start" name="save-outline" /><ion-label>{{ 'profiles.saveThese' | transloco }}</ion-label></ion-item>
+    <ion-item button (click)="saveProfile('Blinds')"><ion-icon aria-hidden="true" slot="start" name="save-outline" /><ion-label>{{ 'profiles.saveThese' | transloco }}</ion-label></ion-item>
   }
   }
 </ion-list>

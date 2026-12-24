@@ -297,9 +297,13 @@
     "title": "Profiles",
     "custom": "Custom",
     "hint": "Pick a saved profile of each kind and tweak it just for this game.",
-    "pageHint": "Chips, blinds and prizes saved in the group. When creating a game they are copied and tweaked just for it. Swipe to duplicate or delete.",
+    "pageHint": "Chips, blinds and prizes saved in the group. New games copy them, and changes there stay in that game.",
     "new": "New",
-    "one": "Profile"
+    "one": "Profile",
+    "duplicate": "Duplicate",
+    "delete": "Delete profile",
+    "deleteQ": "Delete “{{name}}”? Games that used it do not change.",
+    "deleted": "Profile deleted"
   },
   "log": {
     "hint": "Every change is kept here and cannot be edited or deleted.",

@@ -26,7 +26,7 @@ import { Ui } from '../core/ui.service';
       <ion-toolbar>
         <ion-title>{{ 'app.name' | transloco }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button routerLink="/cuenta" [attr.aria-label]="'account.title' | transloco"><ion-icon slot="icon-only" name="person-circle-outline" /></ion-button>
+          <ion-button routerLink="/cuenta" [attr.aria-label]="'account.title' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="person-circle-outline" /></ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
@@ -47,8 +47,8 @@ import { Ui } from '../core/ui.service';
         <div class="pc-empty">
           <div class="big">🃏</div>
           <p>{{ 'home.empty' | transloco }}</p>
-          <ion-button (click)="create()"><ion-icon slot="start" name="add" />{{ 'home.create' | transloco }}</ion-button>
-          <ion-button fill="outline" (click)="joinWithLink()"><ion-icon slot="start" name="link-outline" />{{ 'home.join' | transloco }}</ion-button>
+          <ion-button (click)="create()"><ion-icon aria-hidden="true" slot="start" name="add" />{{ 'home.create' | transloco }}</ion-button>
+          <ion-button fill="outline" (click)="joinWithLink()"><ion-icon aria-hidden="true" slot="start" name="link-outline" />{{ 'home.join' | transloco }}</ion-button>
         </div>
       }
 
@@ -70,11 +70,11 @@ import { Ui } from '../core/ui.service';
       </div>
 
       @if (tricounts().length > 0) {
-        <ion-button fill="clear" expand="block" (click)="joinWithLink()"><ion-icon slot="start" name="link-outline" />{{ 'home.join' | transloco }}</ion-button>
+        <ion-button fill="clear" expand="block" (click)="joinWithLink()"><ion-icon aria-hidden="true" slot="start" name="link-outline" />{{ 'home.join' | transloco }}</ion-button>
       }
 
       <ion-button fill="clear" size="small" expand="block" color="medium" (click)="toggleDeleted()">
-        <ion-icon slot="start" name="trash-outline" />{{ (showDeleted() ? 'home.hideDeleted' : 'home.showDeleted') | transloco }}
+        <ion-icon aria-hidden="true" slot="start" name="trash-outline" />{{ (showDeleted() ? 'home.hideDeleted' : 'home.showDeleted') | transloco }}
       </ion-button>
       @if (showDeleted()) {
         <ion-list inset>
@@ -92,7 +92,7 @@ import { Ui } from '../core/ui.service';
       <div style="height: 90px"></div>
 
       <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-        <ion-fab-button (click)="create()" [attr.aria-label]="'home.create' | transloco"><ion-icon name="add" /></ion-fab-button>
+        <ion-fab-button (click)="create()" [attr.aria-label]="'home.create' | transloco"><ion-icon aria-hidden="true" name="add" /></ion-fab-button>
       </ion-fab>
     </ion-content>
   `,

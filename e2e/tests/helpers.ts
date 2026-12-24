@@ -12,12 +12,15 @@ export async function api<T = any>(email: string, path: string, body?: unknown, 
   return (text ? JSON.parse(text) : null) as T;
 }
 
+/** Entra en modo desarrollo, sin pasar por el formulario. */
 export async function login(page: Page, email: string) {
+  await page.goto('/privacidad');
+  await page.evaluate((e) => localStorage.setItem('poker.user', JSON.stringify({ kind: 'dev', email: e, name: 'Fran' })), email);
   await page.goto('/');
-  await page.locator('ion-input input[type=email]').fill(email);
-  await page.getByRole('button', { name: /entrar/i }).click();
-  await expect(page).not.toHaveURL(/login/);
+  await expect(page.getByText('Hola, Fran')).toBeVisible();
 }
+
+export const tab = (page: Page, name: string) => page.locator('ion-segment-button', { hasText: name }).click();
 
 export const chips = [
   { color: 'Blanca', value: 25, countPerPlayer: 12 }, { color: 'Roja', value: 50, countPerPlayer: 14 },

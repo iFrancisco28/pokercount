@@ -3,7 +3,7 @@
     <ion-buttons slot="start"><ion-back-button defaultHref="/" /></ion-buttons>
     <ion-title>{{ tricount()?.name }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="share()" [attr.aria-label]="'settings.invite' | transloco"><ion-icon slot="icon-only" name="share-outline" /></ion-button>
+      <ion-button (click)="share()" [attr.aria-label]="'settings.invite' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="share-outline" /></ion-button>
     </ion-buttons>
   </ion-toolbar>
   <ion-toolbar>
@@ -29,7 +29,7 @@
               <div class="live-name">{{ g.name }}</div>
               <div class="text-muted">{{ 'games.mode.' + g.payoutMode | transloco }} · {{ g.potCents | money }}</div>
             </div>
-            <ion-icon name="play-outline" />
+            <ion-icon aria-hidden="true" name="play-outline" />
           </a>
         }
         <div class="section-title">{{ 'balances.title' | transloco }}</div>
@@ -59,7 +59,7 @@
                 <div class="pc-amount">{{ s.amountCents | money }}</div>
               </div>
             </div>
-            <ion-button size="small" (click)="markDone(s)"><ion-icon slot="start" name="checkmark-circle-outline" />{{ 'balances.markDone' | transloco }}</ion-button>
+            <ion-button size="small" (click)="markDone(s)"><ion-icon aria-hidden="true" slot="start" name="checkmark-circle-outline" />{{ 'balances.markDone' | transloco }}</ion-button>
           </div>
         } @empty {
           <div class="pc-empty"><div class="big">🎉</div>{{ 'balances.allSettled' | transloco }}</div>
@@ -68,8 +68,8 @@
 
       @case ('movements') {
         <div class="ion-padding-horizontal ion-padding-top">
-          <ion-button size="small" (click)="newMovement('Debt')"><ion-icon slot="start" name="add" />{{ 'movements.newDebt' | transloco }}</ion-button>
-          <ion-button size="small" fill="outline" (click)="newMovement('Reimbursement')"><ion-icon slot="start" name="add" />{{ 'movements.newReimbursement' | transloco }}</ion-button>
+          <ion-button size="small" (click)="newMovement('Debt')"><ion-icon aria-hidden="true" slot="start" name="add" />{{ 'movements.newDebt' | transloco }}</ion-button>
+          <ion-button size="small" fill="outline" (click)="newMovement('Reimbursement')"><ion-icon aria-hidden="true" slot="start" name="add" />{{ 'movements.newReimbursement' | transloco }}</ion-button>
         </div>
         <ion-list inset>
           @for (m of movements(); track m.id) {
@@ -104,7 +104,7 @@
 
       @case ('games') {
         <div class="ion-padding">
-          <ion-button expand="block" [routerLink]="['/t', t.id, 'new-game']"><ion-icon slot="start" name="add" />{{ 'games.new' | transloco }}</ion-button>
+          <ion-button expand="block" [routerLink]="['/t', t.id, 'new-game']"><ion-icon aria-hidden="true" slot="start" name="add" />{{ 'games.new' | transloco }}</ion-button>
         </div>
         <ion-list inset>
           @for (g of games(); track g.id) {
@@ -130,7 +130,7 @@
 
       @case ('group') {
         <div class="ion-padding-horizontal ion-padding-top">
-          <ion-button expand="block" (click)="share()"><ion-icon slot="start" name="share-outline" />{{ 'settings.share' | transloco }}</ion-button>
+          <ion-button expand="block" (click)="share()"><ion-icon aria-hidden="true" slot="start" name="share-outline" />{{ 'settings.share' | transloco }}</ion-button>
         </div>
         <ion-list inset>
           <ion-list-header>{{ 'tabs.people' | transloco }}</ion-list-header>
@@ -141,11 +141,11 @@
                 {{ p.name }}
                 <p>{{ (p.isMe ? 'people.you' : p.isLinked ? 'people.linked' : 'people.notLinked') | transloco }}</p>
               </ion-label>
-              <ion-icon slot="end" name="ellipsis-horizontal" [attr.aria-label]="'people.options' | transloco" />
+              <ion-icon aria-hidden="true" slot="end" name="ellipsis-horizontal" />
             </ion-item>
           }
           <ion-item button [detail]="false" lines="none" (click)="addPerson()">
-            <ion-icon slot="start" name="add" color="primary" /><ion-label color="primary">{{ 'people.add' | transloco }}</ion-label>
+            <ion-icon aria-hidden="true" slot="start" name="add" color="primary" /><ion-label color="primary">{{ 'people.add' | transloco }}</ion-label>
           </ion-item>
         </ion-list>
         <p class="ion-padding-horizontal"><ion-note>{{ 'people.hint' | transloco }}</ion-note></p>
@@ -223,7 +223,7 @@
           </ion-list>
           @if (f.id) {
             <div class="ion-padding-horizontal">
-              <ion-button expand="block" fill="clear" color="danger" (click)="deleteMovement(f.id)"><ion-icon slot="start" name="trash-outline" />{{ 'movements.delete' | transloco }}</ion-button>
+              <ion-button expand="block" fill="clear" color="danger" (click)="deleteMovement(f.id)"><ion-icon aria-hidden="true" slot="start" name="trash-outline" />{{ 'movements.delete' | transloco }}</ion-button>
             </div>
           }
           @if (f.type === 'Debt') { <p class="ion-padding-horizontal"><ion-note>{{ 'movements.debtHint' | transloco }}</ion-note></p> }

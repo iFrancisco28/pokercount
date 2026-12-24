@@ -141,7 +141,17 @@ export class SettingsEditor {
   async ngOnInit() {
     if (!this.showProfiles()) return;
     this.profiles.set((await this.ui.run(this.api.listProfiles(this.tricountId()))) ?? []);
-    if (this.keep()) return;
+    if (this.keep()) {
+      // Si los ajustes coinciden con un perfil guardado, se dice cuál es.
+      const s = this.settings();
+      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+      const matches = (p: ProfileDto) =>
+        p.kind === ProfileKind.Chips ? same(p.chips.map(normalizeChip), s.chips.map(normalizeChip))
+          : p.kind === ProfileKind.Blinds ? same(p.levels.map(normalizeLevel), s.levels.map(normalizeLevel))
+            : p.payoutMode === s.payoutMode && (p.payoutMode !== PayoutMode.TopPercent || same(p.prizePercents, s.prizePercents));
+      this.chosen.set(Object.fromEntries(this.profiles().filter(matches).reverse().map((p) => [p.kind, p.id])));
+      return;
+    }
     // Se parte del primer perfil de cada tipo (los "Estándar" con los que nace el tricount).
     for (const kind of ['Chips', 'Blinds', 'Prizes']) {
       const list = this.profilesOf(kind);

@@ -1,0 +1,8 @@
+# Actualizaciones de dependencias agrupadas, una vez al mes; los avisos de seguridad llegan al momento.
+version: 2
+updates:
+  - { package-ecosystem: nuget, directory: "/", schedule: { interval: monthly }, groups: { nuget: { patterns: ["*"], update-types: [minor, patch] } } }
+  - { package-ecosystem: npm, directory: "/web", schedule: { interval: monthly }, groups: { npm: { patterns: ["*"], update-types: [minor, patch] } } }
+  - { package-ecosystem: npm, directory: "/e2e", schedule: { interval: monthly }, groups: { e2e: { patterns: ["*"] } } }
+  - { package-ecosystem: github-actions, directory: "/", schedule: { interval: monthly }, groups: { actions: { patterns: ["*"] } } }
+  - { package-ecosystem: docker, directory: "/", schedule: { interval: monthly } }

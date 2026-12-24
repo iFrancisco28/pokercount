@@ -66,8 +66,9 @@ interface MovementForm {
     .live { display: flex; align-items: center; gap: 14px; margin: 14px 16px 0; padding: 14px 16px; border-radius: 18px; text-decoration: none; color: inherit;
       background: linear-gradient(135deg, rgba(61,220,132,.22), rgba(255,255,255,.04)); border: 1px solid rgba(61,220,132,.45); box-shadow: 0 10px 28px rgba(0,0,0,.3); }
     .live ion-icon { font-size: 1.8rem; color: var(--pc-green); margin-left: auto; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--pc-green); box-shadow: 0 0 0 0 rgba(61,220,132,.7); animation: pulse 1.6s infinite; flex: none; }
-    @keyframes pulse { 70% { box-shadow: 0 0 0 12px rgba(61,220,132,0); } 100% { box-shadow: 0 0 0 0 rgba(61,220,132,0); } }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--pc-green); animation: pulse 1.6s ease-in-out infinite; flex: none; }
+    @keyframes pulse { 50% { opacity: .35; } }
+    @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
     .live-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--pc-green); font-weight: 700; }
     .live-name { font-family: var(--pc-display); font-weight: 700; font-size: 1.2rem; }
     .concept { font-family: var(--pc-display); font-weight: 650; }

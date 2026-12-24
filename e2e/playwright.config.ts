@@ -7,10 +7,10 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:8080', locale: 'es-ES', timezoneId: 'Europe/Madrid', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  use: { actionTimeout: 20_000, baseURL: 'http://localhost:8080', locale: 'es-ES', timezoneId: 'Europe/Madrid', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
-    { name: 'android', use: { ...devices['Pixel 7'] }, testIgnore: /push/ },
+    { name: 'android', use: { ...devices['Pixel 7'] }, testIgnore: /push\./ },
     { name: 'iphone', use: { ...devices['iPhone 15'] }, testMatch: /flow/ },
-    { name: 'avisos', use: { browserName: 'firefox' }, testMatch: /push/ },
+    { name: 'avisos', use: { browserName: 'firefox' }, testMatch: /push\./ },
   ],
 });

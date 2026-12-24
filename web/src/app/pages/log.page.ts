@@ -24,6 +24,7 @@ const PAGE = 100;
     <ion-content>
       <p class="ion-padding-horizontal"><ion-note>{{ 'log.hint' | transloco }}</ion-note></p>
       @if (failed()) { <app-load-error (retry)="load()" /> }
+      <div tabindex="0" role="region" [attr.aria-label]="'log.title' | transloco">
       @for (g of groups(); track g.id) {
         <section class="change">
           <header>
@@ -52,10 +53,12 @@ const PAGE = 100;
           }
         </section>
       }
+      </div>
       @if (!done()) { <ion-button fill="clear" expand="block" (click)="load(true)">{{ 'log.more' | transloco }}</ion-button> }
     </ion-content>
   `,
   styles: `
+    [role=region] { outline: none; }
     .change { margin: 0 16px 12px; padding: 12px 14px; background: var(--pc-card); border: 1px solid var(--pc-card-border); border-radius: var(--pc-radius); }
     header { display: flex; align-items: center; gap: 10px; }
     time { margin-left: auto; color: var(--pc-muted); font-size: .85rem; }

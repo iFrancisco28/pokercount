@@ -119,7 +119,12 @@ ion-segment {
 ion-segment-button {
   --indicator-color: var(--pc-gold);
   --color-checked: #1d1503;
+  --padding-start: 4px;
+  --padding-end: 4px;
+  min-width: 0;
   font-weight: 600;
+  font-size: clamp(.72rem, 3.3vw, .9rem);
+  letter-spacing: 0;
 }
 
 ion-badge {

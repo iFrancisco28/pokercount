@@ -297,9 +297,13 @@
     "title": "Perfiles",
     "custom": "Personalizado",
     "hint": "Elige un perfil guardado de cada tipo y retócalo solo para esta partida.",
-    "pageHint": "Fichas, ciegas y premios guardados en el grupo. Al crear una partida se copian y se retocan solo para ella. Desliza para duplicar o borrar.",
+    "pageHint": "Fichas, ciegas y premios guardados en el grupo. Al crear una partida se copian y se retocan solo para ella.",
     "new": "Nuevo",
-    "one": "Perfil"
+    "one": "Perfil",
+    "duplicate": "Duplicar",
+    "delete": "Borrar perfil",
+    "deleteQ": "¿Borrar «{{name}}»? Las partidas que lo usaron no cambian.",
+    "deleted": "Perfil borrado"
   },
   "log": {
     "hint": "Todo cambio queda aquí y no se puede editar ni borrar.",

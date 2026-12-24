@@ -58,11 +58,11 @@ export interface ChipCount {
               </ion-label>
               <div slot="end" class="stepper">
                 <ion-button fill="outline" (click)="setCount(i, counts()[i] - 1)" [disabled]="counts()[i] === 0"
-                  [attr.aria-label]="'count.less' | transloco: { color: c.color }"><ion-icon slot="icon-only" name="remove" /></ion-button>
+                  [attr.aria-label]="'count.less' | transloco: { color: c.color }"><ion-icon aria-hidden="true" slot="icon-only" name="remove" /></ion-button>
                 <input type="number" inputmode="numeric" min="0" [value]="counts()[i]" (focus)="$any($event.target).select()"
                   (input)="setCount(i, $any($event.target).valueAsNumber)" [attr.aria-label]="c.color" />
                 <ion-button fill="outline" (click)="setCount(i, counts()[i] + 1)"
-                  [attr.aria-label]="'count.more' | transloco: { color: c.color }"><ion-icon slot="icon-only" name="add" /></ion-button>
+                  [attr.aria-label]="'count.more' | transloco: { color: c.color }"><ion-icon aria-hidden="true" slot="icon-only" name="add" /></ion-button>
               </div>
             </ion-item>
           }
@@ -85,9 +85,9 @@ export interface ChipCount {
             <ion-label>{{ 'game.rebuys' | transloco }}</ion-label>
             <div slot="end" class="stepper">
               <ion-button fill="outline" (click)="rebuys.set(rebuys()! - 1)" [disabled]="rebuys() === 0"
-                [attr.aria-label]="'game.removeRebuy' | transloco"><ion-icon slot="icon-only" name="remove" /></ion-button>
+                [attr.aria-label]="'game.removeRebuy' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="remove" /></ion-button>
               <span class="n">{{ rebuys() }}</span>
-              <ion-button fill="outline" (click)="rebuys.set(rebuys()! + 1)" [attr.aria-label]="'game.addRebuy' | transloco"><ion-icon slot="icon-only" name="add" /></ion-button>
+              <ion-button fill="outline" (click)="rebuys.set(rebuys()! + 1)" [attr.aria-label]="'game.addRebuy' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="add" /></ion-button>
             </div>
           </ion-item>
         </ion-list>

@@ -5,10 +5,10 @@ import { join } from 'node:path';
 import { api, login, newGame } from './helpers';
 
 /**
- * El aviso con las ciegas de verdad: permiso, suscripción en el servicio de Mozilla, envío desde nuestro servidor, descifrado y
- * notificación enseñada por el service worker. Necesita internet.
+ * El aviso con las ciegas de verdad: permiso, suscripción en el servicio de Mozilla, envío desde nuestro servidor y
+ * llegada al service worker. Necesita internet.
  */
-test('las ciegas nuevas llegan como notificación aunque la página esté cerrada', async ({}, info) => {
+test('las ciegas nuevas llegan al móvil por el servicio de avisos', async ({}, info) => {
   test.setTimeout(120_000);
   const context = await firefox.launchPersistentContext(mkdtempSync(join(tmpdir(), 'ff-')), {
     baseURL: info.project.use.baseURL, locale: 'es-ES',
@@ -25,16 +25,17 @@ test('las ciegas nuevas llegan como notificación aunque la página esté cerrad
   await page.locator('ion-toggle').first().click();
   await expect(page.getByText('Avisos con las ciegas: activados')).toBeVisible({ timeout: 60_000 });
 
-  const notices = () => page.evaluate(async () =>
-    (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => ({ title: n.title, body: n.body })));
-  // Nada más activarlo, un primer aviso con las ciegas de ahora.
-  await expect.poll(async () => (await notices())[0]?.title, { timeout: 30_000 }).toBe('Ciegas 25/50');
+  // Lo que recibe el service worker, ya descifrado por el navegador. (El Firefox de pruebas no tiene dónde pintar la notificación;
+  // que se pinte lo comprueba notification.spec.ts en Chromium.)
+  await page.evaluate(() => {
+    (window as any).avisos = [];
+    navigator.serviceWorker.addEventListener('message', (e) => e.data?.type === 'PUSH' && (window as any).avisos.push(e.data.data.notification));
+  });
+  const received = () => page.evaluate(() => (window as any).avisos.map((n: any) => n.title) as string[]);
+  await page.getByText('Probar', { exact: true }).click();
+  await expect.poll(received, { timeout: 30_000 }).toContain('Ciegas 25/50');
 
-  // Otro móvil pasa de nivel con la app cerrada en este: el aviso nuevo sustituye al anterior.
-  await page.goto('about:blank');
-  await api('avisos@test.local', `/api/games/${game.id}/level`, { delta: 1 });
-  await page.waitForTimeout(6000);
-  await page.goto('/privacidad');
-  await expect.poll(notices, { timeout: 30_000 }).toEqual([{ title: 'Ciegas 50/100', body: expect.stringContaining('Nivel 2 de') }]);
+  await api('avisos@test.local', `/api/games/${game.id}/level`, { delta: 1 }); // otro móvil pasa de nivel
+  await expect.poll(received, { timeout: 30_000 }).toContain('Ciegas 50/100');
   await context.close();
 });

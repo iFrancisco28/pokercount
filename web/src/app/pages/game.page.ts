@@ -66,7 +66,7 @@ const REFRESH_MS = 8000;
     .blinds { font-family: var(--pc-display); font-size: 2.8rem; font-weight: 800; line-height: 1.1; margin: 6px 0 0; color: #fff3cf; text-shadow: 0 4px 14px rgba(0,0,0,.4); }
     .time { font-family: var(--pc-display); font-size: 4.4rem; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1.05; }
     .progress { height: 8px; margin: 8px 24px 4px; border-radius: 999px; background: rgba(0,0,0,.3); overflow: hidden; }
-    .progress span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f4e7c4, var(--pc-gold)); transition: width 1s linear; }
+    .progress span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f4e7c4, var(--pc-gold)); }
     .paused-badge { display: inline-block; margin-top: 6px; padding: 3px 12px; border-radius: 999px; background: var(--pc-gold); color: #1d1503; font-weight: 700; font-size: .85rem; }
     .next { color: rgba(255,255,255,.75); margin: 10px 0 2px; }
     .controls { display: flex; justify-content: center; align-items: center; gap: 4px; }

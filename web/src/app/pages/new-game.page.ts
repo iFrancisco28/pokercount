@@ -1,7 +1,7 @@
 import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonList, IonListHeader, IonTitle, IonToolbar,
+  IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonTitle, IonToolbar,
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
@@ -17,7 +17,7 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
 @Component({
   selector: 'app-new-game',
   imports: [
-    TranslocoPipe, SettingsEditor, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList, IonListHeader,
+    TranslocoPipe, SettingsEditor, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
     IonFooter, IonButton, IonIcon, Avatar,
   ],
   template: `
@@ -30,13 +30,13 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
     <ion-content>
       @if (last(); as l) {
         <div class="last">
-          <ion-icon name="refresh-outline" />
+          <ion-icon aria-hidden="true" name="refresh-outline" />
           <span>{{ 'game.likeLast' | transloco: { name: l.name } }}</span>
           <ion-button size="small" fill="clear" (click)="useStandard()">{{ 'game.useStandard' | transloco }}</ion-button>
         </div>
       }
-      <ion-list inset>
-        <ion-list-header>{{ 'game.players' | transloco }} ({{ selected().size }})</ion-list-header>
+      <section class="panel">
+        <h2>{{ 'game.players' | transloco }} ({{ selected().size }})</h2>
         <div class="players">
           @for (p of people(); track p.id) {
             <button type="button" class="player" [class.on]="selected().has(p.id)" [attr.aria-pressed]="selected().has(p.id)" (click)="toggle(p.id)">
@@ -45,20 +45,22 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
           }
           <button type="button" class="player" (click)="addPerson()"><span class="plus">+</span><span>{{ 'common.add' | transloco }}</span></button>
         </div>
-      </ion-list>
+      </section>
       @if (ready()) {
         <app-settings-editor [(settings)]="settings" [tricountId]="id()" [collapsible]="true" [keep]="!!last()" />
       }
     </ion-content>
     <ion-footer class="start-bar">
       <ion-button expand="block" fill="solid" (click)="start()" [disabled]="busy() || selected().size < 2">
-        <ion-icon slot="start" name="play" />{{ 'game.start' | transloco }}
+        <ion-icon aria-hidden="true" slot="start" name="play" />{{ 'game.start' | transloco }}
       </ion-button>
     </ion-footer>
   `,
   styles: `
     .last { display: flex; align-items: center; gap: 10px; margin: 14px 16px 0; padding: 6px 6px 6px 14px; border-radius: 14px; background: var(--pc-gold-soft); border: 1px solid rgba(233,185,73,.35); font-size: .92rem; }
     .last span { flex: 1; } .last ion-icon { color: var(--pc-gold); flex: none; }
+    .panel { margin: 16px; border-radius: var(--pc-radius); background: var(--pc-card); border: 1px solid var(--pc-card-border); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    .panel h2 { margin: 0; padding: 14px 16px 8px; font-size: 1.15rem; font-weight: 650; color: var(--pc-gold); }
     .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; padding: 4px 12px 14px; }
     .player { display: grid; justify-items: center; gap: 6px; padding: 10px 4px; min-width: 0; border-radius: 14px; border: 1px solid transparent; background: none; color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
     .player span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pc-muted); }

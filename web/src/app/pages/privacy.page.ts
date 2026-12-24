@@ -5,6 +5,7 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar 
 @Component({
   selector: 'app-privacy',
   imports: [IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent],
+  styles: `main { outline: none; max-width: 65ch; line-height: 1.55; } h2 { font-size: 1.2rem; margin-top: 1.6em; } li { margin-bottom: .5em; } a { color: var(--pc-gold); }`,
   template: `
     <ion-header>
       <ion-toolbar>
@@ -13,30 +14,37 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar 
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
+      <main tabindex="0">
       <h1>Política de privacidad de PokerCount</h1>
-      <p><i>Última actualización: diciembre de 2026.</i></p>
+      <p><i>Última actualización: 24 de diciembre de 2026.</i></p>
 
-      <p>PokerCount es una aplicación sin ánimo de lucro para llevar las deudas y las partidas de poker de un grupo de amigos.</p>
+      <p>PokerCount es una aplicación personal y sin ánimo de lucro para llevar las cuentas y las partidas de poker de un grupo de amigos. No mueve dinero: solo apunta quién debe a quién.</p>
 
       <h2>Qué datos guardamos</h2>
       <ul>
-        <li><b>De tu cuenta de Google:</b> solo tu correo electrónico, para saber qué persona eres en cada grupo. No guardamos tu contraseña ni accedemos a ningún otro dato de tu cuenta.</li>
+        <li><b>De tu cuenta de Google:</b> tu correo, para saber qué persona eres en cada grupo. Tu nombre solo se usa para saludarte y va en la cookie de tu sesión. No vemos tu contraseña ni nada más de tu cuenta.</li>
         <li><b>Lo que escribís en la app:</b> nombres de las personas, deudas, reembolsos, partidas y sus ajustes.</li>
-        <li><b>Registro de cambios:</b> cada cambio guarda la fecha, el correo de quien lo hizo y los valores de antes y después, visible para los miembros del grupo.</li>
-        <li><b>Avisos:</b> si activas el temporizador y das permiso, una suscripción a notificaciones de tu navegador.</li>
+        <li><b>Registro de cambios:</b> quién cambió qué y cuándo. Los miembros del grupo ven el nombre de la persona, nunca su correo.</li>
+        <li><b>Avisos:</b> si los activas, la dirección que tu navegador da para poder mandártelos.</li>
       </ul>
 
-      <h2>Para qué los usamos</h2>
-      <p>Solo para que la app funcione: mostrar los saldos y las partidas a los miembros de cada grupo y enviar los avisos de cambio de nivel. No los vendemos, no los compartimos con terceros y no hay publicidad ni analítica.</p>
+      <h2>Para qué</h2>
+      <p>Solo para que la app funcione, porque la usas (ejecución del servicio que pides) y, en los avisos, porque das permiso. No hay publicidad, analítica ni cookies de terceros, y no se vende nada. La única cookie propia es la de tu sesión, que dura 90 días.</p>
 
       <h2>Quién los ve</h2>
-      <p>Solo las personas que pertenecen a cada grupo (tricount), que entran con un enlace de invitación.</p>
+      <p>Las personas de tus grupos, que entran con un enlace de invitación. Además, los proveedores que hacen falta para que funcione: Microsoft Azure (servidor) y Neon (base de datos), en la Unión Europea; Google, al entrar con tu cuenta; y el servicio de avisos de tu navegador (Google, Apple, Mozilla o Microsoft), que los recibe cifrados y no puede leerlos.</p>
 
-      <h2>Dónde se guardan</h2>
-      <p>En una base de datos PostgreSQL alojada por Neon y en un servidor de Microsoft Azure, en la Unión Europea.</p>
+      <h2>Cuánto tiempo</h2>
+      <p>Mientras tengas cuenta. Lo que se borra dentro de un grupo se puede recuperar, para que las cuentas sigan siendo fiables, y desaparece del todo cuando se borra el grupo entero.</p>
 
-      <h2>Borrar tus datos</h2>
-      <p>Puedes pedir que se borren tus datos escribiendo al administrador de la app. En la app, lo borrado se marca como borrado para poder recuperarlo y para que el registro de cambios del grupo siga siendo fiable.</p>
+      <h2>Tus derechos</h2>
+      <p>En <b>Tu cuenta</b> puedes, sin pedírselo a nadie:</p>
+      <ul>
+        <li><b>Descargar tus datos</b> en un archivo.</li>
+        <li><b>Borrar tu cuenta.</b> Es inmediato: tu correo desaparece de todas partes, también del registro. En los grupos compartidos queda tu nombre, para que las cuentas de los demás sigan cuadrando; antes puedes cambiarlo. Los grupos en los que nadie más tiene cuenta se borran enteros.</li>
+      </ul>
+      <p>Si algo no puedes hacerlo desde ahí, escribe en la <a href="https://github.com/iFrancisco28/pokercount/issues" rel="noopener" target="_blank">página del proyecto</a> (es pública: no pongas datos personales). También puedes reclamar ante la <a href="https://www.aepd.es" rel="noopener" target="_blank">Agencia Española de Protección de Datos</a>.</p>
+      </main>
     </ion-content>
   `,
 })

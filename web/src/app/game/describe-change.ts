@@ -45,7 +45,9 @@ export function describe(entry: AuditEntryDto, names: Map<string, string>, t: Tr
   const after = parse(entry.after);
   return FIELDS.filter((f) => f in before || f in after)
     .map((f) => ({ field: 'field.' + f, before: show(f, before[f], names, t), after: show(f, after[f], names, t) }))
-    .filter((c) => c.before !== c.after);
+    .filter((c) => c.before !== c.after)
+    // Al crear o borrar, lo que ya dice el título o está a cero sobra.
+    .filter((c) => entry.action === 'Edit' || (c.after ?? c.before) !== (entry.subject ?? '') && !(c.field === 'field.Rebuys' && (c.after ?? c.before) === '0'));
 }
 
 function parse(json: string | undefined): Record<string, unknown> {

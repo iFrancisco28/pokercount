@@ -19,8 +19,8 @@ src/Poker.Api/          API en ASP.NET Core 10 (minimal APIs) que también sirve
 tests/Poker.Tests/      xUnit: dominio y API contra Postgres real (Testcontainers)
 web/                    Angular 22 + Ionic 9 + Transloco, con el cliente de la API generado por NSwag
 scripts/                Ayudas para trabajar con Docker, generar el cliente y preparar Azure
-.github/workflows/      CI: tests, web, imagen de Docker y despliegue en Azure App Service F1
-.gitlab-ci.yml          El mismo pipeline para el espejo en GitLab
+.github/workflows/      CI: tests, web, navegador, CodeQL y despliegue en Azure App Service F1
+e2e/                    Pruebas en navegador (Android, iPhone, accesibilidad y aviso push real) contra la app entera
 ```
 
 ## Arrancar en local
@@ -65,7 +65,23 @@ sh scripts/test-in-docker.sh
 sh scripts/web.sh npm test
 ```
 
-El primero lanza los tests de .NET con un Postgres real en Docker y el segundo los de la web. En GitHub Actions se ejecutan en cada push.
+El primero lanza los tests de .NET con un Postgres real en Docker y el segundo los de la web. Las pruebas en navegador usan la imagen de la app:
+
+```powershell
+docker compose --profile app build app; sh scripts/e2e.sh
+```
+
+En GitHub Actions se ejecuta todo en cada pull request, y sin pasar no se publica.
+
+## Copias de seguridad
+
+Pide la cadena de conexión de Neon (no la muestra ni la guarda) y deja la copia en *Documentos\PokerCount copias*. Las copias llevan datos personales: no las subas a ningún repositorio.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\copia.ps1
+```
+
+Con `-Restaurar <archivo>` la carga en una base vacía; si la base ya tiene tablas, se niega.
 
 ## Cambiar la API
 
@@ -73,7 +89,7 @@ El primero lanza los tests de .NET con un Postgres real en Docker y el segundo l
 2. Si cambian las entidades, crea una migración (se aplica sola al arrancar):
 
    ```powershell
-   dotnet tool restore; dotnet ef migrations add NombreDelCambio -p src/Poker.Api -o Data/Migrations
+   sh scripts/new-migration.sh NombreDelCambio
    ```
 
 3. Regenera el cliente TypeScript:
