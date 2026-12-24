@@ -36,6 +36,7 @@ public static partial class WebProtection
             // Los datos no se guardan en cachés; los archivos con hash en el nombre no cambian nunca.
             if (ctx.Request.Path.StartsWithSegments("/api")) h.CacheControl = "no-store";
             else if (ctx.Response.StatusCode is 200 or 304 && HashedFile().IsMatch(ctx.Request.Path)) h.CacheControl = "public, max-age=31536000, immutable";
+            else if (string.IsNullOrEmpty(h.CacheControl)) h.CacheControl = "no-cache"; // la portada se comprueba siempre: así se ve la última versión
             return Task.CompletedTask;
         });
         await next();
