@@ -18,7 +18,7 @@ COPY --from=web /web/www src/Poker.Api/wwwroot
 RUN dotnet publish src/Poker.Api/Poker.Api.csproj -c Release -o /app --no-restore
 
 # 3) Imagen final: la API sirve también la web desde wwwroot
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=api /app ./
 ENV ASPNETCORE_HTTP_PORTS=8080
