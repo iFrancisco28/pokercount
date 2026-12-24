@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     /// <summary>Claves que cifran las cookies de sesión.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+    public DbSet<Session> Sessions => Set<Session>();
     public DbSet<Tricount> Tricounts => Set<Tricount>();
     public DbSet<Person> People => Set<Person>();
     public DbSet<Movement> Movements => Set<Movement>();
@@ -25,6 +26,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<Session>(e =>
+        {
+            e.Property(x => x.AccountEmail).HasMaxLength(320);
+            e.HasIndex(x => x.AccountEmail);
+        });
+
         b.Entity<Tricount>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(100);

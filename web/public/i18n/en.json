@@ -389,6 +389,10 @@
     "deleteHint": "Your email is erased everywhere. This cannot be undone.",
     "deleteQ": "Your email will be erased from every group and you will lose access. In shared groups your name stays, so that everyone else’s balances still add up. Groups where nobody else has an account are deleted completely, including their games. This cannot be undone.",
     "deleteYes": "Delete forever",
-    "deleted": "Account deleted."
+    "deleted": "Account deleted.",
+    "logoutAll": "Sign out on all phones",
+    "logoutAllHint": "If you lost one or signed in on someone else’s.",
+    "logoutAllQ": "You will have to sign in again on every phone, this one included. Blind alerts stop on all of them.",
+    "logoutAllYes": "Sign out all"
   }
 }

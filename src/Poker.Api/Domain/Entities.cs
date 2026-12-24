@@ -162,6 +162,14 @@ public class Device
     public void ForgetPush() => PushEndpoint = PushP256dh = PushAuth = null;
 }
 
+/// <summary>Una sesión abierta en un móvil. La cookie solo vale mientras exista su fila: así cerrar sesión la anula de verdad, aunque alguien la hubiera copiado.</summary>
+public class Session
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public required string AccountEmail { get; set; }
+    public DateTimeOffset LastUsedAt { get; set; }
+}
+
 public enum AuditAction { Create, Edit, Delete, Restore }
 
 public class AuditEntry

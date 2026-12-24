@@ -78,8 +78,12 @@ export class AuthService {
     this.session.set(null);
   }
 
-  async logout() {
-    await firstValueFrom(this.api.logout()).catch(() => undefined);
+  /** Cierra la sesión en el servidor (y sus avisos), en este móvil o en todos. */
+  async logout(everywhere = false) {
+    const deviceId = localStorage.getItem('poker.deviceId') ?? undefined;
+    const closing = firstValueFrom(this.api.logout(deviceId, everywhere));
+    // Si se piden todas y falla, hay que saberlo; en este móvil se sale igualmente.
+    await (everywhere ? closing : closing.catch(() => undefined));
     this.forget();
     try {
       google?.accounts?.id?.disableAutoSelect();

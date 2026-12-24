@@ -86,3 +86,12 @@ test('borrar la cuenta te saca y te quita del grupo', async ({ page }) => {
   const after = await api(other, `/api/tricounts/${t.id}`);
   expect(after.people.find((p: any) => p.name === 'Fran').isLinked).toBe(false);
 });
+
+test('cerrar sesión en todos los móviles lleva a la entrada', async ({ page }) => {
+  await login(page, email('salir'));
+  await page.goto('/cuenta');
+  await page.getByText('Cerrar sesión en todos los móviles').click();
+  await page.getByRole('button', { name: 'Cerrar todas' }).click();
+  await expect(page).toHaveURL(/login/);
+  expect(await page.evaluate(() => localStorage.getItem('poker.user'))).toBeNull();
+});

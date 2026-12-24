@@ -97,4 +97,55 @@ public class SessionTests(ApiFixture api)
         c.DefaultRequestHeaders.Add("X-Dev-User", "b@gmail.com");
         await c.GetAsync("/api/tricounts").Problem(401);
     }
+
+    /// <summary>Entra y devuelve un cliente que manda siempre esa cookie, como haría quien la hubiera copiado.</summary>
+    private static async Task<HttpClient> Phone(WebApplicationFactory<Program> server, string email)
+    {
+        var c = server.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        var response = await Login(c, GoogleToken(email));
+        c.DefaultRequestHeaders.Add("Cookie", response.Headers.GetValues("Set-Cookie").Single().Split(';')[0]);
+        await c.GetAsync("/api/tricounts").Ok<List<TricountSummaryDto>>();
+        return c;
+    }
+
+    [Fact]
+    public async Task Una_cookie_copiada_deja_de_valer_al_cerrar_sesion_y_los_otros_moviles_siguen()
+    {
+        await using var server = NewServer();
+        var email = $"c-{Guid.NewGuid():N}@gmail.com";
+        var (one, two, stranger) = (await Phone(server, email), await Phone(server, email), await Phone(server, $"d-{Guid.NewGuid():N}@gmail.com"));
+
+        (await one.PostAsync("/api/auth/logout", null)).EnsureSuccessStatusCode();
+        await one.GetAsync("/api/tricounts").Problem(401);
+        await two.GetAsync("/api/tricounts").Ok<List<TricountSummaryDto>>();
+
+        var three = await Phone(server, email);
+        (await three.PostAsync("/api/auth/logout?everywhere=true", null)).EnsureSuccessStatusCode();
+        await two.GetAsync("/api/tricounts").Problem(401);
+        await three.GetAsync("/api/tricounts").Problem(401);
+        await stranger.GetAsync("/api/tricounts").Ok<List<TricountSummaryDto>>();
+    }
+
+    [Fact]
+    public async Task Borrar_la_cuenta_cierra_todas_sus_sesiones()
+    {
+        await using var server = NewServer();
+        var email = $"e-{Guid.NewGuid():N}@gmail.com";
+        var (one, two) = (await Phone(server, email), await Phone(server, email));
+        (await one.DeleteAsync("/api/me")).EnsureSuccessStatusCode();
+        await two.GetAsync("/api/tricounts").Problem(401);
+    }
+
+    [Theory]
+    [InlineData("cross-site", 403)]
+    [InlineData("same-site", 403)]
+    [InlineData("same-origin", 200)]
+    public async Task Otra_web_no_puede_hacer_cambios(string site, int expected)
+    {
+        await using var server = NewServer();
+        var c = await Phone(server, $"f-{Guid.NewGuid():N}@gmail.com");
+        c.DefaultRequestHeaders.Add("Sec-Fetch-Site", site);
+        var response = await c.Post("/api/tricounts", new CreateTricountRequest("X", "Ana"));
+        Assert.Equal(expected, response.IsSuccessStatusCode ? 200 : (int)response.StatusCode);
+    }
 }

@@ -67,6 +67,7 @@ public static class AccountEndpoints
                 var alone = await mine.Where(id => !db.People.IgnoreQueryFilters().Any(p => p.TricountId == id && p.AccountEmail != null && p.AccountEmail != email)).ToListAsync();
 
                 await db.Devices.Where(d => d.AccountEmail == email).ExecuteDeleteAsync();
+                await db.Sessions.Where(s => s.AccountEmail == email).ExecuteDeleteAsync(); // en todos sus móviles
                 await db.AuditEntries.Where(a => alone.Contains(a.TricountId)).ExecuteDeleteAsync();
                 await db.Movements.IgnoreQueryFilters().SelectMany(m => m.Lines).Where(l => alone.Contains(l.TricountId)).ExecuteDeleteAsync();
                 await db.Movements.IgnoreQueryFilters().Where(m => alone.Contains(m.TricountId)).ExecuteDeleteAsync();
