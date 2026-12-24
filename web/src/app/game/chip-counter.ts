@@ -10,7 +10,7 @@ import { DecimalPipe } from '@angular/common';
 import { GameDto, GamePlayerDto } from '../api/api-client';
 import { MoneyPipe } from '../core/format';
 import { chipsFor, pointsOf, savedCounts, startingCounts } from './chips';
-import { swatchOf } from './settings-editor';
+import { swatchOf } from './swatch';
 
 /** Lo contado: los puntos y, si se contó por colores, cuántas fichas de cada uno. */
 export interface ChipCount {
@@ -106,7 +106,8 @@ export interface ChipCount {
     .presets { display: flex; justify-content: center; gap: 8px; }
     .total { text-align: center; margin: 18px 16px 4px; }
     .total .points { color: var(--pc-muted); }
-    .total .euros { font: 700 2.4rem/1.1 var(--pc-display); font-variant-numeric: tabular-nums; }
+    .pc-chip { width: 42px; height: 42px; margin-inline-end: 14px; }
+    .total .euros { font: 800 3.4rem/1.1 var(--pc-display); color: var(--pc-gold); font-variant-numeric: tabular-nums; }
   `,
 })
 export class ChipCounter {

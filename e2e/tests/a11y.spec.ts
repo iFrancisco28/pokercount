@@ -29,6 +29,11 @@ test('todas las pantallas pasan la revisión automática', async ({ page }) => {
   for (const tab of ['Saldos', 'Partidas', 'Movimientos', 'Grupo']) {
     await openTab(page, tab);
     await check(tab);
+    if (tab === 'Movimientos') {
+      await page.locator('ion-button', { hasText: 'Reembolso' }).click();
+      await check('nuevo movimiento');
+      await page.getByRole('button', { name: 'Cancelar' }).click();
+    }
   }
   for (const [name, url] of [
     ['nueva partida', `/t/${g.tricountId}/new-game`], ['perfiles', `/t/${g.tricountId}/profiles`], ['registro', `/t/${g.tricountId}/log`],
@@ -37,6 +42,12 @@ test('todas las pantallas pasan la revisión automática', async ({ page }) => {
     await page.goto(url);
     await check(name);
   }
+  const cash = await newGame(page, me, 'Cash', 'Cash');
+  await api(me, `/api/games/${cash.id}/finish`, {
+    finalChips: cash.players.map((p: any, i: number) => ({ personId: p.personId, chips: cash.startingStack + [500, -500, 0][i] })), acceptChipMismatch: false,
+  });
+  await page.goto(`/games/${cash.id}`);
+  await check('partida terminada');
   expect(blocked, 'bloqueado por la política de seguridad').toEqual([]);
   expect(problems).toEqual([]);
 });

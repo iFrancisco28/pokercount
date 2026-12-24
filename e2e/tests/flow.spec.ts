@@ -25,7 +25,7 @@ test('una noche: crear grupo, añadir gente, jugar, rebuy y repetir partida', as
   await expect(page.getByText('25/50 → 800/1600')).toBeVisible();
   await page.getByText('Empezar partida').click();
   await expect(page).toHaveURL(/\/games\//);
-  await expect(page.getByText('25 / 50')).toBeVisible();
+  await expect(page.getByRole('img', { name: '25 / 50' })).toBeVisible();
 
   // Rebuy y se ve en el bote.
   await page.getByRole('button', { name: 'Añadir rebuy' }).first().click();
@@ -55,9 +55,35 @@ test('modo mesa: el reloj a pantalla completa y vuelta', async ({ page }) => {
   await page.goto(`/games/${g.id}`);
   await page.getByRole('button', { name: 'Modo mesa' }).click();
   const clock = page.getByRole('dialog', { name: 'Modo mesa' });
-  await expect(clock.getByText('25 / 50')).toBeVisible();
+  await expect(clock.getByRole('img', { name: '25 / 50' })).toBeVisible();
   await clock.getByText('Salir').click();
   await expect(clock).toBeHidden();
+});
+
+test('apuntar una deuda tocando a las personas', async ({ page }) => {
+  const me = email('deuda');
+  const t = await newTricount(me);
+  await login(page, me);
+  await page.goto(`/t/${t.id}`);
+  await tab(page, 'Movimientos');
+  await page.locator('ion-button', { hasText: 'Deuda' }).click();
+  await page.getByLabel('Importe').fill('12,50');
+  await page.getByRole('group', { name: 'Quién debe' }).getByRole('button', { name: 'Ana' }).click();
+  await page.getByRole('group', { name: 'A quién' }).getByRole('button', { name: 'Fran' }).click();
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Ana debe 12,50')).toBeVisible();
+  await tab(page, 'Saldos');
+  await expect(page.locator('.transfer')).toContainText('Ana paga a Fran');
+});
+
+test('desde la mesa: tocar a alguien y darle un rebuy', async ({ page }) => {
+  const me = email('silla');
+  const g = await newGame(page, me);
+  await login(page, me);
+  await page.goto(`/games/${g.id}`);
+  await page.locator('app-poker-table .seat', { hasText: 'Luis' }).click();
+  await page.locator('ion-action-sheet').getByText('Añadir rebuy').click();
+  await expect(page.locator('.stats')).toContainText('40,00');
 });
 
 test('borrar un movimiento desde su ficha y recuperarlo', async ({ page }) => {

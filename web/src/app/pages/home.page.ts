@@ -11,6 +11,7 @@ import { ApiClient, TricountSummaryDto } from '../api/api-client';
 import { AuthService } from '../core/auth.service';
 import { MoneyPipe, balanceColor } from '../core/format';
 import { Avatar } from '../core/avatar';
+import { Cards } from '../core/cards';
 import { onVisible } from '../core/live';
 import { LoadError } from '../core/load-error';
 import { Ui } from '../core/ui.service';
@@ -18,7 +19,7 @@ import { Ui } from '../core/ui.service';
 @Component({
   selector: 'app-home',
   imports: [
-    RouterLink, TranslocoPipe, MoneyPipe, Avatar, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon, IonContent, IonList,
+    RouterLink, TranslocoPipe, MoneyPipe, Avatar, Cards, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon, IonContent, IonList,
     IonListHeader, IonItem, IonLabel, IonNote, IonFab, IonFabButton, IonRefresher, IonRefresherContent,
   ],
   template: `
@@ -33,33 +34,33 @@ import { Ui } from '../core/ui.service';
     <ion-content>
       <ion-refresher slot="fixed" (ionRefresh)="load($event)"><ion-refresher-content /></ion-refresher>
 
-      <div class="pc-hero hello">
+      <section class="hello">
         <div>
-          <div class="text-muted">{{ 'home.hello' | transloco: { name: auth.user()?.name } }}</div>
-          <div class="total pc-amount" [class.pos]="total() > 0" [class.neg]="total() < 0" [class.zero]="total() === 0">{{ total() | money }}</div>
-          <div class="text-muted small">{{ (total() > 0 ? 'home.theyOweYou' : total() < 0 ? 'home.youOwe' : 'home.allEven') | transloco }}</div>
+          <div class="hi">{{ 'home.hello' | transloco: { name: auth.user()?.name } }}</div>
+          <div class="total pc-amount" [class.pos]="total() > 0" [class.neg]="total() < 0">{{ total() | money }}</div>
+          <div class="text-muted">{{ (total() > 0 ? 'home.theyOweYou' : total() < 0 ? 'home.youOwe' : 'home.allEven') | transloco }}</div>
         </div>
-        <div class="pc-suits big"><span>♠</span><span class="r">♥</span></div>
-      </div>
+        <app-cards [faces]="['A', 'A']" [height]="92" />
+      </section>
 
       @if (failed() && tricounts().length === 0) { <app-load-error (retry)="load()" /> }
       @if (loaded() && tricounts().length === 0) {
         <div class="pc-empty">
-          <div class="big">🃏</div>
           <p>{{ 'home.empty' | transloco }}</p>
           <ion-button (click)="create()"><ion-icon aria-hidden="true" slot="start" name="add" />{{ 'home.create' | transloco }}</ion-button>
           <ion-button fill="outline" (click)="joinWithLink()"><ion-icon aria-hidden="true" slot="start" name="link-outline" />{{ 'home.join' | transloco }}</ion-button>
         </div>
       }
 
+      @if (tricounts().length > 0) { <h2 class="pc-title">{{ 'home.title' | transloco }}</h2> }
       <div class="grid">
         @for (t of tricounts(); track t.id) {
           <a class="tile" [routerLink]="['/t', t.id]">
             <div class="tile-top">
-              <app-avatar [name]="t.name" [size]="44" />
+              <app-avatar [name]="t.name" [size]="56" [house]="true" />
               <div class="tile-title">
                 <div class="name">{{ t.name }}</div>
-                <div class="text-muted small">{{ 'home.youAre' | transloco: { name: t.myName } }} · {{ 'home.people' | transloco: { n: t.peopleCount } }}</div>
+                <div class="text-muted small">{{ 'home.youAre' | transloco: { name: t.myName } }} · {{ (t.peopleCount === 1 ? 'home.onePerson' : 'home.people') | transloco: { n: t.peopleCount } }}</div>
               </div>
             </div>
             <div class="tile-balance pc-amount" [class.pos]="t.myBalanceCents > 0" [class.neg]="t.myBalanceCents < 0" [class.zero]="t.myBalanceCents === 0">
@@ -97,24 +98,21 @@ import { Ui } from '../core/ui.service';
     </ion-content>
   `,
   styles: `
-    .hello { display: flex; justify-content: space-between; align-items: center; }
-    .total { font-size: 2.3rem; line-height: 1.1; margin: 4px 0 2px; }
-    .small { font-size: .85rem; }
-    .pc-suits.big { font-size: 2.4rem; letter-spacing: .2rem; opacity: .5; }
-    .grid { display: grid; gap: 12px; padding: 0 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    .hello { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 26px 26px 10px 20px; }
+    .hi { font-size: 1.15rem; font-weight: 600; }
+    .total { font-size: clamp(2.7rem, 13vw, 3.6rem); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: var(--pc-ivory); }
+    .small { font-size: .92rem; }
+    .grid { display: grid; gap: 10px; padding: 0 16px 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
     .tile {
-      display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px;
-      border-radius: 18px; text-decoration: none; color: inherit;
-      background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
-      border: 1px solid rgba(255,255,255,.09); box-shadow: 0 10px 28px rgba(0,0,0,.28);
-      transition: transform .15s ease, border-color .15s ease;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px 14px 14px;
+      border-radius: var(--pc-radius); text-decoration: none; color: inherit; background: var(--pc-card); border: 1px solid var(--pc-card-border);
+      transition: transform .12s ease;
     }
     .tile:active { transform: scale(.98); }
-    .tile:hover { border-color: rgba(233,185,73,.45); }
-    .tile-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .tile-top { display: flex; align-items: center; gap: 14px; min-width: 0; }
     .tile-title { min-width: 0; }
-    .tile-title .name { font-family: var(--pc-display); font-weight: 650; font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tile-balance { font-size: 1.25rem; }
+    .tile-title .name { font-weight: 700; font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tile-balance { font-size: 1.3rem; }
   `,
 })
 export class HomePage {

@@ -47,7 +47,8 @@
     "deleted": "Grupos borrados",
     "theyOweYou": "te deben en total",
     "youOwe": "debes en total",
-    "allEven": "estás en paz con todos"
+    "allEven": "estás en paz con todos",
+    "onePerson": "1 persona"
   },
   "join": {
     "title": "Invitación",
@@ -66,12 +67,12 @@
   },
   "balances": {
     "title": "Saldos",
-    "suggested": "Reembolsos sugeridos",
+    "suggested": "Para quedar en paz",
     "pays": "{{from}} paga a {{to}}",
     "markDone": "Hecho",
     "markDoneQ": "¿Marcar como hecho que {{from}} ha pagado {{amount}} a {{to}}? Se registra como reembolso.",
     "done": "Reembolso registrado",
-    "allSettled": "Todo a cero 🎉"
+    "allSettled": "Nadie debe nada a nadie."
   },
   "movements": {
     "newDebt": "Deuda",
@@ -98,10 +99,11 @@
     "amount": "Importe",
     "date": "Fecha",
     "recordedByLabel": "Anotado por",
-    "debtHint": "Para deudas de antes: quién debe dinero a quién y cuánto.",
     "concept": "Concepto (opcional)",
     "conceptHint": "Cena del sábado, gasolina...",
-    "delete": "Borrar movimiento"
+    "delete": "Borrar movimiento",
+    "paid": "pagado",
+    "received": "cobrado"
   },
   "people": {
     "add": "Añadir persona",
@@ -137,6 +139,13 @@
       "WinnerTakesAll": "Torneo: el último en pie se lleva el bote. Quien cae pierde sus fichas y se anota su posición.",
       "TopPercent": "Torneo: eliges cuántos puestos cobran y qué porcentaje recibe cada uno. Deben sumar 100 %.",
       "Cash": "Como en un casino: cada ficha vale el buy-in entre los puntos del stack inicial, también las de los rebuys (que dan más fichas al mismo valor). Quien se va cobra sus fichas, y al acabar cada uno cobra las que tiene."
+    },
+    "goToTable": "Ir a la mesa",
+    "players": "{{n}} jugadores",
+    "modeShort": {
+      "WinnerTakesAll": "Todo para el ganador",
+      "TopPercent": "Cobran los primeros",
+      "Cash": "Cada uno cobra sus fichas"
     }
   },
   "game": {
@@ -204,7 +213,7 @@
     "won": "Cobra {{v}}",
     "addRebuy": "Añadir rebuy",
     "removeRebuy": "Quitar rebuy",
-    "out": "Cae",
+    "out": "Fuera",
     "leave": "Se va",
     "leaves": "{{name}} se va",
     "chipsLeft": "Fichas con las que se va",
@@ -235,7 +244,6 @@
     "finishAnyway": "Cerrar igualmente (se reparte en proporción)",
     "rebuyNotExact": "Con ese precio el rebuy no da puntos enteros: se redondean las fichas. Mejor un precio que dé puntos exactos.",
     "leftWith": "se fue con {{n}} puntos ({{v}})",
-    "endedWith": "acabó con {{n}} puntos ({{v}})",
     "closeTitle": "Cerrar partida",
     "close": "Cerrar",
     "restTo": "Poner el resto a {{name}} ({{n}} puntos)",
@@ -249,15 +257,23 @@
     "likeLast": "Como la última: «{{name}}»",
     "useStandard": "Empezar de cero",
     "tableMode": "Modo mesa",
-    "exitTable": "Salir"
+    "exitTable": "Salir",
+    "winner": "Gana {{name}}",
+    "playersShort": "jugadores",
+    "finishedPlace": "{{n}}º puesto",
+    "rebuyWord": "Rebuy",
+    "rebuysWord": "rebuys",
+    "back": "Vuelve a la mesa",
+    "whoPlays": "¿Quién juega?",
+    "pointsN": "{{n}} puntos"
   },
   "timer": {
     "onThisPhone": "Temporizador en este móvil",
     "tapToResume": "La pista está parada. Toca aquí para que vuelva a sonar.",
-    "noneActive": "Ningún móvil tiene el temporizador activo. Actívalo en el tuyo para oír los cambios de nivel.",
+    "noneActive": "Actívalo para oír los cambios de nivel y ver las ciegas con el móvil bloqueado. Ahora no lo tiene nadie.",
     "activeCount": "{{n}} móvil(es) con el temporizador activo.",
     "battery": "Batería: {{start}} % al empezar, {{now}} % ahora.",
-    "hint": "Suena con el móvil bloqueado y en silencio, y te avisa de las ciegas nuevas. Cada móvil decide.",
+    "hint": "Actívalo para oír los cambios de nivel y ver las ciegas con el móvil bloqueado.",
     "error": "No se pudo activar el temporizador.",
     "push": {
       "on": "Avisos con las ciegas: activados",
@@ -346,7 +362,7 @@
   "count": {
     "byChips": "Por fichas",
     "byPoints": "Por puntos",
-    "chipWorth": "{{points}} puntos · {{euros}} cada una",
+    "chipWorth": "{{points}} · {{euros}}",
     "points": "Puntos",
     "total": "Total: {{n}} puntos",
     "count": "Contar fichas",

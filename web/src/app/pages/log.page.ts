@@ -28,7 +28,7 @@ const PAGE = 100;
       @for (g of groups(); track g.id) {
         <section class="change">
           <header>
-            <app-avatar [name]="g.who ?? '?'" [size]="30" />
+            <app-avatar [name]="g.who ?? '?'" [size]="38" />
             <b>{{ g.who ?? ('log.system' | transloco) }}</b>
             <time>{{ g.at | date: 'd MMM, HH:mm' }}</time>
           </header>
@@ -59,7 +59,7 @@ const PAGE = 100;
   `,
   styles: `
     [role=region] { outline: none; }
-    .change { margin: 0 16px 12px; padding: 12px 14px; background: var(--pc-card); border: 1px solid var(--pc-card-border); border-radius: var(--pc-radius); }
+    .change { margin: 0 16px 12px; padding: 14px 16px; background: var(--pc-card); border: 1px solid var(--pc-card-border); border-radius: var(--pc-radius); }
     header { display: flex; align-items: center; gap: 10px; }
     time { margin-left: auto; color: var(--pc-muted); font-size: .85rem; }
     .entry { margin-top: 10px; }

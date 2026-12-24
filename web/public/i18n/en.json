@@ -47,7 +47,8 @@
     "deleted": "Deleted groups",
     "theyOweYou": "owed to you in total",
     "youOwe": "you owe in total",
-    "allEven": "you're even with everyone"
+    "allEven": "you're even with everyone",
+    "onePerson": "1 person"
   },
   "join": {
     "title": "Invitation",
@@ -66,12 +67,12 @@
   },
   "balances": {
     "title": "Balances",
-    "suggested": "Suggested reimbursements",
+    "suggested": "To settle up",
     "pays": "{{from}} pays {{to}}",
     "markDone": "Done",
     "markDoneQ": "Mark as done that {{from}} has paid {{amount}} to {{to}}? It is recorded as a reimbursement.",
     "done": "Reimbursement recorded",
-    "allSettled": "All settled 🎉"
+    "allSettled": "Nobody owes anything."
   },
   "movements": {
     "newDebt": "Debt",
@@ -98,10 +99,11 @@
     "amount": "Amount",
     "date": "Date",
     "recordedByLabel": "Recorded by",
-    "debtHint": "For older debts: who owes money to whom and how much.",
     "concept": "Description (optional)",
     "conceptHint": "Saturday dinner, fuel...",
-    "delete": "Delete movement"
+    "delete": "Delete movement",
+    "paid": "paid",
+    "received": "received"
   },
   "people": {
     "add": "Add person",
@@ -137,6 +139,13 @@
       "WinnerTakesAll": "Tournament: the last one standing takes the pot. Whoever busts loses their chips and their position is recorded.",
       "TopPercent": "Tournament: choose how many places get paid and each one's percentage. They must add up to 100%.",
       "Cash": "Like a casino: each chip is worth the buy-in divided by the starting stack points, including rebuy chips (rebuys give more chips at the same value). Whoever leaves cashes out their chips, and at the end everyone cashes out what they have."
+    },
+    "goToTable": "Go to the table",
+    "players": "{{n}} players",
+    "modeShort": {
+      "WinnerTakesAll": "Winner takes all",
+      "TopPercent": "Top places get paid",
+      "Cash": "Everyone cashes their chips"
     }
   },
   "game": {
@@ -235,7 +244,6 @@
     "finishAnyway": "Close anyway (split proportionally)",
     "rebuyNotExact": "At that price a rebuy doesn't give whole points: chips are rounded. Better pick a price that gives exact points.",
     "leftWith": "left with {{n}} points ({{v}})",
-    "endedWith": "ended with {{n}} points ({{v}})",
     "closeTitle": "Close game",
     "close": "Close",
     "restTo": "Give the rest to {{name}} ({{n}} points)",
@@ -249,15 +257,23 @@
     "likeLast": "Same as last time: “{{name}}”",
     "useStandard": "Start fresh",
     "tableMode": "Table mode",
-    "exitTable": "Exit"
+    "exitTable": "Exit",
+    "winner": "{{name}} wins",
+    "playersShort": "players",
+    "finishedPlace": "Place {{n}}",
+    "rebuyWord": "Rebuy",
+    "rebuysWord": "rebuys",
+    "back": "Back to the table",
+    "whoPlays": "Who is playing?",
+    "pointsN": "{{n}} points"
   },
   "timer": {
     "onThisPhone": "Timer on this phone",
     "tapToResume": "The track is stopped. Tap here to make it play again.",
-    "noneActive": "No phone has the timer on. Turn it on in yours to hear level changes.",
+    "noneActive": "Turn it on to hear level changes and see the blinds with the phone locked. Nobody has it on yet.",
     "activeCount": "{{n}} phone(s) with the timer on.",
     "battery": "Battery: {{start}}% at start, {{now}}% now.",
-    "hint": "It sounds with the phone locked and silent, and alerts you with the new blinds. Each phone decides.",
+    "hint": "Turn it on to hear level changes and see the blinds with the phone locked.",
     "error": "The timer could not be turned on.",
     "push": {
       "on": "Blind alerts: on",
@@ -346,7 +362,7 @@
   "count": {
     "byChips": "By chips",
     "byPoints": "By points",
-    "chipWorth": "{{points}} points · {{euros}} each",
+    "chipWorth": "{{points}} · {{euros}}",
     "points": "Points",
     "total": "Total: {{n}} points",
     "count": "Count chips",

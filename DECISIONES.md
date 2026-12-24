@@ -44,6 +44,10 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **Quien crea la partida tiene el temporizador activo por defecto** (lo pedía el diseño y faltaba).
 - En cash no se muestran posiciones; los que se van muestran "se fue con N puntos (X €)". Al terminar, los resultados van de quien más gana a quien más pierde, con un botón a los saldos.
 - **Diseño**: tema de mesa de casino (tapete verde, dorado, tipografía Outfit empaquetada), avatares de colores, barras de saldo, pagos sugeridos "A → B", reloj de la partida como una mesa con barra de progreso y fichas dibujadas como fichas de verdad.
+- **Rediseño de las pantallas de dentro** (solo gustaban la portada y las barras): todo sale del lenguaje de la portada. Cada persona es una **ficha** de su color, sin repetir en el grupo mientras haya diez o menos; las ciegas son dos **cartas**; la partida es la **mesa vista desde arriba**, con cada uno en su sitio y tú abajo. Tocar a alguien en la mesa abre sus opciones (rebuy, fuera, volver). Los pagos pendientes son cartas claras, porque son lo único que hay que hacer en esa pantalla.
+  - Con más de 16 jugadores la mesa se queda sin sillas y se usa la lista de abajo.
+  - Un reembolso no sale en verde ni en rojo: cobrar lo que te deben no es ganar ni perder.
+  - El botón de quitar un rebuy solo aparece si hay alguno.
 
 ## Temporizador
 
