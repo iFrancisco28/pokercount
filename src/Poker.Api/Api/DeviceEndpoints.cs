@@ -49,7 +49,11 @@ public static class DeviceEndpoints
             device.ActiveTimerGameId = game.Id;
             device.LastHeartbeat = games.Now;
             // Solo se avisa de los niveles que empiecen a partir de ahora.
-            game.LastNotifiedLevel = Math.Max(game.LastNotifiedLevel, Clock.State(game, games.Now).LevelIndex);
+            var level = Clock.State(game, games.Now).LevelIndex;
+            // (Si ya hay otro móvil esperando el aviso, se deja como está: lo mandará el programador.)
+            await db.Games.Where(x => x.Id == game.Id && x.LastNotifiedLevel < level
+                    && !db.Devices.Any(d => d.ActiveTimerGameId == x.Id && d.Id != device.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.LastNotifiedLevel, level));
             await db.SaveChangesAsync();
             signal.Wake();
             return await games.ToDto(game);
@@ -63,6 +67,23 @@ public static class DeviceEndpoints
             signal.Wake();
             return new DeviceDto(device.Id, device.PushEndpoint is not null, null);
         }).WithName("DeactivateTimer");
+
+        // Manda ahora mismo (o en unos segundos) las ciegas actuales a este móvil: sirve de primer aviso y para comprobar que llegan.
+        g.MapPost("/test-push", async (TestPushRequest req, AppDbContext db, Access access, IPushSender push, TimeProvider time) =>
+        {
+            var device = await Mine(db, access, req.DeviceId);
+            // Sin el token de la petición a propósito: al bloquear el móvil la conexión se puede cortar y el aviso tiene que salir igual.
+            if (req.DelaySeconds > 0) await Task.Delay(TimeSpan.FromSeconds(Math.Min(req.DelaySeconds, 20)), time);
+            var game = device.ActiveTimerGameId is { } id ? await db.Games.FirstOrDefaultAsync(x => x.Id == id && x.Status != GameStatus.Finished) : null;
+            var message = game is null ? PushTexts.Test() : PushTexts.Level(game, Clock.State(game, time.GetUtcNow()).LevelIndex);
+            var result = await push.Send(device, message, CancellationToken.None);
+            if (result == PushResult.Gone)
+            {
+                device.ForgetPush();
+                await db.SaveChangesAsync();
+            }
+            return new TestPushResult(result);
+        }).WithName("TestPush");
 
         // Aviso de vida: mantiene el servidor despierto y, tras un reinicio, hace que el programador recalcule.
         g.MapPost("/heartbeat", async (TimerRequest req, AppDbContext db, Access access, GameService games, TimerSignal signal) =>

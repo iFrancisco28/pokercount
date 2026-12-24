@@ -17,7 +17,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="NSwag.AspNetCore" Version="14.8.0" />
-    <PackageReference Include="WebPush" Version="1.0.13" />
+    <PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 

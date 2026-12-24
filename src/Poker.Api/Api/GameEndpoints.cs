@@ -24,6 +24,7 @@ public static class GameEndpoints
             var me = await access.Member(id);
             GameRules.ValidateSettings(req.PayoutMode, req.BuyInCents, req.RebuyCents, req.Chips, req.Levels, req.PrizePercents);
             var playerIds = req.PlayerPersonIds.Distinct().ToList();
+            if (playerIds.Count > 50) throw new DomainException("Como mucho 50 jugadores.");
             if (playerIds.Count < 2) throw new DomainException("Hacen falta al menos 2 jugadores.");
             foreach (var pid in playerIds) await access.PersonIn(id, pid);
 
@@ -50,9 +51,21 @@ public static class GameEndpoints
         g.MapGet("/", async (Guid gameId, Access access, GameService games) =>
             await games.ToDto(await access.Game(gameId, includeDeleted: true))).WithName("GetGame");
 
+        // Barata a propósito: los móviles con la partida abierta la preguntan cada pocos segundos.
+        g.MapGet("/revision", async (Guid gameId, AppDbContext db, Access access) =>
+        {
+            var email = access.Email;
+            var revision = await db.Games.IgnoreQueryFilters()
+                .Where(x => x.Id == gameId && db.People.Any(p => p.TricountId == x.TricountId && p.AccountEmail == email))
+                .Select(x => (int?)x.Revision).FirstOrDefaultAsync();
+            return new RevisionDto(revision ?? throw new NotFoundException("No existe esa partida."));
+        }).WithName("GetGameRevision");
+
         g.MapPut("/settings", async (Guid gameId, GameSettingsRequest req, Access access, GameService games) =>
         {
             var game = await access.Game(gameId);
+            if (req.Revision is { } seen && seen != game.Revision)
+                throw new ConflictException("Alguien ha cambiado la partida mientras editabas. Vuelve a abrir los ajustes.");
             GameRules.ValidateSettings(req.PayoutMode, req.BuyInCents, req.RebuyCents, req.Chips, req.Levels, req.PrizePercents);
             game.Name = TricountEndpoints.Clean(req.Name, 80, "nombre de la partida");
             game.PayoutMode = req.PayoutMode;
@@ -159,6 +172,7 @@ public static class GameEndpoints
         {
             var game = await access.Game(gameId);
             game.IsDeleted = true;
+            game.Revision++;
             var movement = await db.Movements.FirstOrDefaultAsync(m => m.GameId == game.Id);
             if (movement is not null) movement.IsDeleted = true;
             foreach (var d in await db.Devices.Where(d => d.ActiveTimerGameId == game.Id).ToListAsync()) d.ActiveTimerGameId = null;

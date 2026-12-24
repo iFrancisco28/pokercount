@@ -1723,6 +1723,56 @@ export class ApiClient {
         return _observableOf(null as any);
     }
 
+    getGameRevision(gameId: string): Observable<RevisionDto> {
+        let url_ = this.baseUrl + "/api/games/{gameId}/revision";
+        if (gameId === undefined || gameId === null)
+            throw new globalThis.Error("The parameter 'gameId' must be defined.");
+        url_ = url_.replace("{gameId}", encodeURIComponent("" + gameId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetGameRevision(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetGameRevision(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RevisionDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RevisionDto>;
+        }));
+    }
+
+    protected processGetGameRevision(response: HttpResponseBase): Observable<RevisionDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as RevisionDto;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
     updateGameSettings(gameId: string, req: GameSettingsRequest): Observable<GameActionResult> {
         let url_ = this.baseUrl + "/api/games/{gameId}/settings";
         if (gameId === undefined || gameId === null)
@@ -2523,6 +2573,57 @@ export class ApiClient {
         return _observableOf(null as any);
     }
 
+    testPush(req: TestPushRequest): Observable<TestPushResult> {
+        let url_ = this.baseUrl + "/api/devices/test-push";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(req);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processTestPush(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processTestPush(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<TestPushResult>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<TestPushResult>;
+        }));
+    }
+
+    protected processTestPush(response: HttpResponseBase): Observable<TestPushResult> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as TestPushResult;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
     heartbeat(req: TimerRequest): Observable<HeartbeatResult> {
         let url_ = this.baseUrl + "/api/devices/heartbeat";
         url_ = url_.replace(/[?&]$/, "");
@@ -2810,6 +2911,7 @@ export interface GameDto {
     clock: ClockDto;
     activeTimerDevices: number;
     isDeleted: boolean;
+    revision: number;
 }
 
 export interface GamePlayerDto {
@@ -2847,6 +2949,10 @@ export interface CreateGameRequest {
     prizePercents: number[] | undefined;
 }
 
+export interface RevisionDto {
+    revision: number;
+}
+
 export interface GameActionResult {
     game: GameDto;
     warning: string | undefined;
@@ -2860,6 +2966,7 @@ export interface GameSettingsRequest {
     chips: ChipColor[];
     levels: BlindLevel[];
     prizePercents: number[] | undefined;
+    revision: number | undefined;
 }
 
 export interface AddPlayerRequest {
@@ -2912,6 +3019,22 @@ export interface RegisterDeviceRequest {
 
 export interface TimerRequest {
     deviceId: string;
+}
+
+export interface TestPushResult {
+    result: PushResult;
+}
+
+export enum PushResult {
+    Sent = "Sent",
+    NoSubscription = "NoSubscription",
+    Gone = "Gone",
+    Failed = "Failed",
+}
+
+export interface TestPushRequest {
+    deviceId: string;
+    delaySeconds: number;
 }
 
 export interface HeartbeatResult {

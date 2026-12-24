@@ -7,9 +7,6 @@ namespace Poker.Api.Api;
 
 public class GameService(AppDbContext db, TimeProvider time, TimerSignal signal)
 {
-    /// <summary>Un móvil cuenta como activo si avisó de que sigue vivo hace menos de esto (aviso cada 2 min).</summary>
-    public static readonly TimeSpan HeartbeatTimeout = TimeSpan.FromMinutes(5);
-
     public DateTimeOffset Now => time.GetUtcNow();
 
     public async Task<GameDto> ToDto(Game game)
@@ -24,8 +21,8 @@ public class GameService(AppDbContext db, TimeProvider time, TimerSignal signal)
             catch (DomainException) { /* datos incompletos tras una corrección: se muestran sin resultado */ }
         }
         var movementId = await db.Movements.Where(m => m.GameId == game.Id).Select(m => (Guid?)m.Id).FirstOrDefaultAsync();
-        var since = now - HeartbeatTimeout;
-        var active = await db.Devices.CountAsync(d => d.ActiveTimerGameId == game.Id && d.LastHeartbeat > since);
+        // Cuenta quien lo activó, dé o no señales: con el móvil bloqueado la página puede quedarse congelada y la pista sigue sonando.
+        var active = await db.Devices.CountAsync(d => d.ActiveTimerGameId == game.Id);
 
         var players = game.Players
             .OrderBy(p => p.OutOrder is null ? 0 : 1).ThenByDescending(p => p.OutOrder).ThenBy(p => names.GetValueOrDefault(p.PersonId))
@@ -39,7 +36,7 @@ public class GameService(AppDbContext db, TimeProvider time, TimerSignal signal)
         return new GameDto(game.Id, game.TricountId, game.Name, game.Status, game.PayoutMode, game.BuyInCents, game.RebuyCents,
             game.Chips, game.Levels, game.PrizePercents, game.StartingStack, Payouts.Pot(game), Payouts.ExpectedChips(game),
             (double)Payouts.ChipValueCents(game), Payouts.RebuyChips(game), game.AcceptChipMismatch,
-            game.StartedAt, game.FinishedAt, movementId, players, ClockDto(game, now), active, game.IsDeleted);
+            game.StartedAt, game.FinishedAt, movementId, players, ClockDto(game, now), active, game.IsDeleted, game.Revision);
     }
 
     public static ClockDto ClockDto(Game game, DateTimeOffset now)
@@ -60,6 +57,7 @@ public class GameService(AppDbContext db, TimeProvider time, TimerSignal signal)
     /// <summary>Guarda los cambios de la partida. Si ya estaba cerrada, recalcula su movimiento y avisa si hay reembolsos posteriores.</summary>
     public async Task<GameActionResult> Save(Game game)
     {
+        game.Revision++;
         string? warning = null;
         if (game.Status == GameStatus.Finished)
         {

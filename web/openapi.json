@@ -1217,6 +1217,38 @@
         }
       }
     },
+    "/api/games/{gameId}/revision": {
+      "get": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "GetGameRevision",
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/games/{gameId}/settings": {
       "put": {
         "tags": [
@@ -1834,6 +1866,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DeviceDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/test-push": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "operationId": "TestPush",
+        "requestBody": {
+          "x-name": "req",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestPushRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestPushResult"
                 }
               }
             }
@@ -2627,6 +2691,10 @@
           },
           "isDeleted": {
             "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2771,6 +2839,16 @@
           }
         }
       },
+      "RevisionDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "GameActionResult": {
         "type": "object",
         "additionalProperties": false,
@@ -2821,6 +2899,11 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         }
       },
@@ -2988,6 +3071,45 @@
           "deviceId": {
             "type": "string",
             "format": "guid"
+          }
+        }
+      },
+      "TestPushResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/PushResult"
+          }
+        }
+      },
+      "PushResult": {
+        "type": "string",
+        "description": "",
+        "x-enumNames": [
+          "Sent",
+          "NoSubscription",
+          "Gone",
+          "Failed"
+        ],
+        "enum": [
+          "Sent",
+          "NoSubscription",
+          "Gone",
+          "Failed"
+        ]
+      },
+      "TestPushRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "delaySeconds": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

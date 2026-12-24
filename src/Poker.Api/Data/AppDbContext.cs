@@ -37,13 +37,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.Property(x => x.Name).HasMaxLength(60);
             e.Property(x => x.AccountEmail).HasMaxLength(320);
-            e.HasIndex(x => new { x.TricountId, x.AccountEmail });
+            // Una cuenta es como mucho una persona (sin contar borradas) en cada tricount.
+            e.HasIndex(x => new { x.TricountId, x.AccountEmail }).IsUnique().HasFilter("\"AccountEmail\" IS NOT NULL AND NOT \"IsDeleted\"");
+            e.HasIndex(x => x.AccountEmail);
         });
 
         b.Entity<Movement>(e =>
         {
             e.HasIndex(x => x.TricountId);
-            e.HasIndex(x => x.GameId);
+            e.HasIndex(x => x.GameId).IsUnique(); // una partida, un movimiento
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Description).HasMaxLength(80);
             e.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.MovementId);
@@ -71,6 +73,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             JsonColumn(e.Property(x => x.Levels));
             JsonColumn(e.Property(x => x.PrizePercents));
             JsonColumn(e.Property(x => x.Pauses));
+            e.Property(x => x.Revision).IsConcurrencyToken();
             e.HasMany(x => x.Players).WithOne().HasForeignKey(x => x.GameId);
             e.Ignore(x => x.StartingStack);
         });

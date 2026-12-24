@@ -185,16 +185,18 @@ public class GameApiTests(ApiFixture api)
         // El programador no avisa todavía; tras saltar de nivel, sí.
         var sender = new FakePush();
         var scheduler = new TimerScheduler(api.Factory.Services.GetRequiredService<IServiceScopeFactory>(), new TimerSignal(), TimeProvider.System,
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<TimerScheduler>.Instance, sender);
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<TimerScheduler>.Instance, sender, new KeepAwake(Microsoft.Extensions.Logging.Abstractions.NullLogger<KeepAwake>.Instance));
         await scheduler.Tick(CancellationToken.None);
-        Assert.DoesNotContain(sender.Sent, s => s.Title.StartsWith("Push"));
+        Assert.DoesNotContain(sender.Sent, s => s.Url.EndsWith(game.Id.ToString()));
 
+        // Con el móvil bloqueado la página se congela y deja de dar señales: el aviso tiene que salir igual.
+        await api.Db(db => db.Devices.Where(d => d.Id == device.Id).ExecuteUpdateAsync(s => s.SetProperty(d => d.LastHeartbeat, DateTimeOffset.UtcNow.AddHours(-2))));
         await c.Post($"/api/games/{game.Id}/level", new ShiftLevelRequest(1)).Ok<GameActionResult>();
         await scheduler.Tick(CancellationToken.None);
-        var sent = Assert.Single(sender.Sent, s => s.Title.StartsWith("Push"));
-        Assert.Contains("50/100", sent.Body);
+        var sent = Assert.Single(sender.Sent, s => s.Url.EndsWith(game.Id.ToString()));
+        Assert.Contains("50/100", sent.Title); // las ciegas, en lo primero que se lee
         await scheduler.Tick(CancellationToken.None);
-        Assert.Single(sender.Sent, s => s.Title.StartsWith("Push")); // no se repite
+        Assert.Single(sender.Sent, s => s.Url.EndsWith(game.Id.ToString())); // no se repite
 
         await c.Post("/api/devices/timer/deactivate", new TimerRequest(device.Id)).Ok<DeviceDto>();
         g = await c.GetAsync($"/api/games/{game.Id}").Ok<GameDto>();
@@ -214,12 +216,11 @@ public class GameApiTests(ApiFixture api)
     private class FakePush : IPushSender
     {
         public List<PushMessage> Sent { get; } = [];
-        public bool Enabled => true;
         public string? PublicKey => "test";
-        public Task<bool> Send(Poker.Api.Domain.Device device, PushMessage message, CancellationToken ct)
+        public Task<PushResult> Send(Poker.Api.Domain.Device device, PushMessage message, CancellationToken ct)
         {
             lock (Sent) Sent.Add(message);
-            return Task.FromResult(true);
+            return Task.FromResult(PushResult.Sent);
         }
     }
 }
