@@ -7,13 +7,14 @@ import {
 } from '@ionic/angular';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiClient, InviteDto } from '../api/api-client';
+import { Avatar, dealColors } from '../core/avatar';
 import { Ui } from '../core/ui.service';
 
 /** Al abrir el enlace de invitación eliges tu persona, o creas la tuya, y queda vinculada a tu cuenta de Google. */
 @Component({
   selector: 'app-join',
   imports: [
-    FormsModule, TranslocoPipe, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList,
+    FormsModule, TranslocoPipe, Avatar, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList,
     IonItem, IonRadioGroup, IonRadio, IonInput, IonButton, IonNote, IonText,
   ],
   template: `
@@ -28,14 +29,13 @@ import { Ui } from '../core/ui.service';
         <ion-text color="danger"><p class="ion-padding">{{ error() }}</p></ion-text>
       }
       @if (invite(); as inv) {
-        <h2 class="ion-padding-horizontal">{{ inv.tricountName }}</h2>
-        <p class="ion-padding-horizontal">{{ 'join.whoAreYou' | transloco }}</p>
+        <div class="invite"><app-avatar [name]="inv.tricountName" [size]="96" [house]="true" /><h1>{{ inv.tricountName }}</h1><p>{{ 'join.whoAreYou' | transloco }}</p></div>
         <ion-list inset>
           <ion-radio-group [(ngModel)]="choice">
             @for (p of inv.people; track p.id) {
               <ion-item>
                 <ion-radio [value]="p.id" [disabled]="p.isLinked && !p.isMe" justify="space-between">
-                  {{ p.name }}
+                  <span class="person"><app-avatar [name]="p.name" [size]="36" />{{ p.name }}</span>
                   @if (p.isLinked) { <ion-note> · {{ 'join.taken' | transloco }}</ion-note> }
                 </ion-radio>
               </ion-item>
@@ -57,6 +57,11 @@ import { Ui } from '../core/ui.service';
         </div>
       }
     </ion-content>
+  `,
+  styles: `
+    .invite { display: grid; justify-items: center; text-align: center; padding: 28px 20px 18px; }
+    h1 { margin: 14px 0 4px; font-size: 2.1rem; font-weight: 800; } p { margin: 0; color: var(--pc-muted); }
+    .person { display: inline-flex; align-items: center; gap: 12px; }
   `,
 })
 export class JoinPage implements OnInit {
@@ -80,6 +85,7 @@ export class JoinPage implements OnInit {
       this.router.navigate(['/t', inv.tricountId], { replaceUrl: true });
       return;
     }
+    dealColors(inv.people);
     this.invite.set(inv);
   }
 

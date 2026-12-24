@@ -1,9 +1,9 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
-  ActionSheetController, IonBackButton, IonBadge, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonNote, IonRefresher,
+  ActionSheetController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonNote, IonRefresher,
   IonRefresherContent, IonSegment, IonSegmentButton, IonSelect, IonSelectOption, IonTitle, IonToggle, IonToolbar,
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -14,7 +14,9 @@ import {
   ApiClient, GameSummaryDto, MovementDto, MovementType, PersonDto, TransferDto, TricountDto,
 } from '../api/api-client';
 import { MoneyPipe, balanceColor, money, toCents } from '../core/format';
-import { Avatar } from '../core/avatar';
+import { Avatar, dealColors } from '../core/avatar';
+import { Cards } from '../core/cards';
+import { PersonPicker } from '../core/person-picker';
 import { onVisible } from '../core/live';
 import { LoadError } from '../core/load-error';
 import { Ui } from '../core/ui.service';
@@ -36,45 +38,63 @@ interface MovementForm {
 @Component({
   selector: 'app-tricount',
   imports: [
-    FormsModule, RouterLink, DatePipe, TranslocoPipe, MoneyPipe, Avatar, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
-    IonSegment, IonSegmentButton, IonLabel, IonList, IonListHeader, IonItem, IonNote, IonBadge, IonButton, IonIcon,
+    FormsModule, RouterLink, DatePipe, TranslocoPipe, MoneyPipe, Avatar, Cards, PersonPicker, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
+    IonSegment, IonSegmentButton, IonLabel, IonList, IonListHeader, IonItem, IonNote, IonButton, IonIcon,
     IonRefresher, IonRefresherContent, IonModal, IonSelect,
     IonSelectOption, IonInput, IonToggle,
   ],
   templateUrl: './tricount.page.html',
   styles: `
-    .section-title { font-family: var(--pc-display); font-weight: 650; color: var(--pc-gold); font-size: 1.15rem; margin: 22px 20px 10px; }
-    .balances, .transfer { margin: 0 16px; }
-    .balances { background: var(--pc-card); border: 1px solid var(--pc-card-border); border-radius: var(--pc-radius); padding: 6px 12px; }
-    .bal-row { display: grid; grid-template-columns: 34px minmax(60px, 1fr) 1.2fr auto; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .mine { display: flex; align-items: center; gap: 18px; padding: 26px 20px 4px; }
+    .mine-amount { font-size: clamp(2.4rem, 11vw, 3.1rem); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: var(--pc-ivory); }
+    .balances { padding: 6px 16px; }
+    .bal-row { display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 0 14px; padding: 12px 0; border-bottom: 1px solid var(--ion-border-color); }
     .bal-row:last-child { border-bottom: none; }
-    .bal-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .me { font-size: .7rem; color: #1d1503; background: var(--pc-gold); border-radius: 999px; padding: 1px 7px; margin-left: 4px; vertical-align: middle; }
-    .bar { display: grid; grid-template-columns: 1fr 1fr; height: 10px; background: rgba(255,255,255,.06); border-radius: 999px; overflow: hidden; }
-    .half { display: flex; }
-    .half.neg { justify-content: flex-end; border-right: 1px solid rgba(255,255,255,.25); }
-    .half span { display: block; height: 100%; border-radius: 999px; transition: width .4s ease; }
-    .half.neg span { background: linear-gradient(90deg, #ff8a8a, var(--pc-red)); }
-    .half.pos span { background: linear-gradient(90deg, var(--pc-green), #9cf5c4); }
-    .bal-amount { min-width: 86px; text-align: right; }
-    .transfer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 10px;
-      background: var(--pc-card); border: 1px solid var(--pc-card-border); border-radius: var(--pc-radius); }
-    .who { display: flex; align-items: center; gap: 6px; min-width: 0; }
-    .arrow { color: var(--pc-gold); font-weight: 700; }
-    .names { margin-left: 6px; min-width: 0; font-size: .9rem; }
-    .names .pc-amount { font-size: 1.1rem; color: var(--pc-gold); }
-    .live { display: flex; align-items: center; gap: 14px; margin: 14px 16px 0; padding: 14px 16px; border-radius: 18px; text-decoration: none; color: inherit;
-      background: linear-gradient(135deg, rgba(61,220,132,.22), rgba(255,255,255,.04)); border: 1px solid rgba(61,220,132,.45); box-shadow: 0 10px 28px rgba(0,0,0,.3); }
-    .live ion-icon { font-size: 1.8rem; color: var(--pc-green); margin-left: auto; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--pc-green); animation: pulse 1.6s ease-in-out infinite; flex: none; }
+    .bal-row app-avatar { grid-row: span 2; }
+    .bal-row:not(:has(.bar)) app-avatar { grid-row: auto; }
+    .bal-name { font-weight: 600; font-size: 1.08rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .me { font-size: .72rem; font-weight: 700; color: var(--pc-ink); background: var(--pc-gold); border-radius: 999px; padding: 2px 8px; margin-left: 4px; vertical-align: 2px; }
+    .bal-amount { font-size: 1.15rem; }
+    .bar { grid-column: 2 / 4; height: 6px; margin-top: 7px; border-radius: 999px; background: rgba(0,0,0,.28); overflow: hidden; }
+    .bar span { display: block; height: 100%; border-radius: 999px; background: var(--pc-green); }
+    .bar.neg span { background: var(--pc-red); }
+    .settled { text-align: center; color: var(--pc-muted); margin: 0 16px 24px; }
+    /* Un pago pendiente es una carta sobre la mesa: es lo que hay que hacer */
+    .transfer { display: flex; align-items: center; gap: 12px; margin: 0 16px 12px; padding: 14px 14px 14px 16px; border-radius: 18px; color: var(--pc-ink);
+      background: linear-gradient(160deg, #fffaf0, #f7ebcb); box-shadow: 0 8px 20px rgba(0,0,0,.32); }
+    .pair { display: flex; flex: none; } .pair app-avatar + app-avatar { margin-left: -12px; }
+    .names { min-width: 0; flex: 1; font-size: .98rem; font-weight: 550; line-height: 1.25; }
+    .names .pc-amount { font-size: 1.45rem; font-weight: 800; line-height: 1.2; }
+    .done { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #0f5233; color: var(--pc-ivory); font: 650 1rem var(--pc-display); cursor: pointer; }
+    .done:active { background: #0a3c25; }
+    .live { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 16px 16px 0; padding: 16px 16px 16px 20px; border-radius: 26px; text-decoration: none; color: inherit;
+      background: radial-gradient(90% 160% at 30% 0%, #1f8553, #115a38); border: 2px solid #d2a03a; outline: 5px solid #1d120a; outline-offset: 0; }
+    .live-go { flex: none; padding: 11px 16px; border-radius: 999px; background: var(--pc-gold); color: var(--pc-ink); font-weight: 650; }
+    .live-label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .live-name { font-weight: 800; font-size: 1.5rem; line-height: 1.2; }
+    .live-text { min-width: 0; overflow-wrap: anywhere; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pc-green); animation: pulse 1.6s ease-in-out infinite; flex: none; display: inline-block; }
     @keyframes pulse { 50% { opacity: .35; } }
     @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
-    .live-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--pc-green); font-weight: 700; }
-    .live-name { font-family: var(--pc-display); font-weight: 700; font-size: 1.2rem; }
-    .concept { font-family: var(--pc-display); font-weight: 650; }
-    .lines { font-size: 0.85rem; }
-    .pos { color: var(--ion-color-success); }
-    .neg { color: var(--ion-color-danger); }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 18px 16px 12px; }
+    .actions.one { grid-template-columns: 1fr; }
+    .actions ion-button { height: 52px; margin: 0 0 4px; }
+    .amount { display: grid; justify-items: center; padding: 26px 16px 0; }
+    .figure { display: flex; align-items: baseline; gap: 6px; font-size: 1.9rem; font-weight: 700; color: var(--pc-gold); }
+    .figure input { min-width: 1.4ch; max-width: 70vw; padding: 0; border: 0; border-bottom: 2px solid rgba(233,185,73,.45); outline: 0; background: none; text-align: center; color: var(--pc-ivory); font: 800 3.6rem/1.15 var(--pc-display); }
+    .figure input:focus { border-color: var(--pc-gold); } .figure input::placeholder { color: #7f9c8b; }
+    .rest { margin-top: 26px; }
+    .concept { font-weight: 650; font-size: 1.1rem; }
+    .kind { width: 42px; height: 42px; margin-inline-end: 14px; border-radius: 12px; display: grid; place-items: center; font-size: 1.25rem; font-weight: 750; }
+    .kind.Game { background: var(--pc-ivory); color: var(--pc-ink); }
+    .kind.Debt { background: #5c1f22; color: #ffc9c9; }
+    .kind.Reimbursement { background: #14532f; color: #b8f5d0; }
+    .day { width: 46px; margin-inline-end: 14px; padding: 5px 0 6px; border-radius: 12px; background: var(--pc-ivory); color: var(--pc-ink); text-align: center; font-size: .78rem; font-weight: 600; line-height: 1.1; }
+    .day b { display: block; font-size: 1.3rem; font-weight: 800; }
+    .part { display: grid; justify-items: end; gap: 2px; font-size: 1.1rem; margin-inline-start: 8px; }
+    .part small { color: var(--pc-muted); font-size: .82rem; }
+    .part .on { display: inline-flex; align-items: center; gap: 6px; color: var(--pc-green); }
+    .gone h2 { text-decoration: line-through; } .gone .kind, .gone .day { opacity: .5; }
   `,
 })
 export class TricountPage {
@@ -96,8 +116,10 @@ export class TricountPage {
 
   form = signal<MovementForm | null>(null);
   color = balanceColor;
+  abs = Math.abs;
 
   people = computed(() => (this.tricount()?.people ?? []).filter((p) => !p.isDeleted));
+  me = computed(() => this.people().find((p) => p.isMe));
   deletedPeople = computed(() => (this.tricount()?.people ?? []).filter((p) => p.isDeleted));
   names = computed(() => new Map((this.tricount()?.people ?? []).map((p) => [p.id, p.name])));
   openGames = computed(() => this.games().filter((g) => g.status !== 'Finished' && !g.isDeleted));
@@ -105,6 +127,7 @@ export class TricountPage {
 
   constructor() {
     addIcons({ add, checkmarkCircleOutline, ellipsisHorizontal, shareOutline, trashOutline, playOutline });
+    effect(() => dealColors(this.tricount()?.people ?? []));
     onVisible(() => this.refresh());
   }
 
@@ -233,6 +256,11 @@ export class TricountPage {
   async restoreMovement(m: MovementDto) {
     await this.ui.run(this.api.restoreMovement(this.id(), m.id), this.i18n.translate('common.restored'));
     this.load();
+  }
+
+  /** Lo que cambia mi saldo con este movimiento. */
+  myPart(m: MovementDto) {
+    return m.lines.find((l) => l.personId === this.tricount()?.myPersonId)?.amountCents ?? 0;
   }
 
   movementTitle(m: MovementDto): string {

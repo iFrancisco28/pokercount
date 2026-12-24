@@ -23,8 +23,8 @@ import { Ui } from '../core/ui.service';
       </ion-toolbar>
     </ion-header>
     <ion-content>
-      <div class="pc-hero me">
-        <app-avatar [name]="auth.user()?.name ?? '?'" [size]="54" />
+      <div class="me">
+        <app-avatar [name]="auth.user()?.name ?? '?'" [size]="92" />
         <div class="text"><div class="pc-display name">{{ auth.user()?.name }}</div><div class="text-muted">{{ auth.user()?.email }}</div></div>
       </div>
       <ion-list inset>
@@ -46,9 +46,9 @@ import { Ui } from '../core/ui.service';
     </ion-content>
   `,
   styles: `
-    .me { display: flex; align-items: center; gap: 16px; }
+    .me { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 28px 20px 26px; }
     .text { min-width: 0; overflow-wrap: anywhere; }
-    .name { font-size: 1.3rem; font-weight: 650; }
+    .name { font-size: 1.9rem; font-weight: 800; line-height: 1.15; }
   `,
 })
 export class AccountPage {

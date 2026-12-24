@@ -7,6 +7,7 @@ import { addIcons } from 'ionicons';
 import { add, copyOutline, trashOutline } from 'ionicons/icons';
 import { ApiClient, PayoutMode, ProfileDto, ProfileKind, ProfileRequest } from '../api/api-client';
 import { Ui } from '../core/ui.service';
+import { BlindStairs, ChipRow } from '../game/summaries';
 import { GameSettings, Section, SettingsEditor, defaultSettings, normalizeChip, normalizeLevel, stackOf } from '../game/settings-editor';
 
 interface Editing {
@@ -22,7 +23,7 @@ const SECTION: Record<ProfileKind, Section> = { Chips: 'chips', Blinds: 'blinds'
 @Component({
   selector: 'app-profiles',
   imports: [
-    TranslocoPipe, SettingsEditor, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonButton, IonIcon, IonContent,
+    TranslocoPipe, SettingsEditor, ChipRow, BlindStairs, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonButton, IonIcon, IonContent,
     IonList, IonItem, IonLabel, IonNote, IonModal, IonInput,
   ],
   template: `
@@ -35,14 +36,19 @@ const SECTION: Record<ProfileKind, Section> = { Chips: 'chips', Blinds: 'blinds'
     <ion-content>
       <p class="ion-padding-horizontal"><ion-note>{{ 'profiles.pageHint' | transloco }}</ion-note></p>
       @for (kind of kinds; track kind) {
-        <div class="head">
-          <h2>{{ 'profiles.kind.' + kind | transloco }}</h2>
+        <div class="pc-title">
+          <h2 class="kind">{{ 'profiles.kind.' + kind | transloco }}</h2>
           <ion-button size="small" fill="outline" (click)="create(kind)"><ion-icon aria-hidden="true" slot="start" name="add" />{{ 'profiles.new' | transloco }}</ion-button>
         </div>
         <ion-list inset>
           @for (p of of(kind); track p.id) {
             <ion-item button detail (click)="edit(p)">
-              <ion-label class="ion-text-wrap">{{ p.name }} <p>{{ summary(p) }}</p></ion-label>
+              <ion-label class="ion-text-wrap">
+                <h2 class="name">{{ p.name }}</h2>
+                @if (kind === 'Chips') { <app-chip-row [chips]="p.chips" /> }
+                @if (kind === 'Blinds') { <app-blind-stairs [levels]="p.levels" /> }
+                @if (summary(p) !== p.name) { <p>{{ summary(p) }}</p> }
+              </ion-label>
             </ion-item>
           } @empty {
             <ion-item><ion-note>{{ 'common.nothing' | transloco }}</ion-note></ion-item>
@@ -81,8 +87,8 @@ const SECTION: Record<ProfileKind, Section> = { Chips: 'chips', Blinds: 'blinds'
     </ion-content>
   `,
   styles: `
-    .head { display: flex; justify-content: space-between; align-items: center; margin: 22px 20px 0; }
-    h2 { margin: 0; font-size: 1.15rem; font-weight: 650; color: var(--pc-gold); }
+    .name { font-weight: 650; font-size: 1.1rem; }
+    .kind { margin: 0; font-size: inherit; font-weight: inherit; }
   `,
 })
 export class ProfilesPage {
@@ -118,7 +124,7 @@ export class ProfilesPage {
   summary(p: ProfileDto): string {
     switch (p.kind) {
       case ProfileKind.Chips:
-        return `${p.chips.map((c) => `${c.countPerPlayer} ${c.color} (${c.value})`).join(' · ')} = ${stackOf(p.chips).toLocaleString('es-ES')}`;
+        return this.i18n.translate('game.stack', { n: stackOf(p.chips).toLocaleString('es-ES') });
       case ProfileKind.Blinds: {
         const blinds = p.levels.filter((l) => l.big > 0);
         const minutes = [...new Set(p.levels.map((l) => l.minutes))].join('/');

@@ -21,16 +21,20 @@
   --pc-felt-light: #155c3b;
   --pc-gold: #e9b949;
   --pc-gold-soft: rgba(233, 185, 73, 0.16);
-  --pc-red: #ef4f4f;
+  --pc-red: #f76b6b;
   --pc-green: #3ddc84;
-  --pc-card: rgba(255, 255, 255, 0.06);
-  --pc-card-border: rgba(255, 255, 255, 0.09);
-  --pc-radius: 18px;
+  /* Marfil de las cartas y del borde de las fichas; tinta para escribir encima */
+  --pc-ivory: #fff6dc;
+  --pc-ink: #221a08;
+  /* Paneles lisos, más oscuros que el tapete: lo que destaca son las fichas y las cartas */
+  --pc-card: #0a2b1d;
+  --pc-card-border: rgba(255, 246, 220, 0.08);
+  --pc-radius: 22px;
   /* Textos secundarios: se tienen que leer sobre el tapete */
-  --pc-muted: rgba(255, 255, 255, 0.72);
+  --pc-muted: #b3c7bb;
   --pc-display: 'Outfit Variable', 'Segoe UI', system-ui, sans-serif;
 
-  --ion-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ion-font-family: 'Outfit Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ion-background-color: var(--pc-felt-dark);
   --ion-background-color-rgb: 7, 36, 24;
   --ion-text-color: #f3f6f4;
@@ -39,7 +43,7 @@
   --ion-toolbar-border-color: transparent;
   --ion-item-background: transparent;
   --ion-card-background: var(--pc-card);
-  --ion-border-color: rgba(255, 255, 255, 0.08);
+  --ion-border-color: rgba(255, 246, 220, 0.08);
   --ion-color-step-50: #0b2a1d;
   --ion-color-step-100: #113224;
 
@@ -53,9 +57,9 @@
   --ion-color-success: #3ddc84;
   --ion-color-success-rgb: 61, 220, 132;
   --ion-color-success-contrast: #062a16;
-  --ion-color-danger: #ef4f4f;
-  --ion-color-danger-rgb: 239, 79, 79;
-  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger: #f76b6b;
+  --ion-color-danger-rgb: 247, 107, 107;
+  --ion-color-danger-contrast: #2a0707;
   --ion-color-light: #17402c;
   --ion-color-light-rgb: 23, 64, 44;
   --ion-color-light-contrast: #f3f6f4;
@@ -83,34 +87,56 @@ h1, h2, .pc-display {
   letter-spacing: 0.01em;
 }
 
-/* Listas como tarjetas de cristal sobre el tapete */
 ion-list.list-inset,
 ion-list[inset] {
   background: var(--pc-card);
   border: 1px solid var(--pc-card-border);
-  border-radius: var(--pc-radius);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  border-radius: var(--pc-radius) !important;
+  box-shadow: none;
+  margin: 0 16px 20px;
 }
 
-ion-list-header {
+/* Títulos de sección: los mismos en listas, paneles y pantallas */
+ion-list-header,
+.pc-title {
   font-family: var(--pc-display);
-  font-size: 1.15rem;
-  font-weight: 650;
-  color: var(--pc-gold);
-  letter-spacing: 0.02em;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--pc-ivory);
+  letter-spacing: 0;
 }
+.pc-title { margin: 28px 20px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+ion-list-header { min-height: 52px; align-items: center; }
+ion-list-header ion-label { margin: 0; }
 
-ion-card {
+ion-item { --min-height: 56px; font-size: 1.02rem; }
+
+.pc-panel {
+  margin: 0 16px 20px;
+  background: var(--pc-card);
   border: 1px solid var(--pc-card-border);
   border-radius: var(--pc-radius);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.3);
 }
 
+/* Botones con canto, como una ficha: se hunden al pulsar */
 ion-button {
-  --border-radius: 14px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  --border-radius: 999px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
+ion-button.button-solid:not([size='small']):not(.ion-color) {
+  --background: linear-gradient(180deg, #f7d274, #e9b949);
+  --box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 0 #9c7420, 0 10px 20px rgba(0, 0, 0, 0.3);
+  min-height: 52px;
+  font-size: 1.05rem;
+  margin-bottom: 8px;
+}
+ion-button.button-solid:not([size='small']):not(.ion-color).ion-activated {
+  --box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 0 #9c7420;
+  transform: translateY(3px);
+}
+ion-button.button-outline { --border-width: 1.5px; }
 
 ion-segment {
   --background: rgba(255, 255, 255, 0.06);
@@ -135,7 +161,8 @@ ion-badge {
 }
 
 ion-fab-button {
-  --box-shadow: 0 10px 24px rgba(233, 185, 73, 0.35);
+  --background: linear-gradient(180deg, #f7d274, #e9b949);
+  --box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 0 #9c7420, 0 12px 24px rgba(0, 0, 0, 0.4);
 }
 
 ion-modal ion-content {
@@ -148,20 +175,22 @@ ion-toast {
 
 /* ============ Piezas reutilizables ============ */
 
-/* Avatar redondo con la inicial */
+/* Cada persona es una ficha de su color, con la inicial en el centro: como el logo de la portada */
 .pc-avatar {
-  width: 38px;
-  height: 38px;
+  --c: #e45858;
+  --d: #8e2f2f;
   border-radius: 50%;
   display: grid;
   place-items: center;
   font-family: var(--pc-display);
   font-weight: 700;
-  font-size: 1rem;
+  line-height: 1;
   color: #fff;
   flex: none;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25), 0 4px 10px rgba(0, 0, 0, 0.3);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  background:
+    radial-gradient(circle, var(--d) 0 47%, var(--pc-ivory) 48% 52%, transparent 53%),
+    repeating-conic-gradient(from -11deg, var(--c) 0 38deg, var(--pc-ivory) 38deg 60deg);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
 }
 
 /* Ficha de poker: borde de rayas y centro del mismo color */
@@ -186,17 +215,7 @@ ion-toast {
 }
 .pc-amount.pos { color: var(--pc-green); }
 .pc-amount.neg { color: var(--pc-red); }
-.pc-amount.zero { color: rgba(255, 255, 255, 0.5); }
-
-/* Tarjeta destacada con borde dorado */
-.pc-hero {
-  margin: 16px;
-  padding: 18px 20px;
-  border-radius: 22px;
-  background: linear-gradient(135deg, rgba(233, 185, 73, 0.18), rgba(255, 255, 255, 0.04) 55%);
-  border: 1px solid rgba(233, 185, 73, 0.35);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
-}
+.pc-amount.zero { color: var(--pc-muted); }
 
 /* Palos de la baraja como adorno de fondo */
 .pc-suits {
@@ -206,18 +225,17 @@ ion-toast {
 }
 .pc-suits .r { color: var(--pc-red); }
 
-/* Estado vacío con ilustración */
+/* Pantalla o lista vacía: unas cartas y qué hacer */
 .pc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
   text-align: center;
-  padding: 28px 24px;
-  color: rgba(255, 255, 255, 0.7);
+  padding: 28px 28px 32px;
+  color: var(--pc-muted);
 }
-.pc-empty .big {
-  font-size: 3.2rem;
-  line-height: 1;
-  margin-bottom: 10px;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.4));
-}
+.pc-empty p { margin: 0; max-width: 32ch; }
 
 .text-muted,
 ion-note,
@@ -234,5 +252,5 @@ ion-modal.pc-dialog {
   --width: min(420px, calc(100vw - 32px));
   --height: auto;
   --border-radius: 20px;
-  --background: #113224;
+  --background: var(--pc-card);
 }

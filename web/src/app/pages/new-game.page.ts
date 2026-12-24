@@ -8,7 +8,7 @@ import { addIcons } from 'ionicons';
 import { play, refreshOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 import { ApiClient, GameDto, PersonDto } from '../api/api-client';
-import { Avatar } from '../core/avatar';
+import { Avatar, dealColors } from '../core/avatar';
 import { toCents } from '../core/format';
 import { Ui } from '../core/ui.service';
 import { TimerService } from '../timer/timer.service';
@@ -28,24 +28,21 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
       </ion-toolbar>
     </ion-header>
     <ion-content>
+      <h2 class="pc-title">{{ 'game.whoPlays' | transloco }}<span class="count">{{ selected().size }}</span></h2>
+      <div class="players">
+        @for (p of people(); track p.id) {
+          <button type="button" class="player" [class.on]="selected().has(p.id)" [attr.aria-pressed]="selected().has(p.id)" (click)="toggle(p.id)">
+            <app-avatar [name]="p.name" [size]="62" /><span>{{ p.name }}</span>
+          </button>
+        }
+        <button type="button" class="player" (click)="addPerson()"><span class="plus">+</span><span>{{ 'common.add' | transloco }}</span></button>
+      </div>
       @if (last(); as l) {
         <div class="last">
-          <ion-icon aria-hidden="true" name="refresh-outline" />
           <span>{{ 'game.likeLast' | transloco: { name: l.name } }}</span>
           <ion-button size="small" fill="clear" (click)="useStandard()">{{ 'game.useStandard' | transloco }}</ion-button>
         </div>
       }
-      <section class="panel">
-        <h2>{{ 'game.players' | transloco }} ({{ selected().size }})</h2>
-        <div class="players">
-          @for (p of people(); track p.id) {
-            <button type="button" class="player" [class.on]="selected().has(p.id)" [attr.aria-pressed]="selected().has(p.id)" (click)="toggle(p.id)">
-              <app-avatar [name]="p.name" [size]="44" /><span>{{ p.name }}</span>
-            </button>
-          }
-          <button type="button" class="player" (click)="addPerson()"><span class="plus">+</span><span>{{ 'common.add' | transloco }}</span></button>
-        </div>
-      </section>
       @if (ready()) {
         <app-settings-editor [(settings)]="settings" [tricountId]="id()" [collapsible]="true" [keep]="!!last()" />
       }
@@ -57,20 +54,17 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
     </ion-footer>
   `,
   styles: `
-    .last { display: flex; align-items: center; gap: 10px; margin: 14px 16px 0; padding: 6px 6px 6px 14px; border-radius: 14px; background: var(--pc-gold-soft); border: 1px solid rgba(233,185,73,.35); font-size: .92rem; }
-    .last span { flex: 1; } .last ion-icon { color: var(--pc-gold); flex: none; }
-    .panel { margin: 16px; border-radius: var(--pc-radius); background: var(--pc-card); border: 1px solid var(--pc-card-border); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
-    .panel h2 { margin: 0; padding: 14px 16px 8px; font-size: 1.15rem; font-weight: 650; color: var(--pc-gold); }
-    .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; padding: 4px 12px 14px; }
-    .player { display: grid; justify-items: center; gap: 6px; padding: 10px 4px; min-width: 0; border-radius: 14px; border: 1px solid transparent; background: none; color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
-    .player span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pc-muted); }
-    .player app-avatar { opacity: .4; filter: grayscale(1); transition: opacity .15s, filter .15s; }
-    .player.on { border-color: var(--pc-gold); background: var(--pc-gold-soft); }
-    .player.on app-avatar { opacity: 1; filter: none; }
-    .player.on span:last-child { color: inherit; }
-    .plus { width: 44px; height: 44px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.4); display: grid; place-items: center; font-size: 1.5rem; }
+    .count { font-size: 1.35rem; color: var(--pc-gold); }
+    .last { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 16px 4px; padding-left: 4px; color: var(--pc-muted); }
+    .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 16px 4px; padding: 8px 12px 20px; }
+    .player { display: grid; justify-items: center; gap: 8px; padding: 0; min-width: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+    .player > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pc-muted); }
+    .player app-avatar { border-radius: 50%; filter: grayscale(1) brightness(.6); transition: filter .15s, transform .15s; }
+    .player.on app-avatar { filter: none; transform: translateY(-3px); outline: 3px solid var(--pc-gold); outline-offset: 3px; }
+    .player.on > span:last-child { color: var(--ion-text-color); }
+    .plus { width: 62px; height: 62px; border-radius: 50%; border: 2px dashed #7f9c8b; display: grid; place-items: center; font-size: 1.8rem; font-weight: 400; color: var(--pc-gold); }
     .start-bar { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(7,36,24,.6), rgba(7,36,24,.98)); backdrop-filter: blur(8px); }
-    .start-bar ion-button { margin: 0; height: 52px; font-size: 1.05rem; }
+    .start-bar ion-button { margin: 0 0 4px; height: 56px; font-size: 1.15rem; }
   `,
 })
 export class NewGamePage implements OnInit {
@@ -98,6 +92,7 @@ export class NewGamePage implements OnInit {
     if (!t) return;
     const people = t.people.filter((p) => !p.isDeleted);
     this.people.set(people);
+    dealColors(t.people);
     this.selected.set(new Set(people.map((p) => p.id)));
     try {
       const [latest] = await firstValueFrom(this.api.listGames(this.id(), false));
@@ -134,6 +129,7 @@ export class NewGamePage implements OnInit {
     if (!t) return;
     const known = new Set(this.people().map((p) => p.id));
     this.people.set(t.people.filter((p) => !p.isDeleted));
+    dealColors(t.people);
     this.selected.update((s) => new Set([...s, ...this.people().filter((p) => !known.has(p.id)).map((p) => p.id)]));
   }
 

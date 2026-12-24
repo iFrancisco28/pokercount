@@ -20,9 +20,9 @@ public class SessionTests(ApiFixture api)
     private static readonly SymmetricSecurityKey Key = new(Encoding.UTF8.GetBytes("clave-solo-para-tests-de-32-bytes-o-mas"));
 
     /// <summary>Un servidor como el de producción, pero que se fía de una clave de test en vez de las de Google.</summary>
-    private WebApplicationFactory<Program> NewServer() => new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+    private WebApplicationFactory<Program> NewServer(string environment = "Testing") => new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
     {
-        b.UseEnvironment("Testing");
+        b.UseEnvironment(environment);
         b.UseSetting("ConnectionStrings:Db", api.ConnectionString);
         b.UseSetting("Auth:DevMode", "false");
         b.UseSetting("Auth:GoogleClientId", "cliente-test");
@@ -134,6 +134,25 @@ public class SessionTests(ApiFixture api)
         var (one, two) = (await Phone(server, email), await Phone(server, email));
         (await one.DeleteAsync("/api/me")).EnsureSuccessStatusCode();
         await two.GetAsync("/api/tricounts").Problem(401);
+    }
+
+    [Fact]
+    public async Task En_produccion_se_entra_con_la_cookie_protegida_y_se_sale()
+    {
+        await using var server = NewServer("Production");
+        // Como un navegador de verdad: por HTTPS y guardando él las cookies.
+        var c = server.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var response = await Login(c, GoogleToken($"p-{Guid.NewGuid():N}@gmail.com"));
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        // Si falta algo de esto, el navegador descarta una cookie "__Host-" y no se podría entrar.
+        Assert.StartsWith("__Host-", cookie);
+        Assert.Contains("; secure", cookie);
+        Assert.Contains("; path=/;", cookie);
+        Assert.DoesNotContain("domain=", cookie);
+        await c.Post("/api/tricounts", new CreateTricountRequest("Producción", "Ana")).Ok<TricountDto>();
+        Assert.Single(await c.GetAsync("/api/tricounts").Ok<List<TricountSummaryDto>>());
+        (await c.PostAsync("/api/auth/logout", null)).EnsureSuccessStatusCode();
+        await c.GetAsync("/api/tricounts").Problem(401);
     }
 
     [Theory]

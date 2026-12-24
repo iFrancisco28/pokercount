@@ -1,22 +1,24 @@
-import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import {
-  AlertController, ModalController, IonBackButton, IonBadge, IonButton, IonButtons, IonCard, IonCardContent,
+  ActionSheetController, AlertController, ModalController, IonBackButton, IonBadge, IonButton, IonButtons, IonCard, IonCardContent, 
   IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonNote,
   IonRefresher, IonRefresherContent, IonText, IonTitle, IonToggle, IonToolbar,
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import {
-  addCircleOutline, removeCircleOutline, pauseOutline, playOutline, playSkipForwardOutline, playSkipBackOutline, exitOutline,
+  addCircleOutline, removeCircleOutline, pauseOutline, playOutline, 
   returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
-  walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline,
+  walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline, pause, play, playSkipBack, playSkipForward,
 } from 'ionicons/icons';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ApiClient, GameActionResult, GameDto, GamePlayerDto, PersonDto } from '../api/api-client';
-import { DurationPipe, MoneyPipe, balanceColor, toCents } from '../core/format';
-import { Avatar } from '../core/avatar';
+import { DurationPipe, MoneyPipe, money, toCents } from '../core/format';
+import { Avatar, dealColors } from '../core/avatar';
+import { Cards } from '../core/cards';
+import { PokerTable } from '../game/poker-table';
 import { ScreenLock, onVisible } from '../core/live';
 import { LoadError } from '../core/load-error';
 import { Ui } from '../core/ui.service';
@@ -33,57 +35,64 @@ const REFRESH_MS = 8000;
 @Component({
   selector: 'app-game',
   imports: [
-    DatePipe, DecimalPipe, RouterLink, TranslocoPipe, MoneyPipe, DurationPipe, SettingsEditor, Avatar, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
-    IonButton, IonIcon, IonContent, IonCard, IonCardContent, IonList, IonListHeader,
+    DatePipe, DecimalPipe, RouterLink, TranslocoPipe, MoneyPipe, DurationPipe, SettingsEditor, Avatar, Cards, PokerTable, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
+    IonButton, IonIcon, IonContent, IonCard, IonCardContent,  IonList, IonListHeader,
     IonItem, IonLabel, IonNote, IonToggle, IonRefresher, IonRefresherContent, IonModal, IonText,
   ],
   templateUrl: './game.page.html',
   styles: `
-    .table {
-      margin: 14px 16px 6px; padding: 22px 18px 12px; text-align: center; border-radius: 28px; position: relative; overflow: hidden;
-      background: radial-gradient(120% 90% at 50% 0%, #1d7a4e 0%, #0f4a30 55%, #0a3221 100%);
-      border: 3px solid rgba(233,185,73,.55);
-      box-shadow: inset 0 0 0 6px rgba(0,0,0,.18), inset 0 0 60px rgba(0,0,0,.35), 0 18px 44px rgba(0,0,0,.45);
-    }
-    .table.break { background: radial-gradient(120% 90% at 50% 0%, #2b5e86 0%, #173a57 60%, #0f2638 100%); }
-    .table.paused .time { color: var(--pc-gold); animation: blink 1.6s ease-in-out infinite; }
+    .paused .time, .big-clock.paused .big-time { color: var(--pc-gold); animation: blink 1.6s ease-in-out infinite; }
     @keyframes blink { 50% { opacity: .45; } }
     .big-clock {
       position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vmin; text-align: center;
       padding: env(safe-area-inset-top) 4vw env(safe-area-inset-bottom);
-      background: radial-gradient(90% 80% at 50% 35%, #1d7a4e 0%, #0f4a30 55%, #072418 100%);
+      background: radial-gradient(90% 80% at 50% 35%, #1f8553 0%, #115a38 55%, #0a2b1d 100%); border: 10px solid #1d120a; outline: 3px solid #d2a03a; outline-offset: -13px;
     }
     .big-clock.break { background: radial-gradient(90% 80% at 50% 35%, #2b5e86 0%, #173a57 60%, #0b1b29 100%); }
-    .big-clock.paused .big-time { color: var(--pc-gold); animation: blink 1.6s ease-in-out infinite; }
     .big-clock .level { font-size: clamp(1rem, 3.5vmin, 2rem); }
     .big-clock .progress { width: min(80vw, 900px); height: 12px; }
-    .big-blinds { font-family: var(--pc-display); font-weight: 800; font-size: clamp(3rem, 15vw, 24vh); line-height: 1; color: #fff3cf; text-shadow: 0 6px 24px rgba(0,0,0,.45); }
-    .big-time { font-family: var(--pc-display); font-weight: 300; font-size: clamp(4.5rem, 24vw, 38vh); line-height: 1; font-variant-numeric: tabular-nums; }
+    .big-cards { margin: 1vmin 0 2vmin; }
+    .big-time { font-family: var(--pc-display); font-weight: 700; font-size: clamp(4rem, 23vw, 31vh); line-height: 1; font-variant-numeric: tabular-nums; }
     .big-next { font-size: clamp(1rem, 3.5vmin, 1.8rem); color: rgba(255,255,255,.8); }
     .big-clock .controls { margin-top: 2vmin; }
-    @media (prefers-reduced-motion: reduce) { .table.paused .time, .big-clock.paused .big-time { animation: none; } }
-    .level { font-size: .8rem; color: rgba(255,255,255,.7); text-transform: uppercase; letter-spacing: .18em; }
-    .blinds { font-family: var(--pc-display); font-size: 2.8rem; font-weight: 800; line-height: 1.1; margin: 6px 0 0; color: #fff3cf; text-shadow: 0 4px 14px rgba(0,0,0,.4); }
-    .time { font-family: var(--pc-display); font-size: 4.4rem; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1.05; }
-    .progress { height: 8px; margin: 8px 24px 4px; border-radius: 999px; background: rgba(0,0,0,.3); overflow: hidden; }
-    .progress span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f4e7c4, var(--pc-gold)); }
-    .paused-badge { display: inline-block; margin-top: 6px; padding: 3px 12px; border-radius: 999px; background: var(--pc-gold); color: #1d1503; font-weight: 700; font-size: .85rem; }
-    .next { color: rgba(255,255,255,.75); margin: 10px 0 2px; }
-    .controls { display: flex; justify-content: center; align-items: center; gap: 4px; }
-    .controls .main { min-width: 140px; }
-    .stats { display: flex; justify-content: space-around; text-align: center; }
-    .stats b { display: block; font-family: var(--pc-display); font-size: 1.35rem; color: var(--pc-gold); }
-    .out ion-label h2 { text-decoration: line-through; opacity: .6; }
-    .out app-avatar { opacity: .45; filter: grayscale(1); }
-    .rebuys { display: flex; align-items: center; gap: 2px; }
-    .rebuy-count { font-family: var(--pc-display); font-weight: 700; min-width: 22px; text-align: center; }
-    .pos-badge { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--pc-gold); color: #1d1503; font-weight: 800; font-size: .8rem; margin-right: 6px; }
-    .pos-badge.first { box-shadow: 0 0 0 3px rgba(233,185,73,.35); }
-    .remaining { text-align: center; margin: 18px 16px; padding: 14px; border-radius: 16px; background: var(--pc-card); border: 1px solid var(--pc-card-border); font-family: var(--pc-display); font-size: 1.15rem; font-weight: 650; }
+    @media (prefers-reduced-motion: reduce) { .paused .time, .big-clock.paused .big-time { animation: none; } }
+    .level { font-weight: 600; font-size: 1rem; color: #d5ecdf; margin-bottom: 8px; }
+    .rest { font-size: 2.2rem; font-weight: 800; line-height: 84px; color: var(--pc-ivory); }
+    .rest.big { font-size: clamp(3rem, 12vw, 18vh); line-height: 1.2; }
+    .ante { margin-top: 8px; font-weight: 600; }
+    .time { font-size: 4rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -.02em; margin-top: 14px; color: #fff; }
+    .progress { width: 148px; height: 8px; margin: 10px 0 0; border-radius: 999px; background: rgba(0,0,0,.35); overflow: hidden; }
+    .progress span { display: block; height: 100%; border-radius: 999px; background: var(--pc-gold); }
+    .next { margin: 10px 0 0; max-width: 190px; text-wrap: balance; color: #d5ecdf; font-size: 1rem; } .next b { color: #fff; }
+    .controls { display: flex; justify-content: center; align-items: center; gap: 14px; }
+    .controls .main { width: 176px; height: 54px; margin: 0; }
+    .controls .round { width: 54px; height: 54px; margin: 0; --padding-start: 0; --padding-end: 0; }
+    .add { height: 52px; margin-bottom: 14px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; margin: 28px 16px 24px; color: var(--pc-muted); font-size: .95rem; }
+    .stats b { display: block; font-size: 1.6rem; font-weight: 800; color: var(--pc-ivory); font-variant-numeric: tabular-nums; line-height: 1.25; }
+    .stats div + div { border-left: 1px solid rgba(255,246,220,.14); }
+    .stats div:first-child b { color: var(--pc-gold); }
+    .mode { margin: -4px 16px 8px; color: var(--pc-muted); font-size: .95rem; }
+    .tip p { font-size: .95rem; }
+    ion-label h2 { font-weight: 650; font-size: 1.1rem; }
+    .out ion-label h2 { text-decoration: line-through; color: var(--pc-muted); }
+    .out app-avatar { filter: grayscale(1) brightness(.55); }
+    ion-item > app-avatar { margin-inline-end: 12px; }
+    .rebuys { display: flex; align-items: center; margin-inline-start: 4px; }
+    .rebuys ion-button { --padding-start: 6px; --padding-end: 6px; font-size: 1.05rem; }
+    .rebuys ion-button[fill=outline] { --padding-start: 12px; --padding-end: 12px; font-size: .9rem; margin-left: 4px; }
+    .rebuy-count { text-transform: lowercase; min-width: 40px; text-align: center; font-size: .72rem; color: var(--pc-muted); line-height: 1.1; }
+    .rebuy-count b { display: block; font-size: 1.15rem; font-weight: 750; color: var(--ion-text-color); }
+    .net { display: flex; align-items: center; margin-inline-start: 4px; } .net .pc-amount { font-size: 1.2rem; }
+    .winner { position: relative; display: grid; justify-items: center; padding: 30px 16px 0; text-align: center; }
+    .winner app-avatar { margin-top: -26px; position: relative; z-index: 1; }
+    .winner h1 { margin: 12px 0 0; font-size: 2.5rem; font-weight: 800; line-height: 1.1; background: linear-gradient(180deg, #fff3cf, #e9b949); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .winner .pc-amount { font-size: 1.7rem; }
+    .remaining { text-align: center; margin: 18px 16px; padding: 14px; border-radius: 18px; background: var(--pc-card); border: 1px solid var(--pc-card-border); font-family: var(--pc-display); font-size: 1.15rem; font-weight: 650; }
     .remaining.ok { border-color: rgba(61,220,132,.6); color: var(--pc-green); }
-    .remaining.bad { border-color: rgba(239,79,79,.6); color: var(--pc-red); }
+    .remaining.bad { border-color: rgba(247,107,107,.6); color: var(--pc-red); }
     .small { font-size: .8rem; font-weight: 400; font-family: var(--ion-font-family); margin-top: 4px; }
-    .count-cta { color: var(--pc-gold); border: 1px solid var(--pc-gold); border-radius: 12px; padding: 6px 12px; font-weight: 600; }
+    .count-cta { color: var(--pc-gold); border: 1.5px solid var(--pc-gold); border-radius: 999px; padding: 8px 14px; font-weight: 600; }
     .counted { text-align: right; font-family: var(--pc-display); font-weight: 650; }
   `,
 })
@@ -95,6 +104,7 @@ export class GamePage {
   private i18n = inject(TranslocoService);
   private alerts = inject(AlertController);
   private modals = inject(ModalController);
+  private sheets = inject(ActionSheetController);
   timer = inject(TimerService);
 
   game = signal<GameDto | null>(null);
@@ -109,8 +119,9 @@ export class GamePage {
   busy = signal(false);
   /** No se ha podido cargar la partida. */
   failed = signal(false);
-  color = balanceColor;
   tableMode = signal(false);
+  /** Alto de las cartas a pantalla completa, según lo grande que sea. */
+  bigCard = signal(150);
   private screen = new ScreenLock();
   private inView = false;
   private refreshing = false;
@@ -146,6 +157,8 @@ export class GamePage {
     if (g.status !== 'Finished') return g.players;
     return [...g.players].sort((a, b) => (b.netCents ?? 0) - (a.netCents ?? 0));
   });
+  winner = computed(() => (!this.isOpen() && (this.sortedPlayers()[0]?.netCents ?? 0) > 0 ? this.sortedPlayers()[0] : null));
+  myId = computed(() => this.people().find((p) => p.isMe)?.id);
   isOpen = computed(() => this.game()?.status !== 'Finished');
   isMineActive = computed(() => this.timer.activeGameId() === this.id());
   notPlaying = computed(() => this.game()?.players ? this.people().filter((p) => !p.isDeleted && !this.game()!.players.some((x) => x.personId === p.id)) : []);
@@ -153,9 +166,12 @@ export class GamePage {
 
   constructor() {
     addIcons({
-      addCircleOutline, removeCircleOutline, pauseOutline, playOutline, playSkipForwardOutline, playSkipBackOutline, exitOutline,
+      addCircleOutline, removeCircleOutline, pauseOutline, playOutline, 
       returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
-      walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline,
+      walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline, pause, play, playSkipBack, playSkipForward,
+    });
+    effect(() => {
+      if (this.people().length) dealColors(this.people());
     });
     const tick = setInterval(() => this.now.set(Date.now()), 1000);
     const poll = setInterval(() => this.refresh(), REFRESH_MS);
@@ -195,6 +211,7 @@ export class GamePage {
 
   // ---------- Modo mesa ----------
   openTable() {
+    this.bigCard.set(Math.round(Math.min(innerWidth * 0.4, innerHeight * 0.23)));
     this.tableMode.set(true);
     this.screen.on();
     document.documentElement.requestFullscreen?.().catch(() => undefined);
@@ -287,6 +304,24 @@ export class GamePage {
   }
 
   // ---------- Jugadores ----------
+  /** Al tocar a alguien en la mesa: lo mismo que en la lista, sin tener que bajar a buscarlo. */
+  async seatMenu(p: GamePlayerDto) {
+    const t = (k: string, v?: object) => this.i18n.translate(k, v as any);
+    const sheet = await this.sheets.create({
+      header: p.name,
+      subHeader: t('game.paid', { v: money(p.paidInCents) }),
+      buttons: [
+        { text: t('game.addRebuy'), handler: () => this.rebuy(p, 1) },
+        ...(p.rebuys ? [{ text: t('game.removeRebuy'), handler: () => this.rebuy(p, -1) }] : []),
+        p.outOrder == null
+          ? { text: t(this.isCash() ? 'game.leaves' : 'game.eliminate', { name: p.name }), role: 'destructive', handler: () => void this.out(p) }
+          : { text: t('game.back'), handler: () => this.back(p) },
+        { text: t('common.cancel'), role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+  }
+
   rebuy(p: GamePlayerDto, delta: number) {
     this.act(this.api.rebuy(this.id(), p.personId, { delta }));
   }

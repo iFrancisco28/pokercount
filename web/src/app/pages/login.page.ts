@@ -53,7 +53,7 @@ import { Ui } from '../core/ui.service';
     h1 { font-size: 2.6rem; font-weight: 800; margin: 0; background: linear-gradient(180deg, #fff3cf, #e9b949); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .tagline { color: rgba(255,255,255,.75); font-size: 1.05rem; margin: 8px 0 6px; }
     .pc-suits { margin-bottom: 26px; }
-    .card { background: rgba(255,255,255,.06); border: 1px solid rgba(233,185,73,.25); border-radius: 22px; padding: 22px 18px; box-shadow: 0 16px 40px rgba(0,0,0,.35); }
+    .card { background: var(--pc-card); border: 1px solid rgba(233,185,73,.25); border-radius: 22px; padding: 22px 18px; box-shadow: 0 16px 40px rgba(0,0,0,.35); }
     .google { display: flex; justify-content: center; min-height: 44px; color-scheme: light; /* sin recuadro blanco del iframe de Google */ }
     .dev { display: grid; gap: 12px; margin-top: 12px; text-align: left; }
     .center { display: block; text-align: center; }

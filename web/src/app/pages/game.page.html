@@ -27,31 +27,55 @@
     }
 
     @if (isOpen()) {
-      <!-- Reloj -->
+      <!-- La mesa: el reloj en el centro y la gente alrededor -->
       @if (local(); as c) {
-        <div class="table" [class.paused]="c.paused" [class.break]="level()?.big === 0">
-          <div class="level">{{ 'game.levelOf' | transloco: { n: c.levelIndex + 1, total: g.levels.length } }}</div>
-          <div class="blinds">{{ blindsText(level()) }}</div>
+        <app-poker-table [players]="g.players" [me]="myId()" (seat)="seatMenu($event)" [class.break]="level()?.big === 0" [class.paused]="c.paused">
+          <div class="level">{{ (c.paused ? 'game.paused' : 'game.levelOf') | transloco: { n: c.levelIndex + 1, total: g.levels.length } }}</div>
+          @if (level(); as l) {
+            @if (l.big) { <app-cards [faces]="[l.small, l.big]" [height]="84" [label]="blindsText(l)" /> } @else { <div class="rest">{{ 'game.breakLevel' | transloco }}</div> }
+            @if (l.big && l.ante) { <div class="ante">{{ 'game.ante' | transloco }} {{ l.ante }}</div> }
+          }
           <div class="time">{{ c.remaining | duration }}</div>
           <div class="progress"><span [style.width.%]="levelProgress()"></span></div>
-          @if (c.paused) { <div class="paused-badge">⏸ {{ 'game.paused' | transloco }}</div> }
           @if (nextLevel(); as n) {
-            <p class="next">{{ 'game.next' | transloco }}: <b>{{ blindsText(n) }}</b> · {{ n.minutes }} min</p>
+            <p class="next">{{ 'game.next' | transloco }} <b>{{ blindsText(n) }}</b></p>
           } @else {
             <p class="next">{{ 'game.lastLevel' | transloco }}</p>
           }
-          <div class="controls">
-            <ion-button fill="clear" (click)="shift(-1)" [disabled]="busy()" [attr.aria-label]="'game.prevLevel' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="play-skip-back-outline" /></ion-button>
-            @if (c.paused) {
-              <ion-button class="main" (click)="resume()" [disabled]="busy()"><ion-icon aria-hidden="true" slot="start" name="play-outline" />{{ 'game.resume' | transloco }}</ion-button>
-            } @else {
-              <ion-button class="main" fill="outline" (click)="pause()" [disabled]="busy()"><ion-icon aria-hidden="true" slot="start" name="pause-outline" />{{ 'game.pause' | transloco }}</ion-button>
-            }
-            <ion-button fill="clear" (click)="shift(1)" [disabled]="busy()" [attr.aria-label]="'game.nextLevel' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="play-skip-forward-outline" /></ion-button>
-          </div>
+        </app-poker-table>
+        <div class="controls">
+          <ion-button class="round" fill="outline" (click)="shift(-1)" [disabled]="busy()" [attr.aria-label]="'game.prevLevel' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="play-skip-back" /></ion-button>
+          @if (c.paused) {
+            <ion-button class="main" (click)="resume()" [disabled]="busy()"><ion-icon aria-hidden="true" slot="start" name="play" />{{ 'game.resume' | transloco }}</ion-button>
+          } @else {
+            <ion-button class="main" (click)="pause()" [disabled]="busy()"><ion-icon aria-hidden="true" slot="start" name="pause" />{{ 'game.pause' | transloco }}</ion-button>
+          }
+          <ion-button class="round" fill="outline" (click)="shift(1)" [disabled]="busy()" [attr.aria-label]="'game.nextLevel' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="play-skip-forward" /></ion-button>
         </div>
       }
+    } @else if (winner(); as win) {
+      <section class="winner">
+        <app-cards [faces]="['A', 'A']" [height]="86" />
+        <app-avatar [name]="win.name" [size]="104" />
+        <h1>{{ 'game.winner' | transloco: { name: win.name } }}</h1>
+        <div class="pc-amount pos">+{{ win.netCents | money }}</div>
+      </section>
+    }
 
+    <!-- Bote -->
+    <div class="stats">
+      <div><b>{{ g.potCents | money }}</b>{{ 'game.pot' | transloco }}</div>
+      <div><b>{{ g.startingStack | number }}</b>{{ 'game.stackShort' | transloco }}</div>
+      @if (g.payoutMode === 'Cash') {
+        <div><b>{{ g.expectedChips | number }}</b>{{ 'game.chipsInPlay' | transloco }}</div>
+      } @else if (isOpen()) {
+        <div><b>{{ stillIn().length }}/{{ g.players.length }}</b>{{ 'game.stillIn' | transloco }}</div>
+      } @else {
+        <div><b>{{ g.players.length }}</b>{{ 'game.playersShort' | transloco }}</div>
+      }
+    </div>
+
+    @if (isOpen()) {
       <!-- Temporizador en este móvil -->
       <ion-list inset>
         <ion-item>
@@ -81,74 +105,49 @@
         @if (timer.lastError(); as err) {
           <ion-item><ion-text color="danger" class="ion-text-wrap"><small>{{ err }}</small></ion-text></ion-item>
         }
-        <ion-item lines="none">
-          <ion-label class="ion-text-wrap">
-            @if (g.activeTimerDevices === 0) {
-              <ion-text color="danger"><p><b>{{ 'timer.noneActive' | transloco }}</b></p></ion-text>
-            } @else {
-              <p>{{ 'timer.activeCount' | transloco: { n: g.activeTimerDevices } }}</p>
-            }
-            @if (isMineActive()) {
-              @if (timer.battery().start !== undefined) {
-                <p>{{ 'timer.battery' | transloco: { start: timer.battery().start, now: timer.battery().now ?? '—' } }}</p>
-              }
-            }
-            <p>{{ 'timer.hint' | transloco }}</p>
-          </ion-label>
-        </ion-item>
+        @if (!isMineActive() || g.activeTimerDevices > 1) {
+          <ion-item lines="none" class="tip">
+            <ion-label class="ion-text-wrap">
+              @if (isMineActive()) { <p>{{ 'timer.activeCount' | transloco: { n: g.activeTimerDevices } }}</p> }
+              @else { <p>{{ (g.activeTimerDevices ? 'timer.hint' : 'timer.noneActive') | transloco }}</p> }
+            </ion-label>
+          </ion-item>
+        }
       </ion-list>
     }
-
-    <!-- Bote -->
-    <ion-card>
-      <ion-card-content class="stats">
-        <div><b>{{ g.potCents | money }}</b>{{ 'game.pot' | transloco }}</div>
-        <div><b>{{ g.startingStack }}</b>{{ 'game.stackShort' | transloco }}</div>
-        @if (g.payoutMode === 'Cash') {
-          <div><b>{{ g.expectedChips }}</b>{{ 'game.chipsInPlay' | transloco }}</div>
-        } @else {
-          <div><b>{{ stillIn().length }}/{{ g.players.length }}</b>{{ 'game.stillIn' | transloco }}</div>
-        }
-      </ion-card-content>
-      <ion-card-content class="ion-text-center">
-        <ion-note>{{ 'game.chipValue' | transloco: { v: ((g.chipValueCents * 1000) | money), r: g.rebuyChips } }}</ion-note>
-      </ion-card-content>
-    </ion-card>
 
     <!-- Jugadores -->
     <ion-list inset>
       <ion-list-header>{{ (isOpen() ? 'game.players' : 'game.results') | transloco }}</ion-list-header>
-      <ion-item lines="none" class="mode"><ion-note>{{ 'games.mode.' + g.payoutMode | transloco }}</ion-note></ion-item>
+      <p class="mode">{{ 'games.modeShort.' + g.payoutMode | transloco }} · {{ 'game.chipValue' | transloco: { v: ((g.chipValueCents * 1000) | money), r: (g.rebuyChips | number) } }}</p>
       @for (p of sortedPlayers(); track p.personId) {
         <ion-item [class.out]="isOpen() && p.outOrder != null">
-          <app-avatar slot="start" [name]="p.name" [size]="36" />
+          <app-avatar slot="start" [name]="p.name" [size]="44" />
           <ion-label>
-            <h2>
-              @if (g.payoutMode !== 'Cash' && p.position && (!isOpen() || p.outOrder != null)) { <span class="pos-badge" [class.first]="p.position === 1">{{ p.position }}º</span> }
-              {{ p.name }}
-            </h2>
+            <h2>{{ p.name }}</h2>
+            @if (g.payoutMode !== 'Cash' && p.position && (!isOpen() || p.outOrder != null)) { <p>{{ 'game.finishedPlace' | transloco: { n: p.position } }}</p> }
             <p>
-              {{ 'game.paid' | transloco: { v: (p.paidInCents | money) } }}
-              @if (p.rebuys) { · {{ (p.rebuys === 1 ? 'game.oneRebuy' : 'game.rebuysN') | transloco: { n: p.rebuys } }} }
-              @if (p.finalChips != null && g.payoutMode === 'Cash') { · {{ ((isOpen() ? 'game.leftWith' : 'game.endedWith') | transloco: { n: (p.finalChips | number), v: (p.finalChips * g.chipValueCents | money) }) }} }
+              @if (isOpen()) { {{ p.paidInCents | money }} } @else { {{ 'game.paid' | transloco: { v: (p.paidInCents | money) } }} }
             </p>
-            @if (!isOpen() && p.netCents != null) {
-              <p>{{ 'game.won' | transloco: { v: (p.payoutCents | money) } }} · <ion-text [color]="color(p.netCents)"><b>{{ p.netCents | money }}</b></ion-text></p>
-            }
+            @if (!isOpen()) { <p>{{ 'game.won' | transloco: { v: (p.payoutCents | money) } }}</p> }
+            @if (p.finalChips != null && g.payoutMode === 'Cash') { <p class="ion-text-wrap">{{ (isOpen() ? 'game.leftWith' : 'game.pointsN') | transloco: { n: (p.finalChips | number), v: (p.finalChips * g.chipValueCents | money) } }}</p> }
           </ion-label>
           @if (isOpen()) {
             <div slot="end" class="rebuys">
-              <ion-button fill="clear" size="small" (click)="rebuy(p, -1)" [disabled]="busy() || p.rebuys === 0" [attr.aria-label]="'game.removeRebuy' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="remove-circle-outline" /></ion-button>
-              <span class="rebuy-count" [attr.aria-label]="'game.rebuysN' | transloco: { n: p.rebuys }">{{ p.rebuys }}</span>
+              @if (p.rebuys) { <ion-button fill="clear" size="small" (click)="rebuy(p, -1)" [disabled]="busy()" [attr.aria-label]="'game.removeRebuy' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="remove-circle-outline" /></ion-button> }
+              <span class="rebuy-count"><b>{{ p.rebuys }}</b>{{ (p.rebuys === 1 ? 'game.rebuyWord' : 'game.rebuysWord') | transloco }}</span>
               <ion-button fill="clear" size="small" (click)="rebuy(p, 1)" [disabled]="busy()" [attr.aria-label]="'game.addRebuy' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="add-circle-outline" /></ion-button>
               @if (p.outOrder == null) {
                 <ion-button fill="outline" size="small" color="danger" (click)="out(p)" [disabled]="busy()">{{ (g.payoutMode === 'Cash' ? 'game.leave' : 'game.out') | transloco }}</ion-button>
               } @else {
-                <ion-button fill="outline" size="small" (click)="back(p)" [disabled]="busy()"><ion-icon aria-hidden="true" slot="icon-only" name="return-up-back-outline" /></ion-button>
+                <ion-button fill="outline" size="small" (click)="back(p)" [disabled]="busy()" [attr.aria-label]="'game.back' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="return-up-back-outline" /></ion-button>
               }
             </div>
           } @else {
-            <ion-button slot="end" fill="clear" size="small" (click)="correct(p)" [attr.aria-label]="'game.correctShort' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="create-outline" /></ion-button>
+            <div slot="end" class="net">
+              <span class="pc-amount" [class.pos]="p.netCents! > 0" [class.neg]="p.netCents! < 0">{{ p.netCents! > 0 ? '+' : '' }}{{ p.netCents | money }}</span>
+              <ion-button fill="clear" size="small" (click)="correct(p)" [attr.aria-label]="'game.correctShort' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="create-outline" /></ion-button>
+            </div>
           }
         </ion-item>
       }
@@ -156,7 +155,7 @@
 
     @if (isOpen()) {
       <div class="ion-padding">
-        <ion-button expand="block" fill="outline" (click)="addPlayer()"><ion-icon aria-hidden="true" slot="start" name="person-add-outline" />{{ 'game.addPlayer' | transloco }}</ion-button>
+        <ion-button expand="block" fill="outline" class="add" (click)="addPlayer()"><ion-icon aria-hidden="true" slot="start" name="person-add-outline" />{{ 'game.addPlayer' | transloco }}</ion-button>
         <ion-button expand="block" (click)="finish()" [disabled]="busy()"><ion-icon aria-hidden="true" slot="start" name="trophy-outline" />{{ 'game.finish' | transloco }}</ion-button>
       </div>
     } @else {
@@ -207,7 +206,7 @@
           @for (p of stillIn(); track p.personId) {
             @let c = finishing()?.[p.personId];
             <ion-item button [detail]="false" (click)="countFor(p)">
-              <app-avatar slot="start" [name]="p.name" [size]="32" />
+              <app-avatar slot="start" [name]="p.name" [size]="42" />
               <ion-label>
                 {{ p.name }}
                 @if (c) { <p>{{ 'count.total' | transloco: { n: (c.points | number) } }}</p> }
@@ -257,7 +256,9 @@
   @if (local(); as c) {
     <div class="big-clock" [class.paused]="c.paused" [class.break]="level()?.big === 0" role="dialog" [attr.aria-label]="'game.tableMode' | transloco">
       <div class="level">{{ 'game.levelOf' | transloco: { n: c.levelIndex + 1, total: game()!.levels.length } }}</div>
-      <div class="big-blinds">{{ blindsText(level()) }}</div>
+      @if (level(); as l) {
+        @if (l.big) { <app-cards class="big-cards" [faces]="[l.small, l.big]" [height]="bigCard()" [label]="blindsText(l)" /> } @else { <div class="rest big">{{ 'game.breakLevel' | transloco }}</div> }
+      }
       <div class="big-time">{{ c.remaining | duration }}</div>
       <div class="progress"><span [style.width.%]="levelProgress()"></span></div>
       <div class="big-next">

@@ -11,6 +11,8 @@ import { addCircleOutline, chevronUp, closeCircleOutline, createOutline, flashOu
 import { ApiClient, BlindLevel, ChipColor, PayoutMode, ProfileDto, ProfileKind } from '../api/api-client';
 import { money, toCents } from '../core/format';
 import { Ui } from '../core/ui.service';
+import { BlindStairs, ChipRow } from './summaries';
+import { swatchOf } from './swatch';
 import { levelsText } from './describe-change';
 
 /** Todo lo que se puede personalizar de una partida. Los importes van en texto (euros) mientras se editan. */
@@ -60,32 +62,30 @@ export function stackOf(chips: ChipColor[]) {
   return chips.reduce((s, c) => s + (Number(c.value) || 0) * (Number(c.countPerPlayer) || 0), 0);
 }
 
-const SWATCH: Record<string, string> = {
-  blanco: '#f4f4f4', blanca: '#f4f4f4', rojo: '#d33', roja: '#d33', verde: '#2a9d4b', negro: '#222', negra: '#222', azul: '#2563eb', amarillo: '#facc15', rosa: '#ec4899',
-  morado: '#7c3aed', naranja: '#f97316', gris: '#9ca3af', white: '#f4f4f4', red: '#d33', green: '#2a9d4b', black: '#222', blue: '#2563eb',
-};
-
-/** Color de muestra para el nombre de una ficha ("roja" → rojo); si no lo conoce, usa el texto como color CSS. */
-export function swatchOf(color: string) {
-  return SWATCH[color.trim().toLowerCase()] ?? color;
-}
-
 @Component({
   selector: 'app-settings-editor',
   imports: [
     FormsModule, NgTemplateOutlet, TranslocoPipe, IonList, IonListHeader, IonItem, IonInput, IonLabel, IonNote, IonSelect, IonSelectOption,
-    IonButton, IonIcon, IonToggle, IonGrid, IonRow, IonCol, IonCheckbox,
+    ChipRow, BlindStairs, IonButton, IonIcon, IonToggle, IonGrid, IonRow, IonCol, IonCheckbox,
   ],
   templateUrl: './settings-editor.html',
   styles: `
-    .chip { width: 22px; height: 22px; border-radius: 50%; border: 3px dashed rgba(0,0,0,.35); flex: none; margin-right: 8px; }
     ion-grid { --ion-grid-column-padding: 2px; font-size: .9rem; }
     ion-row.head { color: var(--ion-color-medium); font-size: .75rem; }
     ion-row.break { background: var(--ion-color-light); }
     ion-input.small { --padding-start: 4px; min-height: 32px; text-align: right; }
-    .summary { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-    .mini { display: inline-flex; align-items: center; gap: 6px; font-family: var(--pc-display); font-weight: 600; }
-    .mini .pc-chip { width: 24px; height: 24px; }
+    ion-row .pc-chip { margin-right: 8px; }
+    .money { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 16px 20px; }
+    .money label { display: grid; gap: 2px; padding: 14px 18px; border-radius: var(--pc-radius); background: var(--pc-card); border: 1px solid var(--pc-card-border); color: var(--pc-muted); font-weight: 600; }
+    .money label:focus-within { border-color: var(--pc-gold); }
+    .euros { display: flex; align-items: baseline; gap: 6px; font-size: 1.5rem; }
+    .money input { min-width: 1.4ch; max-width: calc(100% - 30px); padding: 0; border: 0; outline: 0; background: none; color: var(--pc-ivory); font: 800 2.5rem/1.15 var(--pc-display); font-variant-numeric: tabular-nums; }
+    .modes { display: grid; gap: 8px; margin: 0 16px 20px; }
+    .mode-card { display: grid; gap: 4px; text-align: left; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--pc-card-border); background: var(--pc-card); color: var(--ion-text-color); font: inherit; cursor: pointer; }
+    .mode-card b { font-size: 1.08rem; font-weight: 650; }
+    .mode-card span { display: none; color: #4a4128; font-size: .92rem; line-height: 1.35; }
+    .mode-card.on { background: linear-gradient(160deg, #fffaf0, #f7ebcb); color: var(--pc-ink); border-color: transparent; }
+    .mode-card.on span { display: block; }
     .sum-bad { color: var(--ion-color-danger); }
   `,
 })
@@ -108,6 +108,7 @@ export class SettingsEditor {
   private ui = inject(Ui);
   private i18n = inject(TranslocoService);
 
+  modes = [PayoutMode.WinnerTakesAll, PayoutMode.TopPercent, PayoutMode.Cash];
   profiles = signal<ProfileDto[]>([]);
   gen = { startBig: 50, factor: 1.5, minutes: 20, count: 10, withAnte: false, breakEvery: 0, breakMinutes: 10 };
   showGenerator = signal(false);
@@ -159,6 +160,11 @@ export class SettingsEditor {
       const first = (kind === 'Prizes' ? list.find((p) => p.payoutMode === PayoutMode.Cash) : undefined) ?? list[0];
       if (first) this.loadProfile(first.id);
     }
+  }
+
+  /** Los perfiles que se ofrecen; en premios, solo los de porcentajes: los otros repartos ya se eligen con un toque. */
+  offered(kind: string) {
+    return this.profilesOf(kind).filter((p) => kind !== 'Prizes' || p.payoutMode === PayoutMode.TopPercent);
   }
 
   show(section: Section) {
