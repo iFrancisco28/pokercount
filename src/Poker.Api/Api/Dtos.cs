@@ -1,4 +1,5 @@
 using Poker.Api.Domain;
+using Poker.Api.Timer;
 
 namespace Poker.Api.Api;
 
@@ -25,7 +26,8 @@ public record MovementDto(Guid Id, MovementType Type, string? Description, Guid?
 public record MovementRequest(MovementType Type, Guid FromPersonId, Guid ToPersonId, long AmountCents, DateTimeOffset? Date, Guid? RecordedByPersonId, string? Description = null);
 
 // ---------- Registro ----------
-public record AuditEntryDto(long Id, DateTimeOffset At, string Account, Guid? PersonId, string? PersonName, string EntityType, Guid EntityId,
+/// <param name="Subject">De qué o de quién va el cambio: el nombre de la partida, del jugador, de la persona...</param>
+public record AuditEntryDto(long Id, DateTimeOffset At, Guid? PersonId, string? PersonName, string EntityType, Guid EntityId, string? Subject,
     AuditAction Action, string? Before, string? After);
 
 // ---------- Perfiles ----------
@@ -38,8 +40,10 @@ public record GameSummaryDto(Guid Id, string Name, GameStatus Status, PayoutMode
     int PlayerCount, long PotCents, bool IsDeleted);
 public record CreateGameRequest(string Name, List<Guid> PlayerPersonIds, PayoutMode PayoutMode, long BuyInCents, long RebuyCents,
     List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents);
+/// <param name="Revision">La que tenía la partida al abrir los ajustes: si ha cambiado, no se pisa.</param>
 public record GameSettingsRequest(string Name, PayoutMode PayoutMode, long BuyInCents, long RebuyCents,
-    List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents);
+    List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents, int? Revision = null);
+public record RevisionDto(int Revision);
 public record GamePlayerDto(Guid PersonId, string Name, int Rebuys, long? FinalChips, List<int> FinalChipCounts, int? OutOrder, int? Position, long PaidInCents,
     long? PayoutCents, long? NetCents);
 public record ClockDto(int LevelIndex, double ElapsedSeconds, double? RemainingSeconds, bool IsPaused, DateTimeOffset? NextChangeAt,
@@ -48,7 +52,7 @@ public record GameDto(Guid Id, Guid TricountId, string Name, GameStatus Status, 
     List<ChipColor> Chips, List<BlindLevel> Levels, List<int> PrizePercents, long StartingStack, long PotCents, long ExpectedChips,
     double ChipValueCents, long RebuyChips, bool AcceptChipMismatch,
     DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, Guid? MovementId, List<GamePlayerDto> Players, ClockDto Clock,
-    int ActiveTimerDevices, bool IsDeleted);
+    int ActiveTimerDevices, bool IsDeleted, int Revision);
 public record AddPlayerRequest(Guid PersonId);
 public record EditPlayerRequest(int Rebuys, long? FinalChips, int? OutOrder, List<int>? ChipCounts = null);
 public record RebuyRequest(int Delta);
@@ -64,6 +68,9 @@ public record PushKeyDto(string? PublicKey);
 public record RegisterDeviceRequest(Guid? DeviceId, string? PushEndpoint, string? P256dh, string? Auth);
 public record DeviceDto(Guid Id, bool HasPush, Guid? ActiveTimerGameId);
 public record TimerRequest(Guid DeviceId);
+/// <param name="DelaySeconds">Para que dé tiempo a bloquear el móvil antes de que llegue.</param>
+public record TestPushRequest(Guid DeviceId, int DelaySeconds = 0);
+public record TestPushResult(PushResult Result);
 public record HeartbeatResult(bool StillActive, ClockDto? Clock);
 public record ClientConfigDto(string? GoogleClientId, bool DevMode);
 public record SessionDto(string Email, string Name);

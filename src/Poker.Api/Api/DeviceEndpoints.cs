@@ -33,6 +33,11 @@ public static class DeviceEndpoints
                 if (!Uri.TryCreate(req.PushEndpoint, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !IsPushService(uri.Host)
                     || req.P256dh is not { Length: > 0 and < 200 } || req.Auth is not { Length: > 0 and < 100 })
                     throw new DomainException("Suscripción push no válida.");
+                // La misma suscripción en otro registro (se borraron los datos del navegador, o entró otra cuenta en este móvil): fuera,
+                // o los avisos llegarían repetidos.
+                await db.Devices.Where(d => d.PushEndpoint == req.PushEndpoint && d.Id != device.Id)
+                    .ExecuteUpdateAsync(s => s.SetProperty(d => d.PushEndpoint, (string?)null).SetProperty(d => d.PushP256dh, (string?)null)
+                        .SetProperty(d => d.PushAuth, (string?)null).SetProperty(d => d.ActiveTimerGameId, (Guid?)null));
                 device.PushEndpoint = req.PushEndpoint;
                 device.PushP256dh = req.P256dh;
                 device.PushAuth = req.Auth;
@@ -49,7 +54,11 @@ public static class DeviceEndpoints
             device.ActiveTimerGameId = game.Id;
             device.LastHeartbeat = games.Now;
             // Solo se avisa de los niveles que empiecen a partir de ahora.
-            game.LastNotifiedLevel = Math.Max(game.LastNotifiedLevel, Clock.State(game, games.Now).LevelIndex);
+            var level = Clock.State(game, games.Now).LevelIndex;
+            // (Si ya hay otro móvil esperando el aviso, se deja como está: lo mandará el programador.)
+            await db.Games.Where(x => x.Id == game.Id && x.LastNotifiedLevel < level
+                    && !db.Devices.Any(d => d.ActiveTimerGameId == x.Id && d.Id != device.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.LastNotifiedLevel, level));
             await db.SaveChangesAsync();
             signal.Wake();
             return await games.ToDto(game);
@@ -63,6 +72,23 @@ public static class DeviceEndpoints
             signal.Wake();
             return new DeviceDto(device.Id, device.PushEndpoint is not null, null);
         }).WithName("DeactivateTimer");
+
+        // Manda ahora mismo (o en unos segundos) las ciegas actuales a este móvil: sirve de primer aviso y para comprobar que llegan.
+        g.MapPost("/test-push", async (TestPushRequest req, AppDbContext db, Access access, IPushSender push, TimeProvider time) =>
+        {
+            var device = await Mine(db, access, req.DeviceId);
+            // Sin el token de la petición a propósito: al bloquear el móvil la conexión se puede cortar y el aviso tiene que salir igual.
+            if (req.DelaySeconds > 0) await Task.Delay(TimeSpan.FromSeconds(Math.Min(req.DelaySeconds, 20)), time);
+            var game = device.ActiveTimerGameId is { } id ? await db.Games.FirstOrDefaultAsync(x => x.Id == id && x.Status != GameStatus.Finished) : null;
+            var message = game is null ? PushTexts.Test() : PushTexts.Level(game, Clock.State(game, time.GetUtcNow()).LevelIndex);
+            var result = await push.Send(device, message, CancellationToken.None);
+            if (result == PushResult.Gone)
+            {
+                device.ForgetPush();
+                await db.SaveChangesAsync();
+            }
+            return new TestPushResult(result);
+        }).WithName("TestPush");
 
         // Aviso de vida: mantiene el servidor despierto y, tras un reinicio, hace que el programador recalcule.
         g.MapPost("/heartbeat", async (TimerRequest req, AppDbContext db, Access access, GameService games, TimerSignal signal) =>

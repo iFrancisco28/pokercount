@@ -11,18 +11,24 @@ import { addIcons } from 'ionicons';
 import {
   addCircleOutline, removeCircleOutline, pauseOutline, playOutline, playSkipForwardOutline, playSkipBackOutline, exitOutline,
   returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
-  walletOutline,
+  walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline,
 } from 'ionicons/icons';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { ApiClient, GameActionResult, GameDto, GamePlayerDto, PersonDto } from '../api/api-client';
 import { DurationPipe, MoneyPipe, balanceColor, toCents } from '../core/format';
 import { Avatar } from '../core/avatar';
+import { ScreenLock, onVisible } from '../core/live';
 import { LoadError } from '../core/load-error';
 import { Ui } from '../core/ui.service';
 import { advance } from '../game/local-clock';
 import { GameSettings, SettingsEditor, normalizeChip, normalizeLevel } from '../game/settings-editor';
 import { ChipCount, countChips } from '../game/chip-counter';
 import { TimerService } from '../timer/timer.service';
+
+/** Segundos entre tocar "Probar" y que llegue el aviso. */
+const PUSH_TEST_SECONDS = 8;
+/** Cada cuánto se mira si otro móvil ha cambiado la partida, mientras está a la vista. */
+const REFRESH_MS = 8000;
 
 @Component({
   selector: 'app-game',
@@ -42,11 +48,25 @@ import { TimerService } from '../timer/timer.service';
     .table.break { background: radial-gradient(120% 90% at 50% 0%, #2b5e86 0%, #173a57 60%, #0f2638 100%); }
     .table.paused .time { color: var(--pc-gold); animation: blink 1.6s ease-in-out infinite; }
     @keyframes blink { 50% { opacity: .45; } }
+    .big-clock {
+      position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vmin; text-align: center;
+      padding: env(safe-area-inset-top) 4vw env(safe-area-inset-bottom);
+      background: radial-gradient(90% 80% at 50% 35%, #1d7a4e 0%, #0f4a30 55%, #072418 100%);
+    }
+    .big-clock.break { background: radial-gradient(90% 80% at 50% 35%, #2b5e86 0%, #173a57 60%, #0b1b29 100%); }
+    .big-clock.paused .big-time { color: var(--pc-gold); animation: blink 1.6s ease-in-out infinite; }
+    .big-clock .level { font-size: clamp(1rem, 3.5vmin, 2rem); }
+    .big-clock .progress { width: min(80vw, 900px); height: 12px; }
+    .big-blinds { font-family: var(--pc-display); font-weight: 800; font-size: clamp(3rem, 15vw, 24vh); line-height: 1; color: #fff3cf; text-shadow: 0 6px 24px rgba(0,0,0,.45); }
+    .big-time { font-family: var(--pc-display); font-weight: 300; font-size: clamp(4.5rem, 24vw, 38vh); line-height: 1; font-variant-numeric: tabular-nums; }
+    .big-next { font-size: clamp(1rem, 3.5vmin, 1.8rem); color: rgba(255,255,255,.8); }
+    .big-clock .controls { margin-top: 2vmin; }
+    @media (prefers-reduced-motion: reduce) { .table.paused .time, .big-clock.paused .big-time { animation: none; } }
     .level { font-size: .8rem; color: rgba(255,255,255,.7); text-transform: uppercase; letter-spacing: .18em; }
     .blinds { font-family: var(--pc-display); font-size: 2.8rem; font-weight: 800; line-height: 1.1; margin: 6px 0 0; color: #fff3cf; text-shadow: 0 4px 14px rgba(0,0,0,.4); }
     .time { font-family: var(--pc-display); font-size: 4.4rem; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1.05; }
     .progress { height: 8px; margin: 8px 24px 4px; border-radius: 999px; background: rgba(0,0,0,.3); overflow: hidden; }
-    .progress span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f4e7c4, var(--pc-gold)); transition: width 1s linear; }
+    .progress span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f4e7c4, var(--pc-gold)); }
     .paused-badge { display: inline-block; margin-top: 6px; padding: 3px 12px; border-radius: 999px; background: var(--pc-gold); color: #1d1503; font-weight: 700; font-size: .85rem; }
     .next { color: rgba(255,255,255,.75); margin: 10px 0 2px; }
     .controls { display: flex; justify-content: center; align-items: center; gap: 4px; }
@@ -82,12 +102,18 @@ export class GamePage {
   fetchedAt = signal(Date.now());
   now = signal(Date.now());
   editing = signal<GameSettings | null>(null);
+  /** Versión de la partida al abrir los ajustes: si otro la cambia mientras tanto, el servidor avisa en vez de pisarla. */
+  private editingRevision = 0;
   /** Al cerrar: lo contado de cada uno que sigue en la mesa (null = sin contar). */
   finishing = signal<Record<string, ChipCount | null> | null>(null);
   busy = signal(false);
   /** No se ha podido cargar la partida. */
   failed = signal(false);
   color = balanceColor;
+  tableMode = signal(false);
+  private screen = new ScreenLock();
+  private inView = false;
+  private refreshing = false;
 
   local = computed(() => {
     const g = this.game();
@@ -129,14 +155,56 @@ export class GamePage {
     addIcons({
       addCircleOutline, removeCircleOutline, pauseOutline, playOutline, playSkipForwardOutline, playSkipBackOutline, exitOutline,
       returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
-      walletOutline,
+      walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline,
     });
     const tick = setInterval(() => this.now.set(Date.now()), 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(tick));
+    const poll = setInterval(() => this.refresh(), REFRESH_MS);
+    onVisible(() => this.refresh());
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(tick);
+      clearInterval(poll);
+      this.closeTable();
+    });
   }
 
   ionViewWillEnter() {
+    this.inView = true;
     this.load();
+  }
+
+  ionViewWillLeave() {
+    this.inView = false;
+    this.closeTable();
+  }
+
+  /** Si otro móvil ha tocado la partida (un rebuy, una pausa, el cierre), se ve aquí en unos segundos sin tener que refrescar. */
+  private async refresh() {
+    const g = this.game();
+    if (!g || !this.inView || this.refreshing || this.busy() || document.visibilityState !== 'visible') return;
+    this.refreshing = true;
+    try {
+      if ((await firstValueFrom(this.api.getGameRevision(g.id))).revision !== g.revision) {
+        const fresh = await firstValueFrom(this.api.getGame(g.id));
+        if (!this.busy()) this.set(fresh);
+      }
+    } catch {
+      /* sin red: se vuelve a intentar enseguida */
+    }
+    this.refreshing = false;
+  }
+
+  // ---------- Modo mesa ----------
+  openTable() {
+    this.tableMode.set(true);
+    this.screen.on();
+    document.documentElement.requestFullscreen?.().catch(() => undefined);
+  }
+
+  closeTable() {
+    if (!this.tableMode()) return;
+    this.tableMode.set(false);
+    this.screen.off();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
   }
 
   async load(event?: CustomEvent) {
@@ -144,6 +212,7 @@ export class GamePage {
     this.failed.set(!g);
     if (g) {
       this.set(g);
+      if (this.isMineActive() && this.isOpen()) void this.timer.connectPush();
       if (!this.people().length) {
         const t = await this.ui.run(this.api.getTricount(g.tricountId));
         if (t) this.people.set(t.people);
@@ -205,6 +274,16 @@ export class GamePage {
   async resumeTrack() {
     const g = this.game();
     if (g) await this.timer.resume(g);
+  }
+
+  /** Pide permiso (si falta) y manda un aviso de prueba con tiempo para bloquear el móvil. */
+  async tryPush() {
+    const permission = this.timer.push.askPermission(); // lo primero, dentro del toque
+    if (!(await permission) || !(await this.timer.connectPush())) return;
+    await this.ui.toast(this.i18n.translate('timer.pushTesting', { n: PUSH_TEST_SECONDS }), 'success', PUSH_TEST_SECONDS * 1000);
+    const result = await this.timer.testPush(PUSH_TEST_SECONDS).catch(() => 'Failed');
+    if (result === 'Sent') await this.ui.toast(this.i18n.translate('timer.pushSent'), 'success', 8000);
+    else await this.ui.toast(this.i18n.translate('timer.pushFailed'), 'danger', 6000);
   }
 
   // ---------- Jugadores ----------
@@ -269,6 +348,7 @@ export class GamePage {
   // ---------- Ajustes ----------
   editSettings() {
     const g = this.game()!;
+    this.editingRevision = g.revision;
     this.editing.set({
       name: g.name, payoutMode: g.payoutMode, buyIn: String(g.buyInCents / 100), rebuy: String(g.rebuyCents / 100),
       chips: structuredClone(g.chips), levels: structuredClone(g.levels), prizePercents: g.prizePercents.length ? [...g.prizePercents] : [60, 30, 10],
@@ -282,6 +362,7 @@ export class GamePage {
       name: s.name, payoutMode: s.payoutMode, buyInCents: toCents(s.buyIn), rebuyCents: toCents(s.rebuy || '0'),
       chips: s.chips.map(normalizeChip), levels: s.levels.map(normalizeLevel),
       prizePercents: s.payoutMode === 'TopPercent' ? s.prizePercents.map(Number) : undefined,
+      revision: this.editingRevision,
     }), this.i18n.translate('common.saved'));
     if (ok) this.editing.set(null);
   }

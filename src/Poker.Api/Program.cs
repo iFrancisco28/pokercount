@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using Poker.Api;
 using Poker.Api.Api;
 using Poker.Api.Auth;
 using Poker.Api.Data;
@@ -10,7 +11,7 @@ using Poker.Api.Timer;
 
 if (args.Contains("--generate-vapid"))
 {
-    var keys = WebPush.VapidHelper.GenerateVapidKeys();
+    var keys = WebPushSender.GenerateKeys();
     Console.WriteLine($"Push__PublicKey={keys.PublicKey}");
     Console.WriteLine($"Push__PrivateKey={keys.PrivateKey}");
     return;
@@ -33,8 +34,9 @@ services.AddDbContext<AppDbContext>((sp, o) => o
 services.AddScoped<Access>();
 services.AddScoped<GameService>();
 services.AddSingleton<TimerSignal>();
+services.AddSingleton<KeepAwake>();
 services.AddSingleton(config.GetSection("Push").Get<PushOptions>() ?? new PushOptions());
-services.AddSingleton<IPushSender, WebPushSender>();
+services.AddSingleton<IPushSender>(sp => new WebPushSender(sp.GetRequiredService<PushOptions>(), sp.GetRequiredService<ILogger<WebPushSender>>()));
 if (config.GetValue("Timer:Enabled", true)) services.AddHostedService<TimerScheduler>();
 
 services.AddEndpointsApiExplorer();
@@ -50,11 +52,17 @@ services.AddOpenApiDocument(o =>
         };
 });
 services.AddProblemDetails();
+services.AddRequestLimits(config);
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 128 * 1024); // aquí solo viaja JSON pequeño
 
 var app = builder.Build();
 
 // Errores de dominio → 400 con un mensaje legible; no encontrado → 404; sin permiso → 403.
-app.UseExceptionHandler(e => e.Run(async ctx =>
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    // En el registro solo quedan los fallos de verdad, no un "el importe debe ser mayor que 0".
+    SuppressDiagnosticsCallback = c => c.Exception is DomainException or NotFoundException or ForbiddenException or ConflictException or BadHttpRequestException,
+    ExceptionHandler = async ctx =>
 {
     var ex = ctx.Features.Get<IExceptionHandlerFeature>()?.Error;
     var (status, title) = ex switch
@@ -63,12 +71,13 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
         NotFoundException n => (404, n.Message),
         ForbiddenException f => (403, f.Message),
         BadHttpRequestException b => (400, "Petición no válida."),
-        DbUpdateConcurrencyException => (409, "Otra persona ha cambiado esto a la vez. Refresca."),
+        ConflictException c => (409, c.Message),
+        _ when ConcurrencyRetryFilter.IsConflict(ex) => (409, "Otra persona ha cambiado esto a la vez. Prueba otra vez."),
         _ => (500, "Error inesperado."),
     };
     ctx.Response.StatusCode = status;
     await Results.Problem(title: title, statusCode: status).ExecuteAsync(ctx);
-}));
+}});
 
 if (config.GetValue("Db:Migrate", true))
 {
@@ -76,32 +85,33 @@ if (config.GetValue("Db:Migrate", true))
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 
-app.UseDefaultFiles();
+app.UseSecurityHeaders();
 app.UseStaticFiles();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
+// La descripción de la API solo se publica en desarrollo; con ella se genera el cliente (scripts/gen-client.sh).
 if (app.Environment.IsDevelopment())
 {
     app.UseOpenApi();
     app.UseSwaggerUi();
 }
-else
-{
-    app.UseOpenApi(); // la descripción se usa para generar el cliente con NSwag
-}
 
 app.MapGet("/api/health", () => Results.Ok(new { ok = true })).AllowAnonymous().ExcludeFromDescription();
-app.MapGet("/api/config", (IConfiguration c) => new ClientConfigDto(c["Auth:GoogleClientId"], c.GetValue<bool>("Auth:DevMode")))
+var api = app.MapGroup("").AddEndpointFilter<ConcurrencyRetryFilter>();
+api.MapGet("/api/config", (IConfiguration c) => new ClientConfigDto(c["Auth:GoogleClientId"], c.GetValue<bool>("Auth:DevMode")))
     .AllowAnonymous().WithName("GetClientConfig").WithTags("Config");
-app.MapAuthEndpoints();
-app.MapTricountEndpoints();
-app.MapMovementEndpoints();
-app.MapProfileEndpoints();
-app.MapGameEndpoints();
-app.MapDeviceEndpoints();
+api.MapAuthEndpoints();
+api.MapAccountEndpoints();
+api.MapTricountEndpoints();
+api.MapMovementEndpoints();
+api.MapProfileEndpoints();
+api.MapGameEndpoints();
+api.MapDeviceEndpoints();
 
-// La web de Angular vive en wwwroot: cualquier ruta que no sea de la API devuelve index.html.
+// La web de Angular vive en wwwroot, comprimida al publicar. Cualquier ruta que no sea de la API devuelve index.html.
+app.MapStaticAssets();
 app.MapFallbackToFile("index.html").AllowAnonymous();
 app.MapFallback("/api/{**path}", () => Results.NotFound()).AllowAnonymous();
 

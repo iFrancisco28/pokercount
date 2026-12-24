@@ -3,17 +3,12 @@
     <ion-buttons slot="start"><ion-back-button defaultHref="/" /></ion-buttons>
     <ion-title>{{ tricount()?.name }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="share()" [attr.aria-label]="'settings.invite' | transloco"><ion-icon slot="icon-only" name="share-outline" /></ion-button>
+      <ion-button (click)="share()" [attr.aria-label]="'settings.invite' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="share-outline" /></ion-button>
     </ion-buttons>
   </ion-toolbar>
   <ion-toolbar>
-    <ion-segment [value]="tab()" (ionChange)="setTab($any($event.detail.value))" scrollable>
-      <ion-segment-button value="balances"><ion-label>{{ 'tabs.balances' | transloco }}</ion-label></ion-segment-button>
-      <ion-segment-button value="movements"><ion-label>{{ 'tabs.movements' | transloco }}</ion-label></ion-segment-button>
-      <ion-segment-button value="games"><ion-label>{{ 'tabs.games' | transloco }}</ion-label></ion-segment-button>
-      <ion-segment-button value="people"><ion-label>{{ 'tabs.people' | transloco }}</ion-label></ion-segment-button>
-      <ion-segment-button value="log"><ion-label>{{ 'tabs.log' | transloco }}</ion-label></ion-segment-button>
-      <ion-segment-button value="settings"><ion-label>{{ 'tabs.settings' | transloco }}</ion-label></ion-segment-button>
+    <ion-segment [value]="tab()" (ionChange)="setTab($any($event.detail.value))">
+      @for (x of tabs; track x) { <ion-segment-button [value]="x"><ion-label>{{ 'tabs.' + x | transloco }}</ion-label></ion-segment-button> }
     </ion-segment>
   </ion-toolbar>
 </ion-header>
@@ -34,7 +29,7 @@
               <div class="live-name">{{ g.name }}</div>
               <div class="text-muted">{{ 'games.mode.' + g.payoutMode | transloco }} · {{ g.potCents | money }}</div>
             </div>
-            <ion-icon name="play-outline" />
+            <ion-icon aria-hidden="true" name="play-outline" />
           </a>
         }
         <div class="section-title">{{ 'balances.title' | transloco }}</div>
@@ -64,7 +59,7 @@
                 <div class="pc-amount">{{ s.amountCents | money }}</div>
               </div>
             </div>
-            <ion-button size="small" (click)="markDone(s)"><ion-icon slot="start" name="checkmark-circle-outline" />{{ 'balances.markDone' | transloco }}</ion-button>
+            <ion-button size="small" (click)="markDone(s)"><ion-icon aria-hidden="true" slot="start" name="checkmark-circle-outline" />{{ 'balances.markDone' | transloco }}</ion-button>
           </div>
         } @empty {
           <div class="pc-empty"><div class="big">🎉</div>{{ 'balances.allSettled' | transloco }}</div>
@@ -73,12 +68,11 @@
 
       @case ('movements') {
         <div class="ion-padding-horizontal ion-padding-top">
-          <ion-button size="small" (click)="newMovement('Debt')"><ion-icon slot="start" name="add" />{{ 'movements.newDebt' | transloco }}</ion-button>
-          <ion-button size="small" fill="outline" (click)="newMovement('Reimbursement')"><ion-icon slot="start" name="add" />{{ 'movements.newReimbursement' | transloco }}</ion-button>
+          <ion-button size="small" (click)="newMovement('Debt')"><ion-icon aria-hidden="true" slot="start" name="add" />{{ 'movements.newDebt' | transloco }}</ion-button>
+          <ion-button size="small" fill="outline" (click)="newMovement('Reimbursement')"><ion-icon aria-hidden="true" slot="start" name="add" />{{ 'movements.newReimbursement' | transloco }}</ion-button>
         </div>
         <ion-list inset>
           @for (m of movements(); track m.id) {
-            <ion-item-sliding>
               <ion-item (click)="m.isDeleted ? null : editMovement(m)" [detail]="!m.isDeleted" button>
                 <ion-label class="ion-text-wrap">
                   @if (m.description) { <h2 class="concept" [style.text-decoration]="m.isDeleted ? 'line-through' : null">{{ m.description }}</h2> }
@@ -99,12 +93,6 @@
                   <ion-button slot="end" fill="outline" (click)="restoreMovement(m); $event.stopPropagation()">{{ 'common.restore' | transloco }}</ion-button>
                 }
               </ion-item>
-              @if (!m.isDeleted && m.type !== 'Game') {
-                <ion-item-options side="end">
-                  <ion-item-option color="danger" (click)="deleteMovement(m)"><ion-icon slot="icon-only" name="trash-outline" /></ion-item-option>
-                </ion-item-options>
-              }
-            </ion-item-sliding>
           } @empty {
             <ion-item><ion-note>{{ 'movements.empty' | transloco }}</ion-note></ion-item>
           }
@@ -116,7 +104,7 @@
 
       @case ('games') {
         <div class="ion-padding">
-          <ion-button expand="block" [routerLink]="['/t', t.id, 'new-game']"><ion-icon slot="start" name="add" />{{ 'games.new' | transloco }}</ion-button>
+          <ion-button expand="block" [routerLink]="['/t', t.id, 'new-game']"><ion-icon aria-hidden="true" slot="start" name="add" />{{ 'games.new' | transloco }}</ion-button>
         </div>
         <ion-list inset>
           @for (g of games(); track g.id) {
@@ -140,30 +128,27 @@
         </ion-item>
       }
 
-      @case ('people') {
-        <ion-list inset>
-          @for (p of people(); track p.id) {
-            <ion-item-sliding>
-              <ion-item button (click)="renamePerson(p)">
-                <app-avatar slot="start" [name]="p.name" [size]="34" />
-                <ion-label>
-                  {{ p.name }}
-                  <p>{{ (p.isMe ? 'people.you' : p.isLinked ? 'people.linked' : 'people.notLinked') | transloco }}</p>
-                </ion-label>
-                @if (!p.isMe && !p.isLinked) {
-                  <ion-button slot="end" fill="clear" size="small" (click)="chooseMe(p); $event.stopPropagation()">{{ 'people.thisIsMe' | transloco }}</ion-button>
-                }
-              </ion-item>
-              <ion-item-options side="end">
-                <ion-item-option color="danger" (click)="deletePerson(p)"><ion-icon slot="icon-only" name="trash-outline" /></ion-item-option>
-              </ion-item-options>
-            </ion-item-sliding>
-          }
-        </ion-list>
-        <div class="ion-padding-horizontal">
-          <ion-button expand="block" fill="outline" (click)="addPerson()"><ion-icon slot="start" name="add" />{{ 'people.add' | transloco }}</ion-button>
-          <ion-note>{{ 'people.hint' | transloco }}</ion-note>
+      @case ('group') {
+        <div class="ion-padding-horizontal ion-padding-top">
+          <ion-button expand="block" (click)="share()"><ion-icon aria-hidden="true" slot="start" name="share-outline" />{{ 'settings.share' | transloco }}</ion-button>
         </div>
+        <ion-list inset>
+          <ion-list-header>{{ 'tabs.people' | transloco }}</ion-list-header>
+          @for (p of people(); track p.id) {
+            <ion-item button [detail]="false" (click)="personMenu(p)">
+              <app-avatar slot="start" [name]="p.name" [size]="34" />
+              <ion-label>
+                {{ p.name }}
+                <p>{{ (p.isMe ? 'people.you' : p.isLinked ? 'people.linked' : 'people.notLinked') | transloco }}</p>
+              </ion-label>
+              <ion-icon aria-hidden="true" slot="end" name="ellipsis-horizontal" />
+            </ion-item>
+          }
+          <ion-item button [detail]="false" lines="none" (click)="addPerson()">
+            <ion-icon aria-hidden="true" slot="start" name="add" color="primary" /><ion-label color="primary">{{ 'people.add' | transloco }}</ion-label>
+          </ion-item>
+        </ion-list>
+        <p class="ion-padding-horizontal"><ion-note>{{ 'people.hint' | transloco }}</ion-note></p>
         @if (deletedPeople().length) {
           <ion-list inset>
             <ion-list-header>{{ 'common.deleted' | transloco }}</ion-list-header>
@@ -175,47 +160,16 @@
             }
           </ion-list>
         }
-      }
-
-      @case ('log') {
-        <p class="ion-padding-horizontal"><ion-note>{{ 'log.hint' | transloco }}</ion-note></p>
-        <ion-list inset>
-          @for (a of audit(); track a.id) {
-            <ion-item>
-              <ion-label class="ion-text-wrap">
-                <h3>{{ auditLabel(a) }}</h3>
-                <p>{{ a.at | date: 'd MMM y, HH:mm:ss' }} · {{ a.personName ?? '—' }} ({{ a.account }})</p>
-                @if (a.before) { <div class="json"><b>{{ 'log.before' | transloco }}</b>
-{{ pretty(a.before) }}</div> }
-                @if (a.after) { <div class="json"><b>{{ 'log.after' | transloco }}</b>
-{{ pretty(a.after) }}</div> }
-              </ion-label>
-            </ion-item>
-          }
-        </ion-list>
-        @if (!auditDone()) {
-          <ion-button fill="clear" expand="block" (click)="moreAudit()">{{ 'log.more' | transloco }}</ion-button>
-        }
-      }
-
-      @case ('settings') {
-        <ion-list inset>
-          <ion-list-header>{{ 'settings.invite' | transloco }}</ion-list-header>
-          <ion-item>
-            <ion-label class="ion-text-wrap"><p>{{ inviteLink() }}</p></ion-label>
-            <ion-button slot="end" fill="clear" (click)="copyLink()" [attr.aria-label]="'settings.copy' | transloco"><ion-icon slot="icon-only" name="copy-outline" /></ion-button>
-          </ion-item>
-          <ion-item button (click)="share()"><ion-icon slot="start" name="share-outline" /><ion-label>{{ 'settings.share' | transloco }}</ion-label></ion-item>
-          <ion-item button (click)="regenerate()"><ion-icon slot="start" name="refresh-outline" /><ion-label>{{ 'settings.regenerate' | transloco }}</ion-label></ion-item>
-        </ion-list>
         <ion-list inset>
           <ion-item [routerLink]="['/t', t.id, 'profiles']" detail>
             <ion-label>{{ 'settings.profiles' | transloco }} <p>{{ 'settings.profilesHint' | transloco }}</p></ion-label>
           </ion-item>
-        </ion-list>
-        <ion-list inset>
-          <ion-item button (click)="rename()"><ion-label>{{ 'settings.rename' | transloco }}</ion-label></ion-item>
-          <ion-item button (click)="deleteTricount()"><ion-label color="danger">{{ 'settings.delete' | transloco }}</ion-label></ion-item>
+          <ion-item [routerLink]="['/t', t.id, 'log']" detail>
+            <ion-label>{{ 'log.title' | transloco }} <p>{{ 'log.short' | transloco }}</p></ion-label>
+          </ion-item>
+          <ion-item button [detail]="false" (click)="rename()"><ion-label>{{ 'settings.rename' | transloco }}</ion-label></ion-item>
+          <ion-item button [detail]="false" (click)="regenerate()"><ion-label class="ion-text-wrap">{{ 'settings.regenerate' | transloco }}<p>{{ 'settings.regenerateHint' | transloco }}</p></ion-label></ion-item>
+          <ion-item button [detail]="false" lines="none" (click)="deleteTricount()"><ion-label color="danger">{{ 'settings.delete' | transloco }}</ion-label></ion-item>
         </ion-list>
       }
     }
@@ -267,6 +221,11 @@
               </ion-select>
             </ion-item>
           </ion-list>
+          @if (f.id) {
+            <div class="ion-padding-horizontal">
+              <ion-button expand="block" fill="clear" color="danger" (click)="deleteMovement(f.id)"><ion-icon aria-hidden="true" slot="start" name="trash-outline" />{{ 'movements.delete' | transloco }}</ion-button>
+            </div>
+          }
           @if (f.type === 'Debt') { <p class="ion-padding-horizontal"><ion-note>{{ 'movements.debtHint' | transloco }}</ion-note></p> }
         </ion-content>
       }

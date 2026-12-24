@@ -15,7 +15,7 @@ MSYS_NO_PATHCONV=1 docker run --rm \
     dotnet tool restore >/dev/null
     dotnet build src/Poker.Api -c Release -o /tmp/api -v q >/dev/null
     cd /tmp/api
-    ConnectionStrings__Db="Host=none" Db__Migrate=false Timer__Enabled=false ASPNETCORE_URLS=http://127.0.0.1:5099 dotnet Poker.Api.dll >/tmp/api.log 2>&1 &
+    ConnectionStrings__Db="Host=none" Db__Migrate=false Timer__Enabled=false ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:5099 dotnet Poker.Api.dll >/tmp/api.log 2>&1 &
     for i in $(seq 1 30); do curl -sf http://127.0.0.1:5099/swagger/v1/swagger.json -o /repo/web/openapi.json && break; sleep 1; done
     test -s /repo/web/openapi.json || (cat /tmp/api.log; exit 1)
     cd /work

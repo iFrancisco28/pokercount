@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, model, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   IonButton, IonCheckbox, IonCol, IonGrid, IonIcon, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonRow,
@@ -6,10 +7,11 @@ import {
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
-import { addCircleOutline, closeCircleOutline, flashOutline, saveOutline } from 'ionicons/icons';
+import { addCircleOutline, chevronUp, closeCircleOutline, createOutline, flashOutline, saveOutline } from 'ionicons/icons';
 import { ApiClient, BlindLevel, ChipColor, PayoutMode, ProfileDto, ProfileKind } from '../api/api-client';
 import { money, toCents } from '../core/format';
 import { Ui } from '../core/ui.service';
+import { levelsText } from './describe-change';
 
 /** Todo lo que se puede personalizar de una partida. Los importes van en texto (euros) mientras se editan. */
 export interface GameSettings {
@@ -71,7 +73,7 @@ export function swatchOf(color: string) {
 @Component({
   selector: 'app-settings-editor',
   imports: [
-    FormsModule, TranslocoPipe, IonList, IonListHeader, IonItem, IonInput, IonLabel, IonNote, IonSelect, IonSelectOption,
+    FormsModule, NgTemplateOutlet, TranslocoPipe, IonList, IonListHeader, IonItem, IonInput, IonLabel, IonNote, IonSelect, IonSelectOption,
     IonButton, IonIcon, IonToggle, IonGrid, IonRow, IonCol, IonCheckbox,
   ],
   templateUrl: './settings-editor.html',
@@ -81,6 +83,9 @@ export function swatchOf(color: string) {
     ion-row.head { color: var(--ion-color-medium); font-size: .75rem; }
     ion-row.break { background: var(--ion-color-light); }
     ion-input.small { --padding-start: 4px; min-height: 32px; text-align: right; }
+    .summary { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    .mini { display: inline-flex; align-items: center; gap: 6px; font-family: var(--pc-display); font-weight: 600; }
+    .mini .pc-chip { width: 24px; height: 24px; }
     .sum-bad { color: var(--ion-color-danger); }
   `,
 })
@@ -91,6 +96,11 @@ export class SettingsEditor {
   readonly showProfiles = input(true);
   /** Qué partes se muestran (en un perfil, solo la suya). */
   readonly sections = input<Section[]>(ALL);
+  /** Fichas y ciegas empiezan plegadas en un resumen: casi siempre son las mismas. */
+  readonly collapsible = input(false);
+  /** Los ajustes ya vienen puestos (los de la última partida): no se cambian por los del primer perfil. */
+  readonly keep = input(false);
+  private opened = signal(new Set<Section>());
   /** Perfil elegido de cada tipo en esta partida. */
   chosen = signal<Record<string, string>>({});
 
@@ -125,12 +135,23 @@ export class SettingsEditor {
   money = money;
 
   constructor() {
-    addIcons({ addCircleOutline, closeCircleOutline, flashOutline, saveOutline });
+    addIcons({ addCircleOutline, chevronUp, closeCircleOutline, createOutline, flashOutline, saveOutline });
   }
 
   async ngOnInit() {
     if (!this.showProfiles()) return;
     this.profiles.set((await this.ui.run(this.api.listProfiles(this.tricountId()))) ?? []);
+    if (this.keep()) {
+      // Si los ajustes coinciden con un perfil guardado, se dice cuál es.
+      const s = this.settings();
+      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+      const matches = (p: ProfileDto) =>
+        p.kind === ProfileKind.Chips ? same(p.chips.map(normalizeChip), s.chips.map(normalizeChip))
+          : p.kind === ProfileKind.Blinds ? same(p.levels.map(normalizeLevel), s.levels.map(normalizeLevel))
+            : p.payoutMode === s.payoutMode && (p.payoutMode !== PayoutMode.TopPercent || same(p.prizePercents, s.prizePercents));
+      this.chosen.set(Object.fromEntries(this.profiles().filter(matches).reverse().map((p) => [p.kind, p.id])));
+      return;
+    }
     // Se parte del primer perfil de cada tipo (los "Estándar" con los que nace el tricount).
     for (const kind of ['Chips', 'Blinds', 'Prizes']) {
       const list = this.profilesOf(kind);
@@ -143,6 +164,20 @@ export class SettingsEditor {
   show(section: Section) {
     return this.sections().includes(section);
   }
+
+  isOpen(section: Section) {
+    return !this.collapsible() || this.opened().has(section);
+  }
+
+  toggle(section: Section) {
+    this.opened.update((o) => {
+      const n = new Set(o);
+      n.has(section) ? n.delete(section) : n.add(section);
+      return n;
+    });
+  }
+
+  blindsSummary = computed(() => levelsText(this.settings().levels, (k) => this.i18n.translate(k)));
 
   profilesOf(kind: string) {
     return this.profiles().filter((p) => p.kind === kind);

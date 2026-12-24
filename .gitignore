@@ -487,3 +487,7 @@ $RECYCLE.BIN/
 web/node_modules/
 web/www/
 web/.angular/
+
+# La web compilada se copia aquí al publicar
+src/Poker.Api/wwwroot/
+*.dump

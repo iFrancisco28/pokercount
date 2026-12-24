@@ -40,6 +40,11 @@ export function planTrack(changeTimesMs: number[], nowMs: number): TrackPlan {
   return { beeps, length, loop: beeps.length === 0 };
 }
 
+/** Segundos que hay que adelantar la pista (o atrasar, si es negativo) para que vaya con el reloj. */
+export function driftSeconds(startMs: number, nowMs: number, currentTime: number): number {
+  return (nowMs - startMs) / 1000 - currentTime;
+}
+
 /** Genera el WAV (PCM sin signo de 8 bits, mono). */
 export function renderWav(plan: Pick<TrackPlan, 'beeps' | 'length'>, sampleRate = sampleRateFor(plan.length)): Uint8Array {
   const samples = Math.ceil(plan.length * sampleRate);

@@ -125,6 +125,8 @@ public class Game : ITricountScoped, ISoftDeletable
     public bool AcceptChipMismatch { get; set; }
     /// <summary>Último nivel del que se envió aviso push, para no repetirlo tras un reinicio.</summary>
     public int LastNotifiedLevel { get; set; }
+    /// <summary>Sube con cada cambio de la partida o de sus jugadores: detecta cambios a la vez y dice a los móviles si hay novedades.</summary>
+    public int Revision { get; set; }
     public bool IsDeleted { get; set; }
     public List<GamePlayer> Players { get; set; } = [];
 
@@ -155,6 +157,9 @@ public class Device
     public string? PushAuth { get; set; }
     public Guid? ActiveTimerGameId { get; set; }
     public DateTimeOffset? LastHeartbeat { get; set; }
+
+    /// <summary>La suscripción ya no existe: se olvida para no reintentar.</summary>
+    public void ForgetPush() => PushEndpoint = PushP256dh = PushAuth = null;
 }
 
 public enum AuditAction { Create, Edit, Delete, Restore }

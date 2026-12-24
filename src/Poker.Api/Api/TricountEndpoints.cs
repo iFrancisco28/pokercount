@@ -34,7 +34,7 @@ public static class TricountEndpoints
         g.MapPost("/", async (CreateTricountRequest req, AppDbContext db, Access access) =>
         {
             var email = access.Email;
-            var tricount = new Tricount { Name = Clean(req.Name, 100, "nombre del tricount"), CreatedByAccount = email, InviteCode = NewInviteCode() };
+            var tricount = new Tricount { Name = Clean(req.Name, 100, "nombre del grupo"), CreatedByAccount = email, InviteCode = NewInviteCode() };
             db.Tricounts.Add(tricount);
             db.People.Add(new Person { TricountId = tricount.Id, Name = Clean(req.MyName, 60, "tu nombre"), AccountEmail = email });
             db.Profiles.AddRange(Defaults.Profiles(tricount.Id));
@@ -48,7 +48,7 @@ public static class TricountEndpoints
         {
             await access.Member(id);
             var t = await db.Tricounts.FirstAsync(t => t.Id == id);
-            t.Name = Clean(req.Name, 100, "nombre del tricount");
+            t.Name = Clean(req.Name, 100, "nombre del grupo");
             await db.SaveChangesAsync();
             return await Detail(db, access, id);
         }).WithName("RenameTricount");
@@ -122,6 +122,17 @@ public static class TricountEndpoints
             return await Detail(db, access, id);
         }).WithName("RestorePerson");
 
+        // Quitar la cuenta de una persona: alguien eligió la que no era, o ya no tiene que entrar. Sus deudas y partidas se quedan.
+        g.MapPost("/{id:guid}/people/{personId:guid}/unlink", async (Guid id, Guid personId, AppDbContext db, Access access) =>
+        {
+            var me = await access.Member(id);
+            var person = await access.PersonIn(id, personId);
+            if (person.Id == me.Id) throw new DomainException("Esa persona eres tú. Para salir del grupo, elige antes otra persona o borra tu cuenta.");
+            person.AccountEmail = null;
+            await db.SaveChangesAsync();
+            return await Detail(db, access, id);
+        }).WithName("UnlinkPerson");
+
         // Cambiar quién eres en este tricount.
         g.MapPost("/{id:guid}/me", async (Guid id, ChooseMeRequest req, AppDbContext db, Access access) =>
         {
@@ -159,7 +170,7 @@ public static class TricountEndpoints
             if (req.PersonId is { } pid)
             {
                 var person = await db.People.FirstOrDefaultAsync(p => p.Id == pid && p.TricountId == t.Id)
-                             ?? throw new DomainException("Esa persona no está en este tricount.");
+                             ?? throw new DomainException("Esa persona no está en este grupo.");
                 if (person.AccountEmail is not null) throw new DomainException("Esa persona ya está vinculada a otra cuenta.");
                 person.AccountEmail = email;
             }

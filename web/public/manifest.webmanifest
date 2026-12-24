@@ -1,7 +1,7 @@
 {
   "name": "PokerCount",
   "short_name": "PokerCount",
-  "description": "Tricount de deudas y partidas de poker caseras",
+  "description": "Las cuentas y las partidas de poker con tus amigos",
   "lang": "es",
   "display": "standalone",
   "orientation": "portrait",

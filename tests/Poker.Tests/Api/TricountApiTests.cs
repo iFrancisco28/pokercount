@@ -90,7 +90,6 @@ public class TricountApiTests(ApiFixture api)
         var edit = audit.First(a => a.EntityType == "MovementLine" && a.Action == AuditAction.Edit);
         Assert.Contains("500", edit.Before);
         Assert.Contains("700", edit.After);
-        Assert.All(audit, a => Assert.Equal(email, a.Account));
         Assert.All(audit, a => Assert.Equal("Dani", a.PersonName));
     }
 

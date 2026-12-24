@@ -1,16 +1,19 @@
-import { Component, inject } from '@angular/core';
-import { IonApp, IonRouterOutlet, IonSpinner } from '@ionic/angular';
+import { Component, inject, signal } from '@angular/core';
+import { SwUpdate } from '@angular/service-worker';
+import { IonApp, IonButton, IonRouterOutlet, IonSpinner } from '@ionic/angular';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Connection } from './core/connection';
 
 @Component({
   selector: 'app-root',
-  imports: [IonApp, IonRouterOutlet, IonSpinner, TranslocoPipe],
+  imports: [IonApp, IonButton, IonRouterOutlet, IonSpinner, TranslocoPipe],
   template: `
     <ion-app>
       <ion-router-outlet />
       @if (connection.waking()) {
         <div class="waking" role="status"><ion-spinner name="crescent" />{{ 'connection.waking' | transloco }}</div>
+      } @else if (newVersion()) {
+        <div class="waking" role="status">{{ 'app.newVersion' | transloco }}<ion-button size="small" (click)="reload()">{{ 'app.update' | transloco }}</ion-button></div>
       }
     </ion-app>
   `,
@@ -25,4 +28,16 @@ import { Connection } from './core/connection';
 })
 export class App {
   connection = inject(Connection);
+  /** Hay una versión nueva descargada: se ofrece, sin recargar por sorpresa en mitad de una partida. */
+  newVersion = signal(false);
+
+  constructor() {
+    const updates = inject(SwUpdate);
+    updates.versionUpdates.subscribe((e) => e.type === 'VERSION_READY' && this.newVersion.set(true));
+    updates.unrecoverable.subscribe(() => this.reload());
+  }
+
+  reload() {
+    location.reload();
+  }
 }

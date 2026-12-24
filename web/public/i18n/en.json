@@ -1,6 +1,8 @@
 {
   "app": {
-    "name": "PokerCount"
+    "name": "PokerCount",
+    "newVersion": "A new version is ready.",
+    "update": "Update"
   },
   "common": {
     "me": "you",
@@ -17,30 +19,32 @@
     "deleted": "Deleted",
     "deletedRecoverable": "Deleted. It can be restored.",
     "showDeleted": "Also show deleted",
-    "nothing": "Nothing here"
+    "nothing": "Nothing here",
+    "yes": "yes",
+    "no": "no"
   },
   "login": {
-    "intro": "Debts and poker games with your friends, Tricount-style.",
+    "intro": "Debts and poker games with your friends.",
     "noGoogle": "Google sign-in is not configured on the server yet.",
     "devEmail": "Email (development mode)",
     "devEnter": "Enter",
     "devNote": "Development mode: no password, for testing only."
   },
   "home": {
-    "title": "Your tricounts",
+    "title": "Your groups",
     "logout": "Sign out",
     "hello": "Hi, {{name}}",
-    "empty": "You are not in any tricount yet. Create one or open the invite link you were sent.",
-    "create": "New tricount",
+    "empty": "You are not in any group yet. Create one or open the invite link you were sent.",
+    "create": "New group",
     "join": "Join with a link",
     "youAre": "You are {{name}}",
     "people": "{{n}} people",
-    "tricountName": "Tricount name",
+    "tricountName": "Group name",
     "myName": "Your name in it",
     "pasteLink": "Paste the invite link",
-    "showDeleted": "Show deleted tricounts",
+    "showDeleted": "Show deleted groups",
     "hideDeleted": "Hide deleted",
-    "deleted": "Deleted tricounts",
+    "deleted": "Deleted groups",
     "theyOweYou": "owed to you in total",
     "youOwe": "you owe in total",
     "allEven": "you're even with everyone"
@@ -55,11 +59,10 @@
   },
   "tabs": {
     "balances": "Balances",
-    "movements": "Movements",
     "games": "Games",
-    "people": "People",
-    "log": "Log",
-    "settings": "Settings"
+    "movements": "Movements",
+    "group": "Group",
+    "people": "People"
   },
   "balances": {
     "title": "Balances",
@@ -97,7 +100,8 @@
     "recordedByLabel": "Recorded by",
     "debtHint": "For older debts: who owes money to whom and how much.",
     "concept": "Description (optional)",
-    "conceptHint": "Saturday dinner, fuel..."
+    "conceptHint": "Saturday dinner, fuel...",
+    "delete": "Delete movement"
   },
   "people": {
     "add": "Add person",
@@ -107,9 +111,13 @@
     "linked": "Linked to an account",
     "notLinked": "No account",
     "thisIsMe": "This is me",
-    "thisIsMeQ": "Become {{name}} in this tricount? Your current person will be freed.",
+    "thisIsMeQ": "Become {{name}} in this group? Your current person will be freed.",
     "deleteQ": "Delete {{name}}? Only possible with a zero balance. It can be restored.",
-    "hint": "People are added by name, without accounts. Swipe to delete."
+    "hint": "Add people by name only; each one links their account by opening the invite. Tap someone to see their options.",
+    "options": "Options",
+    "delete": "Delete person",
+    "unlink": "Unlink account",
+    "unlinkQ": "The account used by “{{name}}” will no longer have access to the group. Debts and games stay. To keep them out, change the invite link too."
   },
   "games": {
     "new": "New game",
@@ -172,7 +180,7 @@
     "totalTime": "{{h}} h in total",
     "lastLevelHint": "the last level lasts until the game ends",
     "players": "Players",
-    "playersHint": "Not everyone in the tricount has to play.",
+    "playersHint": "Not everyone in the group has to play.",
     "start": "Start game",
     "badMoney": "Check the buy-in and rebuy.",
     "settings": "Game settings",
@@ -203,7 +211,7 @@
     "eliminate": "Eliminate",
     "eliminateQ": "Is {{name}} out? Their position is recorded.",
     "addPlayer": "Add player",
-    "nobodyElse": "Everyone in the tricount is already playing.",
+    "nobodyElse": "Everyone in the group is already playing.",
     "removePlayer": "Remove player",
     "removePlayerQ": "Remove {{name}} from the game?",
     "correct": "Correct {{name}}",
@@ -212,13 +220,13 @@
     "finalChips": "Final chips",
     "outOrder": "Exit order (1 = first to leave; empty = still in)",
     "finish": "Game over",
-    "finishQ": "End the game with {{name}} as the winner? It will be added to the tricount.",
+    "finishQ": "End the game with {{name}} as the winner? It will be added to the group.",
     "oneLeft": "{{n}} players are still in: eliminate everyone but the winner.",
     "countChips": "Count the chips of those still at the table.",
     "chipsCheck": "Counted {{counted}} of {{expected}}",
-    "finished": "Game closed and added to the tricount",
+    "finished": "Game closed and added to the group",
     "finishedAt": "Finished on {{d}}",
-    "correctHint": "If you correct something, the tricount movement is recalculated.",
+    "correctHint": "If you correct something, the group movement is recalculated.",
     "delete": "Delete game",
     "deleteQ": "It will be marked as deleted along with its movement. It can be restored.",
     "isDeleted": "This game is deleted.",
@@ -235,23 +243,50 @@
     "allCounted": "It adds up: all chips counted",
     "tooMany": "{{n}} points too many: check the count",
     "oneRebuy": "1 rebuy",
-    "seeBalances": "See tricount balances"
+    "seeBalances": "See group balances",
+    "levels": "levels",
+    "customize": "Change",
+    "likeLast": "Same as last time: “{{name}}”",
+    "useStandard": "Start fresh",
+    "tableMode": "Table mode",
+    "exitTable": "Exit"
   },
   "timer": {
     "onThisPhone": "Timer on this phone",
     "tapToResume": "The track is stopped. Tap here to make it play again.",
     "noneActive": "No phone has the timer on. Turn it on in yours to hear level changes.",
     "activeCount": "{{n}} phone(s) with the timer on.",
-    "pushOn": "New blinds notifications: on.",
-    "pushOff": "New blinds notifications: off (on iPhone, install the web app and allow notifications).",
     "battery": "Battery: {{start}}% at start, {{now}}% now.",
-    "hint": "It sounds with the phone locked and silenced. It uses some battery: each phone decides.",
-    "error": "The timer could not be turned on."
+    "hint": "It sounds with the phone locked and silent, and alerts you with the new blinds. Each phone decides.",
+    "error": "The timer could not be turned on.",
+    "push": {
+      "on": "Blind alerts: on",
+      "ask": "Blind alerts: off",
+      "denied": "Alerts are blocked",
+      "install": "Alerts: install the web app first",
+      "unsupported": "This browser cannot send alerts",
+      "failed": "Alerts could not be turned on",
+      "working": "Connecting alerts…"
+    },
+    "pushDetail": {
+      "on": "At every level change you will see the new blinds on the lock screen.",
+      "ask": "Turn them on to see the new blinds without unlocking your phone.",
+      "denied": "Tap the icon left of the address → Permissions → Notifications → Allow, then reload.",
+      "install": "On iPhone: Share → Add to Home Screen. Open it from that icon and turn on the timer.",
+      "unsupported": "On Android use Chrome; on iPhone, Safari with the web app installed.",
+      "failed": "Check your connection and try again.",
+      "working": "It takes a few seconds the first time."
+    },
+    "pushTry": "Test",
+    "pushEnable": "Turn on",
+    "pushTesting": "Lock your phone now: the alert arrives in {{n}} seconds.",
+    "pushSent": "Alert sent. If you did not see it, check in your phone settings that browser notifications are allowed and shown on the lock screen.",
+    "pushFailed": "The alert could not be sent. Try again."
   },
   "profiles": {
     "load": "Load profile",
     "save": "Save as profile",
-    "saveThese": "Save as tricount profile",
+    "saveThese": "Save as group profile",
     "name": "Profile name",
     "saved": "Profile saved",
     "kind": {
@@ -262,8 +297,13 @@
     "title": "Profiles",
     "custom": "Custom",
     "hint": "Pick a saved profile of each kind and tweak it just for this game.",
-    "pageHint": "Chips, blinds and prizes saved in the tricount. When creating a game they are copied and tweaked just for it. Swipe to duplicate or delete.",
-    "new": "New"
+    "pageHint": "Chips, blinds and prizes saved in the group. New games copy them, and changes there stay in that game.",
+    "new": "New",
+    "one": "Profile",
+    "duplicate": "Duplicate",
+    "delete": "Delete profile",
+    "deleteQ": "Delete “{{name}}”? Games that used it do not change.",
+    "deleted": "Profile deleted"
   },
   "log": {
     "hint": "Every change is kept here and cannot be edited or deleted.",
@@ -273,31 +313,35 @@
     "Create": "Created",
     "Edit": "Edited",
     "Delete": "Deleted",
-    "Restore": "Restored"
+    "Restore": "Restored",
+    "title": "Change log",
+    "short": "Who changed what, and when",
+    "system": "The app"
   },
   "entity": {
-    "Tricount": "tricount",
+    "Tricount": "group",
     "Person": "person",
     "Movement": "movement",
-    "MovementLine": "movement line",
+    "MovementLine": "amount for",
     "Profile": "profile",
     "Game": "game",
-    "GamePlayer": "game player"
+    "GamePlayer": "player"
   },
   "settings": {
     "invite": "Invite",
     "copy": "Copy",
     "copied": "Link copied",
-    "share": "Share link",
+    "share": "Invite with a link",
     "shareText": "Join “{{name}}” on PokerCount",
-    "regenerate": "Revoke link and create another",
+    "regenerate": "Change the invite link",
     "regenerateQ": "The current link will stop working.",
     "profiles": "Saved profiles",
     "noProfiles": "They are saved from the new game form.",
     "rename": "Rename",
-    "delete": "Delete tricount",
+    "delete": "Delete group",
     "deleteQ": "It will be marked as deleted for everyone. It can be restored from the list.",
-    "profilesHint": "Create and edit chips, blinds and prizes"
+    "profilesHint": "Create and edit chips, blinds and prizes",
+    "regenerateHint": "The current link will stop working."
   },
   "count": {
     "byChips": "By chips",
@@ -315,5 +359,36 @@
     "waking": "The server is waking up. It may take a minute.",
     "failed": "The data couldn't be loaded.",
     "retry": "Try again"
+  },
+  "field": {
+    "Name": "Name",
+    "Description": "Concept",
+    "Type": "Type",
+    "Date": "Date",
+    "PersonId": "Person",
+    "AmountCents": "Amount",
+    "Status": "Status",
+    "PayoutMode": "Payout",
+    "BuyInCents": "Buy-in",
+    "RebuyCents": "Rebuy",
+    "PrizePercents": "Prizes",
+    "Chips": "Chips",
+    "Levels": "Blinds",
+    "Rebuys": "Rebuys",
+    "FinalChips": "Final points",
+    "OutOrder": "Exit order",
+    "Linked": "Linked",
+    "RecordedByPersonId": "Recorded by"
+  },
+  "account": {
+    "title": "Your account",
+    "export": "Download my data",
+    "exportHint": "A file with your groups, movements and games.",
+    "privacy": "Privacy",
+    "delete": "Delete my account",
+    "deleteHint": "Your email is erased everywhere. This cannot be undone.",
+    "deleteQ": "Your email will be erased from every group and you will lose access. In shared groups your name stays, so that everyone else’s balances still add up. Groups where nobody else has an account are deleted completely, including their games. This cannot be undone.",
+    "deleteYes": "Delete forever",
+    "deleted": "Account deleted."
   }
 }

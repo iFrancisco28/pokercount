@@ -174,6 +174,10 @@ namespace Poker.Api.Data.Migrations
                     b.Property<long>("RebuyCents")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -263,7 +267,8 @@ namespace Poker.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GameId");
+                    b.HasIndex("GameId")
+                        .IsUnique();
 
                     b.HasIndex("TricountId");
 
@@ -320,7 +325,11 @@ namespace Poker.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TricountId", "AccountEmail");
+                    b.HasIndex("AccountEmail");
+
+                    b.HasIndex("TricountId", "AccountEmail")
+                        .IsUnique()
+                        .HasFilter("\"AccountEmail\" IS NOT NULL AND NOT \"IsDeleted\"");
 
                     b.ToTable("People");
                 });

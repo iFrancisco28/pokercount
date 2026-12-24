@@ -1,7 +1,6 @@
 import { Component, inject, input, signal } from '@angular/core';
 import {
-  IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonItemOption, IonItemOptions,
-  IonItemSliding, IonLabel, IonList, IonListHeader, IonModal, IonNote, IonTitle, IonToolbar,
+  IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonModal, IonNote, IonTitle, IonToolbar,
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
@@ -24,7 +23,7 @@ const SECTION: Record<ProfileKind, Section> = { Chips: 'chips', Blinds: 'blinds'
   selector: 'app-profiles',
   imports: [
     TranslocoPipe, SettingsEditor, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonButton, IonIcon, IonContent,
-    IonList, IonListHeader, IonItem, IonLabel, IonNote, IonItemSliding, IonItemOptions, IonItemOption, IonModal, IonInput,
+    IonList, IonItem, IonLabel, IonNote, IonModal, IonInput,
   ],
   template: `
     <ion-header>
@@ -36,21 +35,15 @@ const SECTION: Record<ProfileKind, Section> = { Chips: 'chips', Blinds: 'blinds'
     <ion-content>
       <p class="ion-padding-horizontal"><ion-note>{{ 'profiles.pageHint' | transloco }}</ion-note></p>
       @for (kind of kinds; track kind) {
+        <div class="head">
+          <h2>{{ 'profiles.kind.' + kind | transloco }}</h2>
+          <ion-button size="small" fill="outline" (click)="create(kind)"><ion-icon aria-hidden="true" slot="start" name="add" />{{ 'profiles.new' | transloco }}</ion-button>
+        </div>
         <ion-list inset>
-          <ion-list-header>
-            {{ 'profiles.kind.' + kind | transloco }}
-            <ion-button size="small" (click)="create(kind)"><ion-icon slot="start" name="add" />{{ 'profiles.new' | transloco }}</ion-button>
-          </ion-list-header>
           @for (p of of(kind); track p.id) {
-            <ion-item-sliding>
-              <ion-item button detail (click)="edit(p)">
-                <ion-label>{{ p.name }} <p>{{ summary(p) }}</p></ion-label>
-              </ion-item>
-              <ion-item-options side="end">
-                <ion-item-option color="medium" (click)="duplicate(p)"><ion-icon slot="icon-only" name="copy-outline" /></ion-item-option>
-                <ion-item-option color="danger" (click)="remove(p)"><ion-icon slot="icon-only" name="trash-outline" /></ion-item-option>
-              </ion-item-options>
-            </ion-item-sliding>
+            <ion-item button detail (click)="edit(p)">
+              <ion-label class="ion-text-wrap">{{ p.name }} <p>{{ summary(p) }}</p></ion-label>
+            </ion-item>
           } @empty {
             <ion-item><ion-note>{{ 'common.nothing' | transloco }}</ion-note></ion-item>
           }
@@ -75,11 +68,21 @@ const SECTION: Record<ProfileKind, Section> = { Chips: 'chips', Blinds: 'blinds'
               </ion-list>
               <app-settings-editor [settings]="e.settings" (settingsChange)="setSettings($event)" [tricountId]="id()"
                 [showProfiles]="false" [sections]="[section(e.kind)]" />
+              @if (e.id) {
+                <div class="ion-padding-horizontal">
+                  <ion-button expand="block" fill="outline" (click)="duplicate(e.id)"><ion-icon aria-hidden="true" slot="start" name="copy-outline" />{{ 'profiles.duplicate' | transloco }}</ion-button>
+                  <ion-button expand="block" fill="clear" color="danger" (click)="remove(e.id)"><ion-icon aria-hidden="true" slot="start" name="trash-outline" />{{ 'profiles.delete' | transloco }}</ion-button>
+                </div>
+              }
             </ion-content>
           }
         </ng-template>
       </ion-modal>
     </ion-content>
+  `,
+  styles: `
+    .head { display: flex; justify-content: space-between; align-items: center; margin: 22px 20px 0; }
+    h2 { margin: 0; font-size: 1.15rem; font-weight: 650; color: var(--pc-gold); }
   `,
 })
 export class ProfilesPage {
@@ -141,8 +144,9 @@ export class ProfilesPage {
     this.editing.set({ id: copy ? undefined : p.id, kind: p.kind, name: copy ? `${p.name} (2)` : p.name, settings: s });
   }
 
-  duplicate(p: ProfileDto) {
-    this.edit(p, true);
+  duplicate(id: string) {
+    const p = this.profiles().find((x) => x.id === id);
+    if (p) this.edit(p, true);
   }
 
   setName(name: string) {
@@ -173,9 +177,10 @@ export class ProfilesPage {
     }
   }
 
-  async remove(p: ProfileDto) {
-    if (!(await this.ui.confirm(this.i18n.translate('common.delete'), p.name, this.i18n.translate('common.delete')))) return;
-    await this.ui.run(this.api.deleteProfile(this.id(), p.id), this.i18n.translate('common.deletedRecoverable'));
+  async remove(id: string) {
+    if (!(await this.ui.confirm(this.i18n.translate('profiles.delete'), this.i18n.translate('profiles.deleteQ', { name: this.editing()?.name }), this.i18n.translate('common.delete')))) return;
+    await this.ui.run(this.api.deleteProfile(this.id(), id), this.i18n.translate('profiles.deleted'));
+    this.editing.set(null);
     this.load();
   }
 }

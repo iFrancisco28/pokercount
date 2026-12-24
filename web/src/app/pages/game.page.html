@@ -4,7 +4,8 @@
     <ion-title>{{ game()?.name }}</ion-title>
     @if (game() && !game()!.isDeleted) {
       <ion-buttons slot="end">
-        <ion-button (click)="editSettings()" [attr.aria-label]="'game.settings' | transloco"><ion-icon slot="icon-only" name="settings-outline" /></ion-button>
+        @if (isOpen()) { <ion-button (click)="openTable()" [attr.aria-label]="'game.tableMode' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="expand-outline" /></ion-button> }
+        <ion-button (click)="editSettings()" [attr.aria-label]="'game.settings' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="settings-outline" /></ion-button>
       </ion-buttons>
     }
   </ion-toolbar>
@@ -40,13 +41,13 @@
             <p class="next">{{ 'game.lastLevel' | transloco }}</p>
           }
           <div class="controls">
-            <ion-button fill="clear" (click)="shift(-1)" [disabled]="busy()" [attr.aria-label]="'game.prevLevel' | transloco"><ion-icon slot="icon-only" name="play-skip-back-outline" /></ion-button>
+            <ion-button fill="clear" (click)="shift(-1)" [disabled]="busy()" [attr.aria-label]="'game.prevLevel' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="play-skip-back-outline" /></ion-button>
             @if (c.paused) {
-              <ion-button class="main" (click)="resume()" [disabled]="busy()"><ion-icon slot="start" name="play-outline" />{{ 'game.resume' | transloco }}</ion-button>
+              <ion-button class="main" (click)="resume()" [disabled]="busy()"><ion-icon aria-hidden="true" slot="start" name="play-outline" />{{ 'game.resume' | transloco }}</ion-button>
             } @else {
-              <ion-button class="main" fill="outline" (click)="pause()" [disabled]="busy()"><ion-icon slot="start" name="pause-outline" />{{ 'game.pause' | transloco }}</ion-button>
+              <ion-button class="main" fill="outline" (click)="pause()" [disabled]="busy()"><ion-icon aria-hidden="true" slot="start" name="pause-outline" />{{ 'game.pause' | transloco }}</ion-button>
             }
-            <ion-button fill="clear" (click)="shift(1)" [disabled]="busy()" [attr.aria-label]="'game.nextLevel' | transloco"><ion-icon slot="icon-only" name="play-skip-forward-outline" /></ion-button>
+            <ion-button fill="clear" (click)="shift(1)" [disabled]="busy()" [attr.aria-label]="'game.nextLevel' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="play-skip-forward-outline" /></ion-button>
           </div>
         </div>
       }
@@ -54,14 +55,27 @@
       <!-- Temporizador en este móvil -->
       <ion-list inset>
         <ion-item>
-          <ion-icon slot="start" name="volume-high-outline" />
+          <ion-icon aria-hidden="true" slot="start" name="volume-high-outline" />
           <ion-toggle [checked]="isMineActive()" (ionChange)="toggleTimer($event.detail.checked)">
             {{ 'timer.onThisPhone' | transloco }}
           </ion-toggle>
         </ion-item>
         @if (isMineActive() && !timer.playing()) {
           <ion-item color="warning" button (click)="resumeTrack()">
-            <ion-icon slot="start" name="warning-outline" /><ion-label class="ion-text-wrap">{{ 'timer.tapToResume' | transloco }}</ion-label>
+            <ion-icon aria-hidden="true" slot="start" name="warning-outline" /><ion-label class="ion-text-wrap">{{ 'timer.tapToResume' | transloco }}</ion-label>
+          </ion-item>
+        }
+        @if (isMineActive()) {
+          @let push = timer.push.state();
+          <ion-item>
+            <ion-icon aria-hidden="true" slot="start" [name]="push === 'on' || push === 'working' ? 'notifications-outline' : 'notifications-off-outline'" [color]="push === 'on' ? 'success' : push === 'working' ? 'medium' : 'warning'" />
+            <ion-label class="ion-text-wrap">
+              {{ 'timer.push.' + push | transloco }}
+              <p>{{ 'timer.pushDetail.' + push | transloco }}</p>
+            </ion-label>
+            @if (push === 'on' || push === 'ask' || push === 'failed') {
+              <ion-button slot="end" size="small" [fill]="push === 'on' ? 'outline' : 'solid'" (click)="tryPush()">{{ (push === 'on' ? 'timer.pushTry' : 'timer.pushEnable') | transloco }}</ion-button>
+            }
           </ion-item>
         }
         @if (timer.lastError(); as err) {
@@ -75,7 +89,6 @@
               <p>{{ 'timer.activeCount' | transloco: { n: g.activeTimerDevices } }}</p>
             }
             @if (isMineActive()) {
-              <p>{{ (timer.pushEnabled() ? 'timer.pushOn' : 'timer.pushOff') | transloco }}</p>
               @if (timer.battery().start !== undefined) {
                 <p>{{ 'timer.battery' | transloco: { start: timer.battery().start, now: timer.battery().now ?? '—' } }}</p>
               }
@@ -125,17 +138,17 @@
           </ion-label>
           @if (isOpen()) {
             <div slot="end" class="rebuys">
-              <ion-button fill="clear" size="small" (click)="rebuy(p, -1)" [disabled]="busy() || p.rebuys === 0" [attr.aria-label]="'game.removeRebuy' | transloco"><ion-icon slot="icon-only" name="remove-circle-outline" /></ion-button>
+              <ion-button fill="clear" size="small" (click)="rebuy(p, -1)" [disabled]="busy() || p.rebuys === 0" [attr.aria-label]="'game.removeRebuy' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="remove-circle-outline" /></ion-button>
               <span class="rebuy-count" [attr.aria-label]="'game.rebuysN' | transloco: { n: p.rebuys }">{{ p.rebuys }}</span>
-              <ion-button fill="clear" size="small" (click)="rebuy(p, 1)" [disabled]="busy()" [attr.aria-label]="'game.addRebuy' | transloco"><ion-icon slot="icon-only" name="add-circle-outline" /></ion-button>
+              <ion-button fill="clear" size="small" (click)="rebuy(p, 1)" [disabled]="busy()" [attr.aria-label]="'game.addRebuy' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="add-circle-outline" /></ion-button>
               @if (p.outOrder == null) {
                 <ion-button fill="outline" size="small" color="danger" (click)="out(p)" [disabled]="busy()">{{ (g.payoutMode === 'Cash' ? 'game.leave' : 'game.out') | transloco }}</ion-button>
               } @else {
-                <ion-button fill="outline" size="small" (click)="back(p)" [disabled]="busy()"><ion-icon slot="icon-only" name="return-up-back-outline" /></ion-button>
+                <ion-button fill="outline" size="small" (click)="back(p)" [disabled]="busy()"><ion-icon aria-hidden="true" slot="icon-only" name="return-up-back-outline" /></ion-button>
               }
             </div>
           } @else {
-            <ion-button slot="end" fill="clear" size="small" (click)="correct(p)" [attr.aria-label]="'game.correctShort' | transloco"><ion-icon slot="icon-only" name="create-outline" /></ion-button>
+            <ion-button slot="end" fill="clear" size="small" (click)="correct(p)" [attr.aria-label]="'game.correctShort' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="create-outline" /></ion-button>
           }
         </ion-item>
       }
@@ -143,18 +156,18 @@
 
     @if (isOpen()) {
       <div class="ion-padding">
-        <ion-button expand="block" fill="outline" (click)="addPlayer()"><ion-icon slot="start" name="person-add-outline" />{{ 'game.addPlayer' | transloco }}</ion-button>
-        <ion-button expand="block" (click)="finish()" [disabled]="busy()"><ion-icon slot="start" name="trophy-outline" />{{ 'game.finish' | transloco }}</ion-button>
+        <ion-button expand="block" fill="outline" (click)="addPlayer()"><ion-icon aria-hidden="true" slot="start" name="person-add-outline" />{{ 'game.addPlayer' | transloco }}</ion-button>
+        <ion-button expand="block" (click)="finish()" [disabled]="busy()"><ion-icon aria-hidden="true" slot="start" name="trophy-outline" />{{ 'game.finish' | transloco }}</ion-button>
       </div>
     } @else {
       <div class="ion-padding">
-        <ion-button expand="block" [routerLink]="['/t', g.tricountId]"><ion-icon slot="start" name="wallet-outline" />{{ 'game.seeBalances' | transloco }}</ion-button>
+        <ion-button expand="block" [routerLink]="['/t', g.tricountId]"><ion-icon aria-hidden="true" slot="start" name="wallet-outline" />{{ 'game.seeBalances' | transloco }}</ion-button>
       </div>
       <p class="ion-padding-horizontal"><ion-note>{{ 'game.finishedAt' | transloco: { d: (g.finishedAt | date: 'd MMM y, HH:mm') } }} · {{ 'game.correctHint' | transloco }}</ion-note></p>
     }
     @if (!g.isDeleted) {
       <div class="ion-padding">
-        <ion-button expand="block" fill="clear" color="danger" (click)="remove()"><ion-icon slot="start" name="trash-outline" />{{ 'game.delete' | transloco }}</ion-button>
+        <ion-button expand="block" fill="clear" color="danger" (click)="remove()"><ion-icon aria-hidden="true" slot="start" name="trash-outline" />{{ 'game.delete' | transloco }}</ion-button>
       </div>
     }
   }
@@ -172,7 +185,7 @@
       <ion-content>
         @if (editing(); as s) {
           <p class="ion-padding-horizontal"><ion-note>{{ 'game.settingsHint' | transloco }}</ion-note></p>
-          <app-settings-editor [settings]="s" (settingsChange)="editing.set($event)" [tricountId]="game()!.tricountId" [showProfiles]="false" />
+          <app-settings-editor [settings]="s" (settingsChange)="editing.set($event)" [tricountId]="game()!.tricountId" [showProfiles]="false" [collapsible]="true" />
         }
       </ion-content>
     </ng-template>
@@ -238,3 +251,27 @@
     </ng-template>
   </ion-modal>
 </ion-content>
+
+<!-- Modo mesa: el reloj a pantalla completa, para dejar un móvil o una tablet a la vista de todos -->
+@if (tableMode() && isOpen()) {
+  @if (local(); as c) {
+    <div class="big-clock" [class.paused]="c.paused" [class.break]="level()?.big === 0" role="dialog" [attr.aria-label]="'game.tableMode' | transloco">
+      <div class="level">{{ 'game.levelOf' | transloco: { n: c.levelIndex + 1, total: game()!.levels.length } }}</div>
+      <div class="big-blinds">{{ blindsText(level()) }}</div>
+      <div class="big-time">{{ c.remaining | duration }}</div>
+      <div class="progress"><span [style.width.%]="levelProgress()"></span></div>
+      <div class="big-next">
+        @if (nextLevel(); as n) { {{ 'game.next' | transloco }}: <b>{{ blindsText(n) }}</b> } @else { {{ 'game.lastLevel' | transloco }} }
+        · {{ 'game.pot' | transloco }} <b>{{ game()!.potCents | money }}</b> · <b>{{ stillIn().length }}</b> {{ 'game.stillIn' | transloco }}
+      </div>
+      <div class="controls">
+        @if (c.paused) {
+          <ion-button (click)="resume()" [disabled]="busy()"><ion-icon aria-hidden="true" slot="start" name="play-outline" />{{ 'game.resume' | transloco }}</ion-button>
+        } @else {
+          <ion-button fill="outline" (click)="pause()" [disabled]="busy()"><ion-icon aria-hidden="true" slot="start" name="pause-outline" />{{ 'game.pause' | transloco }}</ion-button>
+        }
+        <ion-button fill="clear" (click)="closeTable()"><ion-icon aria-hidden="true" slot="start" name="contract-outline" />{{ 'game.exitTable' | transloco }}</ion-button>
+      </div>
+    </div>
+  }
+}

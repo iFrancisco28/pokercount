@@ -22,14 +22,34 @@ public class TimerSignal
 }
 
 /// <summary>
+/// Mantiene despierto el servidor gratuito mientras haya una partida con ciegas por anunciar. Azure lo duerme si no recibe visitas, y
+/// entonces no habría quien mandara el aviso; con los móviles bloqueados no se puede contar con que ellos llamen.
+/// </summary>
+public class KeepAwake(ILogger<KeepAwake> log)
+{
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    /// <summary>Solo existe en Azure App Service.</summary>
+    private readonly string? _host = Environment.GetEnvironmentVariable("WEBSITE_HOSTNAME");
+
+    public virtual async Task Ping(CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(_host)) return;
+        try { using var _ = await _http.GetAsync($"https://{_host}/api/health", ct); }
+        catch (Exception ex) when (!ct.IsCancellationRequested) { log.LogWarning("No se pudo mantener despierto el servidor: {Error}", ex.Message); }
+    }
+}
+
+/// <summary>
 /// Servicio en segundo plano: calcula la hora del siguiente cambio de nivel de las partidas con algún móvil activo,
 /// duerme hasta entonces y envía el aviso push con las ciegas nuevas. No guarda nada en memoria que no se pueda
 /// recalcular: tras un reinicio lo saca todo de la base de datos.
 /// </summary>
-public class TimerScheduler(IServiceScopeFactory scopes, TimerSignal signal, TimeProvider time, ILogger<TimerScheduler> log, IPushSender push) : BackgroundService
+public class TimerScheduler(IServiceScopeFactory scopes, TimerSignal signal, TimeProvider time, ILogger<TimerScheduler> log, IPushSender push, KeepAwake awake) : BackgroundService
 {
     /// <summary>Como mucho se duerme esto, por si algo cambia sin avisar.</summary>
     private static readonly TimeSpan MaxSleep = TimeSpan.FromMinutes(10);
+    /// <summary>Con ciegas pendientes de anunciar se despierta antes, para que Azure no duerma el servidor.</summary>
+    private static readonly TimeSpan AwakeSleep = TimeSpan.FromMinutes(4);
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
@@ -38,7 +58,13 @@ public class TimerScheduler(IServiceScopeFactory scopes, TimerSignal signal, Tim
             TimeSpan sleep;
             try
             {
-                sleep = await Tick(ct);
+                var next = await Tick(ct);
+                sleep = next ?? MaxSleep;
+                if (next is not null)
+                {
+                    await awake.Ping(ct);
+                    if (sleep > AwakeSleep) sleep = AwakeSleep;
+                }
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
@@ -51,50 +77,44 @@ public class TimerScheduler(IServiceScopeFactory scopes, TimerSignal signal, Tim
         }
     }
 
-    /// <summary>Envía los avisos pendientes y devuelve cuánto dormir hasta el siguiente cambio.</summary>
-    public async Task<TimeSpan> Tick(CancellationToken ct)
+    /// <summary>Envía los avisos pendientes y devuelve cuánto falta para el siguiente cambio (null si no hay ninguno por anunciar).</summary>
+    public async Task<TimeSpan?> Tick(CancellationToken ct)
     {
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var now = time.GetUtcNow();
-        var since = now - GameService.HeartbeatTimeout;
 
-        var devices = await db.Devices.Where(d => d.ActiveTimerGameId != null && d.LastHeartbeat > since).ToListAsync(ct);
-        if (devices.Count == 0) return MaxSleep;
+        // Todos los que lo activaron, aunque lleven rato sin dar señales: un móvil bloqueado es justo el que necesita el aviso.
+        var devices = await db.Devices.Where(d => d.ActiveTimerGameId != null).ToListAsync(ct);
+        if (devices.Count == 0) return null;
 
         var gameIds = devices.Select(d => d.ActiveTimerGameId!.Value).Distinct().ToList();
-        var games = await db.Games.Where(g => gameIds.Contains(g.Id) && g.Status != GameStatus.Finished).ToListAsync(ct);
+        var games = await db.Games.AsNoTracking().Where(g => gameIds.Contains(g.Id) && g.Status != GameStatus.Finished).ToListAsync(ct);
 
         DateTimeOffset? next = null;
         foreach (var game in games)
         {
             var state = Clock.State(game, now);
-            if (state.LevelIndex > game.LastNotifiedLevel)
+            // Se apunta antes de avisar y con una sola orden: ni se repite el aviso ni choca con quien esté tocando la partida.
+            // Si se vuelve atrás de nivel, se apunta igual, para avisar al pasar otra vez.
+            var claimed = state.LevelIndex != game.LastNotifiedLevel && await db.Games
+                .Where(g => g.Id == game.Id && g.LastNotifiedLevel == game.LastNotifiedLevel)
+                .ExecuteUpdateAsync(s => s.SetProperty(g => g.LastNotifiedLevel, state.LevelIndex), ct) == 1;
+            if (claimed && state.LevelIndex > game.LastNotifiedLevel)
             {
-                var level = game.Levels[state.LevelIndex];
-                var body = level.IsBreak
-                    ? $"Descanso de {level.Minutes} min"
-                    : $"Ciegas {level.Small}/{level.Big}" + (level.Ante > 0 ? $", ante {level.Ante}" : "") + $" · {level.Minutes} min";
-                var message = new PushMessage($"{game.Name}: nivel {state.LevelIndex + 1}", body, $"/games/{game.Id}", $"level-{game.Id}");
-                foreach (var d in devices.Where(d => d.ActiveTimerGameId == game.Id))
+                var message = PushTexts.Level(game, state.LevelIndex);
+                // A la vez: si un servicio tarda, los demás móviles no esperan.
+                await Task.WhenAll(devices.Where(d => d.ActiveTimerGameId == game.Id).Select(async d =>
                 {
-                    if (!await push.Send(d, message, ct))
-                    {
-                        // La suscripción ya no existe: se olvida para no reintentar.
-                        d.PushEndpoint = null;
-                        d.PushP256dh = null;
-                        d.PushAuth = null;
-                    }
-                }
+                    if (await push.Send(d, message, ct) == PushResult.Gone) d.ForgetPush();
+                }));
             }
-            // Si se vuelve atrás de nivel, se vuelve a avisar al pasar otra vez.
-            game.LastNotifiedLevel = state.LevelIndex;
             if (state.NextChangeAt is { } at && (next is null || at < next)) next = at;
         }
         await db.SaveChangesAsync(ct);
 
-        if (next is null) return MaxSleep;
+        if (next is null) return null;
         var wait = next.Value - time.GetUtcNow() + TimeSpan.FromMilliseconds(500);
-        return wait < TimeSpan.Zero ? TimeSpan.Zero : wait > MaxSleep ? MaxSleep : wait;
+        return wait < TimeSpan.Zero ? TimeSpan.Zero : wait;
     }
 }

@@ -14,7 +14,7 @@ namespace Poker.Api.Data;
 public class AuditInterceptor(ICurrentUser user, TimeProvider time) : SaveChangesInterceptor
 {
     /// <summary>Propiedades técnicas cuyo cambio no se anota.</summary>
-    private static readonly HashSet<string> Ignored = [nameof(Game.LastNotifiedLevel)];
+    private static readonly HashSet<string> Ignored = [nameof(Game.LastNotifiedLevel), nameof(Game.Revision)];
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
@@ -94,7 +94,7 @@ public class AuditInterceptor(ICurrentUser user, TimeProvider time) : SaveChange
     }
 
     private static string Snapshot(EntityEntry e, bool current) =>
-        JsonSerializer.Serialize(e.Properties.ToDictionary(p => p.Metadata.Name, p => current ? p.CurrentValue : p.OriginalValue), AppDbContext.Json);
+        JsonSerializer.Serialize(e.Properties.Where(p => !Ignored.Contains(p.Metadata.Name)).ToDictionary(p => p.Metadata.Name, p => current ? p.CurrentValue : p.OriginalValue), AppDbContext.Json);
 
     private static string Serialize(object? value) => JsonSerializer.Serialize(value, AppDbContext.Json);
 }

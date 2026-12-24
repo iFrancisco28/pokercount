@@ -1,6 +1,8 @@
 {
   "app": {
-    "name": "PokerCount"
+    "name": "PokerCount",
+    "newVersion": "Hay una versión nueva.",
+    "update": "Actualizar"
   },
   "common": {
     "me": "tú",
@@ -17,30 +19,32 @@
     "deleted": "Borrados",
     "deletedRecoverable": "Borrado. Se puede recuperar.",
     "showDeleted": "Ver también lo borrado",
-    "nothing": "Nada por aquí"
+    "nothing": "Nada por aquí",
+    "yes": "sí",
+    "no": "no"
   },
   "login": {
-    "intro": "Tricount de deudas y partidas de poker con tus amigos.",
+    "intro": "Las cuentas y las partidas de poker con tus amigos.",
     "noGoogle": "El inicio de sesión con Google aún no está configurado en el servidor.",
     "devEmail": "Correo (modo desarrollo)",
     "devEnter": "Entrar",
     "devNote": "Modo desarrollo: sin contraseña, solo para pruebas."
   },
   "home": {
-    "title": "Tus tricounts",
+    "title": "Tus grupos",
     "logout": "Cerrar sesión",
     "hello": "Hola, {{name}}",
-    "empty": "Aún no estás en ningún tricount. Crea uno o abre el enlace de invitación que te hayan pasado.",
-    "create": "Nuevo tricount",
+    "empty": "Aún no estás en ningún grupo. Crea uno o abre el enlace de invitación que te hayan pasado.",
+    "create": "Nuevo grupo",
     "join": "Unirme con un enlace",
     "youAre": "Eres {{name}}",
     "people": "{{n}} personas",
-    "tricountName": "Nombre del tricount",
+    "tricountName": "Nombre del grupo",
     "myName": "Tu nombre en él",
     "pasteLink": "Pega el enlace de invitación",
-    "showDeleted": "Ver tricounts borrados",
+    "showDeleted": "Ver grupos borrados",
     "hideDeleted": "Ocultar borrados",
-    "deleted": "Tricounts borrados",
+    "deleted": "Grupos borrados",
     "theyOweYou": "te deben en total",
     "youOwe": "debes en total",
     "allEven": "estás en paz con todos"
@@ -55,11 +59,10 @@
   },
   "tabs": {
     "balances": "Saldos",
-    "movements": "Movimientos",
     "games": "Partidas",
-    "people": "Personas",
-    "log": "Registro",
-    "settings": "Ajustes"
+    "movements": "Movimientos",
+    "group": "Grupo",
+    "people": "Personas"
   },
   "balances": {
     "title": "Saldos",
@@ -97,7 +100,8 @@
     "recordedByLabel": "Anotado por",
     "debtHint": "Para deudas de antes: quién debe dinero a quién y cuánto.",
     "concept": "Concepto (opcional)",
-    "conceptHint": "Cena del sábado, gasolina..."
+    "conceptHint": "Cena del sábado, gasolina...",
+    "delete": "Borrar movimiento"
   },
   "people": {
     "add": "Añadir persona",
@@ -107,9 +111,13 @@
     "linked": "Vinculada a una cuenta",
     "notLinked": "Sin cuenta",
     "thisIsMe": "Soy yo",
-    "thisIsMeQ": "¿Pasas a ser {{name}} en este tricount? Tu persona actual quedará libre.",
+    "thisIsMeQ": "¿Pasas a ser {{name}} en este grupo? Tu persona actual quedará libre.",
     "deleteQ": "¿Borrar a {{name}}? Solo se puede si su saldo está a cero. Se podrá recuperar.",
-    "hint": "Las personas se añaden por nombre, sin crear cuentas. Desliza para borrar."
+    "hint": "Se añaden solo con el nombre; cada uno se vincula al abrir el enlace. Toca a alguien para ver sus opciones.",
+    "options": "Opciones",
+    "delete": "Borrar persona",
+    "unlink": "Quitar su cuenta",
+    "unlinkQ": "La cuenta que usa «{{name}}» dejará de entrar en el grupo. Sus deudas y partidas se quedan. Si no quieres que vuelva a entrar, cambia también el enlace de invitación."
   },
   "games": {
     "new": "Nueva partida",
@@ -172,7 +180,7 @@
     "totalTime": "{{h}} h en total",
     "lastLevelHint": "el último nivel dura hasta que se termina la partida",
     "players": "Jugadores",
-    "playersHint": "No tienen por qué jugar todas las personas del tricount.",
+    "playersHint": "No tienen por qué jugar todas las personas del grupo.",
     "start": "Empezar partida",
     "badMoney": "Revisa el buy-in y el rebuy.",
     "settings": "Ajustes de la partida",
@@ -203,7 +211,7 @@
     "eliminate": "Eliminar",
     "eliminateQ": "¿{{name}} queda eliminado? Se anota su posición.",
     "addPlayer": "Añadir jugador",
-    "nobodyElse": "Ya juegan todas las personas del tricount.",
+    "nobodyElse": "Ya juegan todas las personas del grupo.",
     "removePlayer": "Quitar jugador",
     "removePlayerQ": "¿Quitar a {{name}} de la partida?",
     "correct": "Corregir a {{name}}",
@@ -212,13 +220,13 @@
     "finalChips": "Fichas finales",
     "outOrder": "Orden de salida (1 = el primero en irse; vacío = sigue)",
     "finish": "Partida terminada",
-    "finishQ": "¿Terminar la partida con {{name}} como ganador? Se insertará en el tricount.",
+    "finishQ": "¿Terminar la partida con {{name}} como ganador? Se insertará en el grupo.",
     "oneLeft": "Quedan {{n}} jugadores en juego: elimina a todos menos al ganador.",
     "countChips": "Cuenta las fichas de quien sigue en la mesa.",
     "chipsCheck": "Contadas {{counted}} de {{expected}}",
-    "finished": "Partida cerrada e insertada en el tricount",
+    "finished": "Partida cerrada e insertada en el grupo",
     "finishedAt": "Terminada el {{d}}",
-    "correctHint": "Si corriges algo, el movimiento del tricount se recalcula.",
+    "correctHint": "Si corriges algo, el movimiento del grupo se recalcula.",
     "delete": "Borrar partida",
     "deleteQ": "Se marcará como borrada junto con su movimiento. Se podrá recuperar.",
     "isDeleted": "Esta partida está borrada.",
@@ -235,23 +243,50 @@
     "allCounted": "Cuadra: todas las fichas contadas",
     "tooMany": "Sobran {{n}} puntos: revisa el recuento",
     "oneRebuy": "1 rebuy",
-    "seeBalances": "Ver saldos del tricount"
+    "seeBalances": "Ver saldos del grupo",
+    "levels": "niveles",
+    "customize": "Cambiar",
+    "likeLast": "Como la última: «{{name}}»",
+    "useStandard": "Empezar de cero",
+    "tableMode": "Modo mesa",
+    "exitTable": "Salir"
   },
   "timer": {
     "onThisPhone": "Temporizador en este móvil",
     "tapToResume": "La pista está parada. Toca aquí para que vuelva a sonar.",
     "noneActive": "Ningún móvil tiene el temporizador activo. Actívalo en el tuyo para oír los cambios de nivel.",
     "activeCount": "{{n}} móvil(es) con el temporizador activo.",
-    "pushOn": "Avisos con las ciegas nuevas: activados.",
-    "pushOff": "Avisos con las ciegas nuevas: desactivados (en iPhone instala la web y da permiso).",
     "battery": "Batería: {{start}} % al empezar, {{now}} % ahora.",
-    "hint": "Suena con el móvil bloqueado y en silencio. Gasta algo de batería: cada móvil decide.",
-    "error": "No se pudo activar el temporizador."
+    "hint": "Suena con el móvil bloqueado y en silencio, y te avisa de las ciegas nuevas. Cada móvil decide.",
+    "error": "No se pudo activar el temporizador.",
+    "push": {
+      "on": "Avisos con las ciegas: activados",
+      "ask": "Avisos con las ciegas: sin activar",
+      "denied": "Avisos bloqueados",
+      "install": "Avisos: falta instalar la web",
+      "unsupported": "Este navegador no puede avisar",
+      "failed": "Los avisos no han podido activarse",
+      "working": "Conectando los avisos…"
+    },
+    "pushDetail": {
+      "on": "En cada cambio de nivel verás las ciegas nuevas en la pantalla bloqueada.",
+      "ask": "Actívalos para ver las ciegas nuevas sin desbloquear el móvil.",
+      "denied": "Toca el icono a la izquierda de la dirección → Permisos → Notificaciones → Permitir, y recarga.",
+      "install": "En iPhone: Compartir → Añadir a pantalla de inicio. Ábrela desde ese icono y activa el temporizador.",
+      "unsupported": "En Android usa Chrome; en iPhone, Safari con la web instalada.",
+      "failed": "Comprueba la conexión y vuelve a probar.",
+      "working": "Tarda unos segundos la primera vez."
+    },
+    "pushTry": "Probar",
+    "pushEnable": "Activar",
+    "pushTesting": "Bloquea el móvil ahora: el aviso llega en {{n}} segundos.",
+    "pushSent": "Aviso enviado. Si no te ha salido, mira en los ajustes del móvil que las notificaciones del navegador estén permitidas y se vean en la pantalla bloqueada.",
+    "pushFailed": "No se ha podido enviar el aviso. Prueba otra vez."
   },
   "profiles": {
     "load": "Cargar perfil",
     "save": "Guardar como perfil",
-    "saveThese": "Guardar como perfil del tricount",
+    "saveThese": "Guardar como perfil del grupo",
     "name": "Nombre del perfil",
     "saved": "Perfil guardado",
     "kind": {
@@ -262,8 +297,13 @@
     "title": "Perfiles",
     "custom": "Personalizado",
     "hint": "Elige un perfil guardado de cada tipo y retócalo solo para esta partida.",
-    "pageHint": "Fichas, ciegas y premios guardados en el tricount. Al crear una partida se copian y se retocan solo para ella. Desliza para duplicar o borrar.",
-    "new": "Nuevo"
+    "pageHint": "Fichas, ciegas y premios guardados en el grupo. Al crear una partida se copian y se retocan solo para ella.",
+    "new": "Nuevo",
+    "one": "Perfil",
+    "duplicate": "Duplicar",
+    "delete": "Borrar perfil",
+    "deleteQ": "¿Borrar «{{name}}»? Las partidas que lo usaron no cambian.",
+    "deleted": "Perfil borrado"
   },
   "log": {
     "hint": "Todo cambio queda aquí y no se puede editar ni borrar.",
@@ -273,31 +313,35 @@
     "Create": "Creado",
     "Edit": "Editado",
     "Delete": "Borrado",
-    "Restore": "Recuperado"
+    "Restore": "Recuperado",
+    "title": "Registro de cambios",
+    "short": "Quién ha tocado qué, y cuándo",
+    "system": "La app"
   },
   "entity": {
-    "Tricount": "tricount",
+    "Tricount": "grupo",
     "Person": "persona",
     "Movement": "movimiento",
-    "MovementLine": "línea de movimiento",
+    "MovementLine": "importe de",
     "Profile": "perfil",
     "Game": "partida",
-    "GamePlayer": "jugador de partida"
+    "GamePlayer": "jugador"
   },
   "settings": {
     "invite": "Invitar",
     "copy": "Copiar",
     "copied": "Enlace copiado",
-    "share": "Compartir enlace",
+    "share": "Invitar con un enlace",
     "shareText": "Únete a «{{name}}» en PokerCount",
-    "regenerate": "Anular enlace y crear otro",
+    "regenerate": "Cambiar el enlace de invitación",
     "regenerateQ": "El enlace actual dejará de funcionar.",
     "profiles": "Perfiles guardados",
     "noProfiles": "Se guardan desde el formulario de nueva partida.",
     "rename": "Cambiar nombre",
-    "delete": "Borrar tricount",
+    "delete": "Borrar grupo",
     "deleteQ": "Se marcará como borrado para todos. Se podrá recuperar desde la lista.",
-    "profilesHint": "Crear y editar fichas, ciegas y premios"
+    "profilesHint": "Crear y editar fichas, ciegas y premios",
+    "regenerateHint": "El enlace de ahora dejará de funcionar."
   },
   "count": {
     "byChips": "Por fichas",
@@ -315,5 +359,36 @@
     "waking": "El servidor se está despertando. Puede tardar un minuto.",
     "failed": "No se han podido cargar los datos.",
     "retry": "Reintentar"
+  },
+  "field": {
+    "Name": "Nombre",
+    "Description": "Concepto",
+    "Type": "Tipo",
+    "Date": "Fecha",
+    "PersonId": "Persona",
+    "AmountCents": "Importe",
+    "Status": "Estado",
+    "PayoutMode": "Reparto",
+    "BuyInCents": "Entrada",
+    "RebuyCents": "Rebuy",
+    "PrizePercents": "Premios",
+    "Chips": "Fichas",
+    "Levels": "Ciegas",
+    "Rebuys": "Rebuys",
+    "FinalChips": "Puntos al final",
+    "OutOrder": "Orden de salida",
+    "Linked": "Con cuenta",
+    "RecordedByPersonId": "Anotado por"
+  },
+  "account": {
+    "title": "Tu cuenta",
+    "export": "Descargar mis datos",
+    "exportHint": "Un archivo con tus grupos, movimientos y partidas.",
+    "privacy": "Privacidad",
+    "delete": "Borrar mi cuenta",
+    "deleteHint": "Se borra tu correo de todas partes. No se puede deshacer.",
+    "deleteQ": "Se borrará tu correo de todos los grupos y dejarás de poder entrar. En los grupos compartidos quedará tu nombre, para que las cuentas de los demás sigan cuadrando. Los grupos en los que nadie más tiene cuenta se borran enteros, con sus partidas. No se puede deshacer.",
+    "deleteYes": "Borrar para siempre",
+    "deleted": "Cuenta borrada."
   }
 }

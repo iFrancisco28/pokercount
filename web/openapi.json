@@ -119,6 +119,32 @@
         }
       }
     },
+    "/api/me/export": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "ExportMyData",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "DeleteMyAccount",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/tricounts": {
       "get": {
         "tags": [
@@ -488,6 +514,48 @@
           "Tricounts"
         ],
         "operationId": "RestorePerson",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TricountDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tricounts/{id}/people/{personId}/unlink": {
+      "post": {
+        "tags": [
+          "Tricounts"
+        ],
+        "operationId": "UnlinkPerson",
         "parameters": [
           {
             "name": "id",
@@ -1217,6 +1285,38 @@
         }
       }
     },
+    "/api/games/{gameId}/revision": {
+      "get": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "GetGameRevision",
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/games/{gameId}/settings": {
       "put": {
         "tags": [
@@ -1841,6 +1941,38 @@
         }
       }
     },
+    "/api/devices/test-push": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "operationId": "TestPush",
+        "requestBody": {
+          "x-name": "req",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestPushRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestPushResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/heartbeat": {
       "post": {
         "tags": [
@@ -2298,9 +2430,6 @@
             "type": "string",
             "format": "date-time"
           },
-          "account": {
-            "type": "string"
-          },
           "personId": {
             "type": "string",
             "format": "guid",
@@ -2316,6 +2445,10 @@
           "entityId": {
             "type": "string",
             "format": "guid"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
           },
           "action": {
             "$ref": "#/components/schemas/AuditAction"
@@ -2627,6 +2760,10 @@
           },
           "isDeleted": {
             "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2771,6 +2908,16 @@
           }
         }
       },
+      "RevisionDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "GameActionResult": {
         "type": "object",
         "additionalProperties": false,
@@ -2821,6 +2968,11 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         }
       },
@@ -2988,6 +3140,45 @@
           "deviceId": {
             "type": "string",
             "format": "guid"
+          }
+        }
+      },
+      "TestPushResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/PushResult"
+          }
+        }
+      },
+      "PushResult": {
+        "type": "string",
+        "description": "",
+        "x-enumNames": [
+          "Sent",
+          "NoSubscription",
+          "Gone",
+          "Failed"
+        ],
+        "enum": [
+          "Sent",
+          "NoSubscription",
+          "Gone",
+          "Failed"
+        ]
+      },
+      "TestPushRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "delaySeconds": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
