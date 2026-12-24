@@ -2,10 +2,10 @@
 
 App web (instalable en iPhone y Android) con dos ventanas:
 
-1. **Tricount de deudas y reembolsos**: personas, deudas, saldos, reembolsos sugeridos y un registro de cambios donde nada se borra de verdad.
-2. **Partidas de poker muy personalizables**: jugadores, buy-in y rebuys, fichas, ciegas por niveles, tres modos de reparto y un temporizador que suena con el móvil bloqueado. Al cerrar la partida se inserta sola en el tricount.
+1. **Deudas y reembolsos del grupo**: personas, deudas, saldos, reembolsos sugeridos y un registro de cambios donde nada se borra de verdad.
+2. **Partidas de poker muy personalizables**: jugadores, buy-in y rebuys, fichas, ciegas por niveles, tres modos de reparto y un temporizador que suena con el móvil bloqueado. Al cerrar la partida se inserta sola en las cuentas del grupo.
 
-El diseño completo está en *Diseño de la app de poker casero (v1).md*. Las decisiones que tomé al construirla están en [DECISIONES.md](DECISIONES.md).
+El diseño completo está en *Diseño de la app de poker casero (v1).md*. Las decisiones que tomé al construirla están en [DECISIONES.md](DECISIONES.md), el repaso general en [ASESORIA.md](ASESORIA.md) y la seguridad en [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
 
 ## Estructura
 
@@ -98,9 +98,9 @@ Con `-Restaurar <archivo>` la carga en una base vacía; si la base ya tiene tabl
    sh scripts/gen-client.sh
    ```
 
-## Lo que falta y necesita tu cuenta (pendiente de aprobación)
+## Montarlo desde cero
 
-Nada de esto cuesta dinero si se hace como se indica, pero necesita tus cuentas y no lo he tocado.
+Ya está hecho para https://pokercount-fran.azurewebsites.net. Si hubiera que repetirlo, estos son los pasos; nada cuesta dinero si se hace como se indica.
 
 ### 1. Subir a GitHub
 

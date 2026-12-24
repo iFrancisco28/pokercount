@@ -1,8 +1,9 @@
 # Actualizaciones de dependencias agrupadas, una vez al mes; los avisos de seguridad llegan al momento.
+# Los saltos de versión mayor (.NET 11, TypeScript 7...) se hacen a mano y con calma: se sigue en .NET 10, que tiene soporte largo.
 version: 2
 updates:
-  - { package-ecosystem: nuget, directory: "/", schedule: { interval: monthly }, groups: { nuget: { patterns: ["*"], update-types: [minor, patch] } } }
-  - { package-ecosystem: npm, directory: "/web", schedule: { interval: monthly }, groups: { npm: { patterns: ["*"], update-types: [minor, patch] } } }
-  - { package-ecosystem: npm, directory: "/e2e", schedule: { interval: monthly }, groups: { e2e: { patterns: ["*"] } } }
+  - { package-ecosystem: nuget, directory: "/", schedule: { interval: monthly }, groups: { nuget: { patterns: ["*"], update-types: [minor, patch] } }, ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }] }
+  - { package-ecosystem: npm, directory: "/web", schedule: { interval: monthly }, groups: { npm: { patterns: ["*"], update-types: [minor, patch] } }, ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }] }
+  - { package-ecosystem: npm, directory: "/e2e", schedule: { interval: monthly }, groups: { e2e: { patterns: ["*"] } }, ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }] }
   - { package-ecosystem: github-actions, directory: "/", schedule: { interval: monthly }, groups: { actions: { patterns: ["*"] } } }
-  - { package-ecosystem: docker, directory: "/", schedule: { interval: monthly } }
+  - { package-ecosystem: docker, directory: "/", schedule: { interval: monthly }, ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }] }

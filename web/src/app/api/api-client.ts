@@ -219,8 +219,12 @@ export class ApiClient {
         return _observableOf(null as any);
     }
 
-    logout(): Observable<void> {
-        let url_ = this.baseUrl + "/api/auth/logout";
+    logout(deviceId?: string | null | undefined, everywhere?: boolean | null | undefined): Observable<void> {
+        let url_ = this.baseUrl + "/api/auth/logout?";
+        if (deviceId !== undefined && deviceId !== null)
+            url_ += "deviceId=" + encodeURIComponent("" + deviceId) + "&";
+        if (everywhere !== undefined && everywhere !== null)
+            url_ += "everywhere=" + encodeURIComponent("" + everywhere) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {

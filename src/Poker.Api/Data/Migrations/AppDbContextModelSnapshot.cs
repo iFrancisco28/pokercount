@@ -378,6 +378,27 @@ namespace Poker.Api.Data.Migrations
                     b.ToTable("Profiles");
                 });
 
+            modelBuilder.Entity("Poker.Api.Domain.Session", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AccountEmail")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<DateTimeOffset>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountEmail");
+
+                    b.ToTable("Sessions");
+                });
+
             modelBuilder.Entity("Poker.Api.Domain.Tricount", b =>
                 {
                     b.Property<Guid>("Id")

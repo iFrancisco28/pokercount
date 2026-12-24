@@ -86,6 +86,7 @@ if (config.GetValue("Db:Migrate", true))
 }
 
 app.UseSecurityHeaders();
+app.RejectOtherSites();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseRateLimiter();

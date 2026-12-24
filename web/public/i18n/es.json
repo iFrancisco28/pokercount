@@ -389,6 +389,10 @@
     "deleteHint": "Se borra tu correo de todas partes. No se puede deshacer.",
     "deleteQ": "Se borrará tu correo de todos los grupos y dejarás de poder entrar. En los grupos compartidos quedará tu nombre, para que las cuentas de los demás sigan cuadrando. Los grupos en los que nadie más tiene cuenta se borran enteros, con sus partidas. No se puede deshacer.",
     "deleteYes": "Borrar para siempre",
-    "deleted": "Cuenta borrada."
+    "deleted": "Cuenta borrada.",
+    "logoutAll": "Cerrar sesión en todos los móviles",
+    "logoutAllHint": "Si has perdido uno o entraste en el de otra persona.",
+    "logoutAllQ": "Tendrás que volver a entrar en cada móvil, también en este. Los avisos de ciegas se apagan en todos.",
+    "logoutAllYes": "Cerrar todas"
   }
 }

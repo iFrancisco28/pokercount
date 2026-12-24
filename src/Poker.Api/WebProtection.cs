@@ -42,6 +42,22 @@ public static partial class WebProtection
         await next();
     });
 
+    /// <summary>
+    /// Un cambio pedido desde otra web se rechaza. La cookie ya no viaja en ese caso (SameSite); esto es la segunda barrera.
+    /// El navegador pone Sec-Fetch-Site y ninguna página puede falsearla.
+    /// </summary>
+    public static IApplicationBuilder RejectOtherSites(this WebApplication app) => app.Use(async (ctx, next) =>
+    {
+        var m = ctx.Request.Method;
+        if (ctx.Request.Path.StartsWithSegments("/api") && !HttpMethods.IsGet(m) && !HttpMethods.IsHead(m) && !HttpMethods.IsOptions(m)
+            && ctx.Request.Headers["Sec-Fetch-Site"].ToString() is ("cross-site" or "same-site"))
+        {
+            await Results.Problem(title: "Petición desde otra web.", statusCode: 403).ExecuteAsync(ctx);
+            return;
+        }
+        await next();
+    });
+
     [GeneratedRegex(@"-[A-Z0-9]{8}\.(js|css|woff2)$|/chunk-[\w-]{8}\.js$")]
     private static partial Regex HashedFile();
 

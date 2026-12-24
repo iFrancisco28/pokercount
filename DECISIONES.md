@@ -47,10 +47,10 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 
 ## Temporizador
 
-- **Programador en el servidor** (`TimerScheduler`): duerme hasta el siguiente cambio de nivel de las partidas con algún móvil activo (máximo 10 min) y se despierta antes si algo cambia (pausa, ciegas, aviso de vida). No guarda estado en memoria: tras un reinicio lo recalcula todo desde la base de datos. Para no repetir avisos guarda en la partida el último nivel avisado.
-- **Un móvil cuenta como activo** si avisó hace menos de 5 minutos (avisa cada 2).
+- **Programador en el servidor** (`TimerScheduler`): duerme hasta el siguiente cambio de nivel de las partidas con algún móvil activo (como mucho 4 min mientras quede algún cambio de nivel, para que el servidor gratuito no se duerma) y se despierta antes si algo cambia (pausa, ciegas, aviso de vida). No guarda estado en memoria: tras un reinicio lo recalcula todo desde la base de datos. Para no repetir avisos guarda en la partida el último nivel avisado.
+- **Un móvil cuenta como activo** desde que enciende el temporizador hasta que lo apaga, aunque lleve rato callado: con el móvil bloqueado, el navegador congela la página y no puede dar señales.
 - **La pista de audio** sigue tu especificación: WAV de 8 bits, mono, a **8 kHz hasta 1 hora y 4 kHz si es más larga**, reproducido con un `<audio>` de HTML5 desde un Blob URL, con `navigator.audioSession.type = 'playback'` y Media Session (título con el nivel y las ciegas, y controles de reproducir y pausar en la pantalla de bloqueo; saltar está desactivado para no descuadrar los pitidos). Sin Web Audio, sin `setTimeout` para los pitidos y sin Wake Lock. Como mucho 4 h 15 min por pista (unos 61 MB); al acabarse se construye otra. El pitido dura 2,2 s, son dos tonos suaves (do-mi) y sube y baja sin golpes. Cuando la pista se acaba, o cambia la versión del reloj (pausa, ciegas, salto de nivel), se pide el estado y se construye otra.
-- **Los avisos push se piden después de activar el temporizador** y no lo bloquean. Si el navegador no tiene service worker (p. ej. el navegador integrado donde probé), el temporizador funciona igual sin avisos.
+- **El permiso de avisos se pide en el mismo toque** que enciende el temporizador (los navegadores lo exigen) y no lo bloquea: sin avisos, el sonido funciona igual. «Probar» manda uno a los 8 segundos, para bloquear el móvil y verlo.
 - **La batería** se lee al activar y al desactivar donde el navegador lo permite (Android/Chrome); en iPhone hay que apuntarla a mano.
 
 ## Web
@@ -58,7 +58,7 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **Ionic en modo iOS** en todas las plataformas, para que se vea igual en iPhone y Android, con tema oscuro o claro según el sistema y verde tapete como color principal.
 - **Textos con Transloco** en `web/public/i18n/es.json`, con `en.json` ya traducido. `npm run check:i18n` comprueba que no falte ninguna clave.
 - **Cliente de la API generado por NSwag** (`web/src/app/api/api-client.ts`, con `scripts/gen-client.sh`). Los enums viajan como texto.
-- **Sin consultas periódicas**: la partida se pide al abrirla, al tirar hacia abajo y tras cada acción. La cuenta atrás avanza en el móvil con la misma fórmula que el servidor.
+- **La partida abierta se pone al día sola** cada 8 s: solo pregunta el número de versión, y la pide entera si ha cambiado. La cuenta atrás avanza en el móvil con la misma fórmula que el servidor.
 - **Modo desarrollo de login**: con `Auth:DevMode=true` (solo en Development; en Production la app se niega a arrancar así) se entra escribiendo un correo, sin Google. Es lo que usan los tests y la prueba local.
 
 ## Sesión y reinicios del servidor
@@ -74,13 +74,26 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - Límites de tamaño en nombres, importes, niveles, colores de fichas y puestos premiados.
 - Las claves (Neon, Google y VAPID) van en la configuración de Azure y en los secretos de GitHub, nunca en el código. El modo desarrollo del login no puede activarse en producción.
 
-## Comprobado y sin comprobar
+## Varios móviles a la vez
 
-- ✅ 63 tests de .NET (incluidas 1.600 partidas cash generadas al azar con stacks, buy-ins y rebuys distintos) (dominio + API contra Postgres real con Testcontainers) y 21 tests de la web.
-- ✅ Probado en el navegador integrado (tamaño móvil): login, crear tricount, invitar y unirse, deudas, saldos, reembolso "hecho", nueva partida, temporizador activo, pausa, saltar nivel, eliminar, cerrar e insertar en el tricount, y registro.
-- ⚠️ **Service worker y avisos push**: el navegador integrado no deja registrar service workers, así que no los he podido probar. El servidor envía los avisos (probado con un emisor falso en los tests). Falta probarlos en un móvil real con la web desplegada en HTTPS.
-- ⚠️ **Pista con el móvil bloqueado** en una partida real de 2 a 4 horas: sigue siendo la decisión abierta del diseño. Hay que probarlo en tus móviles.
-- ⚠️ **Login con Google**: el código está hecho (Google Identity Services y validación del token en el servidor), pero hace falta crear el ID de cliente en Google Cloud (ver README).
+- Cada partida lleva un número de versión. Si dos personas guardan a la vez, el servidor repite la segunda operación con los datos nuevos en vez de pisar la primera. La base de datos impide además cerrar una partida dos veces o tener a alguien duplicado en un grupo.
+
+## Sesiones
+
+- **La cookie solo vale mientras su fila exista en la tabla `Sessions`**: cuesta una consulta mínima por petición y a cambio cerrar sesión la anula de verdad. Al estrenarlo hay que volver a entrar una vez.
+- Cerrar sesión también apaga los avisos de ese móvil.
+
+## Pruebas y dependencias
+
+- **Pruebas en navegador con Playwright** contra la misma imagen de Docker, con imagen propia (la oficial pesa mucho más y no llegaba a bajarse). El aviso real informa, pero no frena la publicación: depende de un servicio externo.
+- **Dependabot al mes y sin saltos de versión mayor**: nueve propuestas de golpe para una app pequeña es ruido. Los fallos de seguridad llegan aparte.
+- **Copias de seguridad a mano**: automatizarlas gratis pasaba por GitHub, y al ser público el repositorio cualquiera podría bajarlas.
+- **ISO**: ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md). No se busca certificar nada.
+
+## Sin comprobar
+
+- ⚠️ El aviso en la pantalla bloqueada de un Android y un iPhone de verdad. Está probado hasta que el navegador lo recibe.
+- ⚠️ El sonido en una partida real de 2 a 4 horas. En una prueba corta en Android fue bien.
 
 ## Azure (cómo quedó)
 
