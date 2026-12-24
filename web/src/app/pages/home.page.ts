@@ -6,11 +6,12 @@ import {
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
-import { add, logOutOutline, trashOutline, linkOutline } from 'ionicons/icons';
+import { add, personCircleOutline, trashOutline, linkOutline } from 'ionicons/icons';
 import { ApiClient, TricountSummaryDto } from '../api/api-client';
 import { AuthService } from '../core/auth.service';
 import { MoneyPipe, balanceColor } from '../core/format';
 import { Avatar } from '../core/avatar';
+import { onVisible } from '../core/live';
 import { LoadError } from '../core/load-error';
 import { Ui } from '../core/ui.service';
 
@@ -25,7 +26,7 @@ import { Ui } from '../core/ui.service';
       <ion-toolbar>
         <ion-title>{{ 'app.name' | transloco }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="logout()" [attr.aria-label]="'home.logout' | transloco"><ion-icon slot="icon-only" name="log-out-outline" /></ion-button>
+          <ion-button routerLink="/cuenta" [attr.aria-label]="'account.title' | transloco"><ion-icon slot="icon-only" name="person-circle-outline" /></ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
@@ -132,7 +133,8 @@ export class HomePage {
   total = computed(() => this.tricounts().reduce((sum, t) => sum + t.myBalanceCents, 0));
 
   constructor() {
-    addIcons({ add, logOutOutline, trashOutline, linkOutline });
+    addIcons({ add, personCircleOutline, trashOutline, linkOutline });
+    onVisible(() => this.loaded() && this.api.listTricounts(false).subscribe({ next: (l) => this.tricounts.set(l), error: () => undefined }));
   }
 
   ionViewWillEnter() {
@@ -173,10 +175,5 @@ export class HomePage {
 
   async restore(t: TricountSummaryDto) {
     if (await this.ui.run(this.api.restoreTricount(t.id), this.i18n.translate('common.restored'))) this.load();
-  }
-
-  async logout() {
-    await this.auth.logout();
-    this.router.navigate(['/login']);
   }
 }

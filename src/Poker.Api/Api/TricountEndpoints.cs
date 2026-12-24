@@ -34,7 +34,7 @@ public static class TricountEndpoints
         g.MapPost("/", async (CreateTricountRequest req, AppDbContext db, Access access) =>
         {
             var email = access.Email;
-            var tricount = new Tricount { Name = Clean(req.Name, 100, "nombre del tricount"), CreatedByAccount = email, InviteCode = NewInviteCode() };
+            var tricount = new Tricount { Name = Clean(req.Name, 100, "nombre del grupo"), CreatedByAccount = email, InviteCode = NewInviteCode() };
             db.Tricounts.Add(tricount);
             db.People.Add(new Person { TricountId = tricount.Id, Name = Clean(req.MyName, 60, "tu nombre"), AccountEmail = email });
             db.Profiles.AddRange(Defaults.Profiles(tricount.Id));
@@ -48,7 +48,7 @@ public static class TricountEndpoints
         {
             await access.Member(id);
             var t = await db.Tricounts.FirstAsync(t => t.Id == id);
-            t.Name = Clean(req.Name, 100, "nombre del tricount");
+            t.Name = Clean(req.Name, 100, "nombre del grupo");
             await db.SaveChangesAsync();
             return await Detail(db, access, id);
         }).WithName("RenameTricount");
@@ -170,7 +170,7 @@ public static class TricountEndpoints
             if (req.PersonId is { } pid)
             {
                 var person = await db.People.FirstOrDefaultAsync(p => p.Id == pid && p.TricountId == t.Id)
-                             ?? throw new DomainException("Esa persona no está en este tricount.");
+                             ?? throw new DomainException("Esa persona no está en este grupo.");
                 if (person.AccountEmail is not null) throw new DomainException("Esa persona ya está vinculada a otra cuenta.");
                 person.AccountEmail = email;
             }

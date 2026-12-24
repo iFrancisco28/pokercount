@@ -119,6 +119,32 @@
         }
       }
     },
+    "/api/me/export": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "ExportMyData",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "DeleteMyAccount",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/tricounts": {
       "get": {
         "tags": [
@@ -488,6 +514,48 @@
           "Tricounts"
         ],
         "operationId": "RestorePerson",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TricountDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tricounts/{id}/people/{personId}/unlink": {
+      "post": {
+        "tags": [
+          "Tricounts"
+        ],
+        "operationId": "UnlinkPerson",
         "parameters": [
           {
             "name": "id",
@@ -2362,9 +2430,6 @@
             "type": "string",
             "format": "date-time"
           },
-          "account": {
-            "type": "string"
-          },
           "personId": {
             "type": "string",
             "format": "guid",
@@ -2380,6 +2445,10 @@
           "entityId": {
             "type": "string",
             "format": "guid"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
           },
           "action": {
             "$ref": "#/components/schemas/AuditAction"

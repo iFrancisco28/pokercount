@@ -5,10 +5,10 @@ set -e
 cd "$(dirname "$0")/.."
 REPO="$(pwd -W 2>/dev/null || pwd)"
 IMAGE="${IMAGE:-pokercount-app}"
-PW="$(sed -n 's/.*"@playwright\/test": "\([0-9.]*\)".*/\1/p' e2e/package.json)"
 export MSYS_NO_PATHCONV=1
 clean() { docker rm -f pokercount-e2e-app pokercount-e2e-db >/dev/null 2>&1 || true; docker network rm pokercount-e2e >/dev/null 2>&1 || true; }
 clean; trap clean EXIT
+docker build -q -t pokercount-e2e-browsers e2e >/dev/null
 docker network create pokercount-e2e >/dev/null
 docker run -d --name pokercount-e2e-db --network pokercount-e2e -e POSTGRES_PASSWORD=e2e postgres:17-alpine >/dev/null
 until docker exec pokercount-e2e-db pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; do sleep 1; done
@@ -20,7 +20,7 @@ docker run -d --name pokercount-e2e-app --network pokercount-e2e \
 # El navegador comparte red con la app: así la ve en localhost, que para el navegador es un sitio seguro (service worker, avisos).
 STATUS=0
 docker run --rm --network container:pokercount-e2e-app --ipc=host -e CI="${CI:-}" \
-  -v "$REPO/e2e":/e2e -v poker-e2e-node:/e2e/node_modules -w /e2e "mcr.microsoft.com/playwright:v$PW-noble" \
-  sh -c 'npm install --no-audit --no-fund --silent && npx playwright test "$@"' -- "$@" || STATUS=$?
+  -v "$REPO/e2e/tests":/e2e/tests:ro -v "$REPO/e2e/playwright.config.ts":/e2e/playwright.config.ts:ro -v "$REPO/e2e/test-results":/e2e/test-results \
+  pokercount-e2e-browsers npx playwright test "$@" || STATUS=$?
 [ "$STATUS" = 0 ] || docker logs --tail 40 pokercount-e2e-app
 exit $STATUS

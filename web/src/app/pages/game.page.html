@@ -4,6 +4,7 @@
     <ion-title>{{ game()?.name }}</ion-title>
     @if (game() && !game()!.isDeleted) {
       <ion-buttons slot="end">
+        @if (isOpen()) { <ion-button (click)="openTable()" [attr.aria-label]="'game.tableMode' | transloco"><ion-icon slot="icon-only" name="expand-outline" /></ion-button> }
         <ion-button (click)="editSettings()" [attr.aria-label]="'game.settings' | transloco"><ion-icon slot="icon-only" name="settings-outline" /></ion-button>
       </ion-buttons>
     }
@@ -184,7 +185,7 @@
       <ion-content>
         @if (editing(); as s) {
           <p class="ion-padding-horizontal"><ion-note>{{ 'game.settingsHint' | transloco }}</ion-note></p>
-          <app-settings-editor [settings]="s" (settingsChange)="editing.set($event)" [tricountId]="game()!.tricountId" [showProfiles]="false" />
+          <app-settings-editor [settings]="s" (settingsChange)="editing.set($event)" [tricountId]="game()!.tricountId" [showProfiles]="false" [collapsible]="true" />
         }
       </ion-content>
     </ng-template>
@@ -250,3 +251,27 @@
     </ng-template>
   </ion-modal>
 </ion-content>
+
+<!-- Modo mesa: el reloj a pantalla completa, para dejar un móvil o una tablet a la vista de todos -->
+@if (tableMode() && isOpen()) {
+  @if (local(); as c) {
+    <div class="big-clock" [class.paused]="c.paused" [class.break]="level()?.big === 0" role="dialog" [attr.aria-label]="'game.tableMode' | transloco">
+      <div class="level">{{ 'game.levelOf' | transloco: { n: c.levelIndex + 1, total: game()!.levels.length } }}</div>
+      <div class="big-blinds">{{ blindsText(level()) }}</div>
+      <div class="big-time">{{ c.remaining | duration }}</div>
+      <div class="progress"><span [style.width.%]="levelProgress()"></span></div>
+      <div class="big-next">
+        @if (nextLevel(); as n) { {{ 'game.next' | transloco }}: <b>{{ blindsText(n) }}</b> } @else { {{ 'game.lastLevel' | transloco }} }
+        · {{ 'game.pot' | transloco }} <b>{{ game()!.potCents | money }}</b> · <b>{{ stillIn().length }}</b> {{ 'game.stillIn' | transloco }}
+      </div>
+      <div class="controls">
+        @if (c.paused) {
+          <ion-button (click)="resume()" [disabled]="busy()"><ion-icon slot="start" name="play-outline" />{{ 'game.resume' | transloco }}</ion-button>
+        } @else {
+          <ion-button fill="outline" (click)="pause()" [disabled]="busy()"><ion-icon slot="start" name="pause-outline" />{{ 'game.pause' | transloco }}</ion-button>
+        }
+        <ion-button fill="clear" (click)="closeTable()"><ion-icon slot="start" name="contract-outline" />{{ 'game.exitTable' | transloco }}</ion-button>
+      </div>
+    </div>
+  }
+}

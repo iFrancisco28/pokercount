@@ -11,12 +11,13 @@ import { addIcons } from 'ionicons';
 import {
   addCircleOutline, removeCircleOutline, pauseOutline, playOutline, playSkipForwardOutline, playSkipBackOutline, exitOutline,
   returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
-  walletOutline, notificationsOutline, notificationsOffOutline,
+  walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline,
 } from 'ionicons/icons';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { ApiClient, GameActionResult, GameDto, GamePlayerDto, PersonDto } from '../api/api-client';
 import { DurationPipe, MoneyPipe, balanceColor, toCents } from '../core/format';
 import { Avatar } from '../core/avatar';
+import { ScreenLock, onVisible } from '../core/live';
 import { LoadError } from '../core/load-error';
 import { Ui } from '../core/ui.service';
 import { advance } from '../game/local-clock';
@@ -26,6 +27,8 @@ import { TimerService } from '../timer/timer.service';
 
 /** Segundos entre tocar "Probar" y que llegue el aviso. */
 const PUSH_TEST_SECONDS = 8;
+/** Cada cuánto se mira si otro móvil ha cambiado la partida, mientras está a la vista. */
+const REFRESH_MS = 8000;
 
 @Component({
   selector: 'app-game',
@@ -45,6 +48,20 @@ const PUSH_TEST_SECONDS = 8;
     .table.break { background: radial-gradient(120% 90% at 50% 0%, #2b5e86 0%, #173a57 60%, #0f2638 100%); }
     .table.paused .time { color: var(--pc-gold); animation: blink 1.6s ease-in-out infinite; }
     @keyframes blink { 50% { opacity: .45; } }
+    .big-clock {
+      position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vmin; text-align: center;
+      padding: env(safe-area-inset-top) 4vw env(safe-area-inset-bottom);
+      background: radial-gradient(90% 80% at 50% 35%, #1d7a4e 0%, #0f4a30 55%, #072418 100%);
+    }
+    .big-clock.break { background: radial-gradient(90% 80% at 50% 35%, #2b5e86 0%, #173a57 60%, #0b1b29 100%); }
+    .big-clock.paused .big-time { color: var(--pc-gold); animation: blink 1.6s ease-in-out infinite; }
+    .big-clock .level { font-size: clamp(1rem, 3.5vmin, 2rem); }
+    .big-clock .progress { width: min(80vw, 900px); height: 12px; }
+    .big-blinds { font-family: var(--pc-display); font-weight: 800; font-size: clamp(3rem, 15vw, 24vh); line-height: 1; color: #fff3cf; text-shadow: 0 6px 24px rgba(0,0,0,.45); }
+    .big-time { font-family: var(--pc-display); font-weight: 300; font-size: clamp(4.5rem, 24vw, 38vh); line-height: 1; font-variant-numeric: tabular-nums; }
+    .big-next { font-size: clamp(1rem, 3.5vmin, 1.8rem); color: rgba(255,255,255,.8); }
+    .big-clock .controls { margin-top: 2vmin; }
+    @media (prefers-reduced-motion: reduce) { .table.paused .time, .big-clock.paused .big-time { animation: none; } }
     .level { font-size: .8rem; color: rgba(255,255,255,.7); text-transform: uppercase; letter-spacing: .18em; }
     .blinds { font-family: var(--pc-display); font-size: 2.8rem; font-weight: 800; line-height: 1.1; margin: 6px 0 0; color: #fff3cf; text-shadow: 0 4px 14px rgba(0,0,0,.4); }
     .time { font-family: var(--pc-display); font-size: 4.4rem; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1.05; }
@@ -93,6 +110,10 @@ export class GamePage {
   /** No se ha podido cargar la partida. */
   failed = signal(false);
   color = balanceColor;
+  tableMode = signal(false);
+  private screen = new ScreenLock();
+  private inView = false;
+  private refreshing = false;
 
   local = computed(() => {
     const g = this.game();
@@ -134,14 +155,56 @@ export class GamePage {
     addIcons({
       addCircleOutline, removeCircleOutline, pauseOutline, playOutline, playSkipForwardOutline, playSkipBackOutline, exitOutline,
       returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
-      walletOutline, notificationsOutline, notificationsOffOutline,
+      walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline,
     });
     const tick = setInterval(() => this.now.set(Date.now()), 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(tick));
+    const poll = setInterval(() => this.refresh(), REFRESH_MS);
+    onVisible(() => this.refresh());
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(tick);
+      clearInterval(poll);
+      this.closeTable();
+    });
   }
 
   ionViewWillEnter() {
+    this.inView = true;
     this.load();
+  }
+
+  ionViewWillLeave() {
+    this.inView = false;
+    this.closeTable();
+  }
+
+  /** Si otro móvil ha tocado la partida (un rebuy, una pausa, el cierre), se ve aquí en unos segundos sin tener que refrescar. */
+  private async refresh() {
+    const g = this.game();
+    if (!g || !this.inView || this.refreshing || this.busy() || document.visibilityState !== 'visible') return;
+    this.refreshing = true;
+    try {
+      if ((await firstValueFrom(this.api.getGameRevision(g.id))).revision !== g.revision) {
+        const fresh = await firstValueFrom(this.api.getGame(g.id));
+        if (!this.busy()) this.set(fresh);
+      }
+    } catch {
+      /* sin red: se vuelve a intentar enseguida */
+    }
+    this.refreshing = false;
+  }
+
+  // ---------- Modo mesa ----------
+  openTable() {
+    this.tableMode.set(true);
+    this.screen.on();
+    document.documentElement.requestFullscreen?.().catch(() => undefined);
+  }
+
+  closeTable() {
+    if (!this.tableMode()) return;
+    this.tableMode.set(false);
+    this.screen.off();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
   }
 
   async load(event?: CustomEvent) {

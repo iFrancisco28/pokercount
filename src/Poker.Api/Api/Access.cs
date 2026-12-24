@@ -19,9 +19,9 @@ public class Access(AppDbContext db, ICurrentUser user)
         var email = Email;
         var query = includeDeletedTricount ? db.Tricounts.IgnoreQueryFilters() : db.Tricounts;
         if (!await query.AnyAsync(t => t.Id == tricountId))
-            throw new NotFoundException("No existe ese tricount.");
+            throw new NotFoundException("No existe ese grupo.");
         return await db.People.FirstOrDefaultAsync(p => p.TricountId == tricountId && p.AccountEmail == email)
-               ?? throw new ForbiddenException("No perteneces a este tricount.");
+               ?? throw new ForbiddenException("No perteneces a este grupo.");
     }
 
     public async Task<Game> Game(Guid gameId, bool includeDeleted = false)
@@ -35,5 +35,5 @@ public class Access(AppDbContext db, ICurrentUser user)
 
     public async Task<Person> PersonIn(Guid tricountId, Guid personId) =>
         await db.People.FirstOrDefaultAsync(p => p.Id == personId && p.TricountId == tricountId)
-        ?? throw new DomainException("Esa persona no está en este tricount.");
+        ?? throw new DomainException("Esa persona no está en este grupo.");
 }

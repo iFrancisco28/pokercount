@@ -3,22 +3,24 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
-  IonBackButton, IonBadge, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem,
-  IonItemOption, IonItemOptions, IonItemSliding, IonLabel, IonList, IonListHeader, IonModal, IonNote, IonRefresher,
+  ActionSheetController, IonBackButton, IonBadge, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonNote, IonRefresher,
   IonRefresherContent, IonSegment, IonSegmentButton, IonSelect, IonSelectOption, IonTitle, IonToggle, IonToolbar,
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
 import { addIcons } from 'ionicons';
-import { add, checkmarkCircleOutline, copyOutline, refreshOutline, shareOutline, trashOutline, personOutline, playOutline } from 'ionicons/icons';
+import { add, checkmarkCircleOutline, ellipsisHorizontal, shareOutline, trashOutline, playOutline } from 'ionicons/icons';
 import {
-  ApiClient, AuditEntryDto, GameSummaryDto, MovementDto, MovementType, PersonDto, TransferDto, TricountDto,
+  ApiClient, GameSummaryDto, MovementDto, MovementType, PersonDto, TransferDto, TricountDto,
 } from '../api/api-client';
 import { MoneyPipe, balanceColor, money, toCents } from '../core/format';
 import { Avatar } from '../core/avatar';
+import { onVisible } from '../core/live';
 import { LoadError } from '../core/load-error';
 import { Ui } from '../core/ui.service';
 
-type Tab = 'balances' | 'movements' | 'games' | 'people' | 'log' | 'settings';
+const TABS = ['balances', 'games', 'movements', 'group'] as const;
+type Tab = (typeof TABS)[number];
 
 interface MovementForm {
   id?: string;
@@ -36,7 +38,7 @@ interface MovementForm {
   imports: [
     FormsModule, RouterLink, DatePipe, TranslocoPipe, MoneyPipe, Avatar, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
     IonSegment, IonSegmentButton, IonLabel, IonList, IonListHeader, IonItem, IonNote, IonBadge, IonButton, IonIcon,
-    IonRefresher, IonRefresherContent, IonItemSliding, IonItemOptions, IonItemOption, IonModal, IonSelect,
+    IonRefresher, IonRefresherContent, IonModal, IonSelect,
     IonSelectOption, IonInput, IonToggle,
   ],
   templateUrl: './tricount.page.html',
@@ -72,8 +74,6 @@ interface MovementForm {
     .lines { font-size: 0.85rem; }
     .pos { color: var(--ion-color-success); }
     .neg { color: var(--ion-color-danger); }
-    .json { font-family: monospace; font-size: 0.7rem; white-space: pre-wrap; word-break: break-all; color: var(--ion-color-medium); }
-    ion-segment { overflow-x: auto; }
   `,
 })
 export class TricountPage {
@@ -81,15 +81,15 @@ export class TricountPage {
   private api = inject(ApiClient);
   private ui = inject(Ui);
   private router = inject(Router);
+  private sheets = inject(ActionSheetController);
+  readonly tabs = TABS;
   private i18n = inject(TranslocoService);
 
   tab = signal<Tab>('balances');
   tricount = signal<TricountDto | null>(null);
   movements = signal<MovementDto[]>([]);
   games = signal<GameSummaryDto[]>([]);
-  audit = signal<AuditEntryDto[]>([]);
   showDeleted = signal(false);
-  auditDone = signal(true);
   /** Lo último que se pidió no ha llegado. */
   failed = signal(false);
 
@@ -103,7 +103,8 @@ export class TricountPage {
   inviteLink = computed(() => `${location.origin}/join/${this.tricount()?.inviteCode}`);
 
   constructor() {
-    addIcons({ add, checkmarkCircleOutline, copyOutline, refreshOutline, shareOutline, trashOutline, personOutline, playOutline });
+    addIcons({ add, checkmarkCircleOutline, ellipsisHorizontal, shareOutline, trashOutline, playOutline });
+    onVisible(() => this.refresh());
   }
 
   ionViewWillEnter() {
@@ -117,6 +118,19 @@ export class TricountPage {
     this.failed.set(!t);
     if (t) await this.loadTab();
     (event?.target as any)?.complete?.();
+  }
+
+  /** Al volver a la app se pone al día lo que hayan tocado los demás, sin molestar si no hay red o se está escribiendo algo. */
+  private async refresh() {
+    if (!this.tricount() || this.form()) return;
+    try {
+      const [t, games] = await Promise.all([firstValueFrom(this.api.getTricount(this.id())), firstValueFrom(this.api.listGames(this.id(), this.showDeleted()))]);
+      this.tricount.set(t);
+      this.games.set(games);
+      if (this.tab() === 'movements') this.movements.set(await firstValueFrom(this.api.listMovements(this.id(), this.showDeleted())));
+    } catch {
+      /* se queda lo que había */
+    }
   }
 
   async setTab(tab: Tab) {
@@ -136,12 +150,6 @@ export class TricountPage {
       case 'games':
       case 'balances':
         show(await this.ui.run(this.api.listGames(id, this.showDeleted())), (v) => this.games.set(v));
-        break;
-      case 'log':
-        show(await this.ui.run(this.api.listAudit(id, 0, 50)), (v) => {
-          this.audit.set(v);
-          this.auditDone.set(v.length < 50);
-        });
         break;
     }
     this.failed.set(!ok);
@@ -214,9 +222,10 @@ export class TricountPage {
     }
   }
 
-  async deleteMovement(m: MovementDto) {
+  async deleteMovement(id: string) {
     if (!(await this.ui.confirm(this.i18n.translate('common.delete'), this.i18n.translate('movements.deleteQ'), this.i18n.translate('common.delete')))) return;
-    await this.ui.run(this.api.deleteMovement(this.id(), m.id), this.i18n.translate('common.deletedRecoverable'));
+    await this.ui.run(this.api.deleteMovement(this.id(), id), this.i18n.translate('common.deletedRecoverable'));
+    this.form.set(null);
     this.load();
   }
 
@@ -246,6 +255,28 @@ export class TricountPage {
   }
 
   // ---------- Personas ----------
+  async personMenu(p: PersonDto) {
+    const t = (k: string) => this.i18n.translate(k);
+    const button = (key: string, handler: () => void, role?: string) => ({ text: t(key), role, handler });
+    const sheet = await this.sheets.create({
+      header: p.name,
+      buttons: [
+        button('people.rename', () => this.renamePerson(p)),
+        ...(!p.isMe && !p.isLinked ? [button('people.thisIsMe', () => this.chooseMe(p))] : []),
+        ...(!p.isMe && p.isLinked ? [button('people.unlink', () => this.unlinkPerson(p))] : []),
+        ...(!p.isMe ? [button('people.delete', () => this.deletePerson(p), 'destructive')] : []),
+        { text: t('common.cancel'), role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+  }
+
+  async unlinkPerson(p: PersonDto) {
+    if (!(await this.ui.confirm(this.i18n.translate('people.unlink'), this.i18n.translate('people.unlinkQ', { name: p.name })))) return;
+    const t = await this.ui.run(this.api.unlinkPerson(this.id(), p.id), this.i18n.translate('common.saved'));
+    if (t) this.tricount.set(t);
+  }
+
   async addPerson() {
     const v = await this.ui.prompt(this.i18n.translate('people.add'), [{ name: 'name', label: this.i18n.translate('people.name') }]);
     if (!v?.['name']) return;
@@ -277,34 +308,6 @@ export class TricountPage {
     if (t) this.tricount.set(t);
   }
 
-  // ---------- Registro ----------
-  async moreAudit() {
-    const more = await this.ui.run(this.api.listAudit(this.id(), this.audit().length, 50));
-    if (!more) return;
-    this.audit.update((a) => [...a, ...more]);
-    this.auditDone.set(more.length < 50);
-  }
-
-  auditLabel(a: AuditEntryDto) {
-    return this.i18n.translate('log.' + a.action) + ' · ' + this.i18n.translate('entity.' + a.entityType);
-  }
-
-  pretty(json: string | undefined) {
-    if (!json) return '';
-    try {
-      // Los ids de persona se muestran con su nombre; los ids técnicos se omiten.
-      return Object.entries(JSON.parse(json))
-        .filter(([k]) => k !== 'Id' && k !== 'TricountId')
-        .map(([k, v]) => {
-          const text = typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v);
-          return `${k}: ${this.names().get(text) ?? text}`;
-        })
-        .join('\n');
-    } catch {
-      return json;
-    }
-  }
-
   // ---------- Ajustes ----------
   async rename() {
     const v = await this.ui.prompt(this.i18n.translate('settings.rename'), [{ name: 'name', label: this.i18n.translate('home.tricountName'), value: this.tricount()?.name }]);
@@ -322,11 +325,6 @@ export class TricountPage {
       await navigator.clipboard.writeText(url);
       await this.ui.toast(this.i18n.translate('settings.copied'), 'success');
     }
-  }
-
-  async copyLink() {
-    await navigator.clipboard.writeText(this.inviteLink());
-    await this.ui.toast(this.i18n.translate('settings.copied'), 'success');
   }
 
   async regenerate() {

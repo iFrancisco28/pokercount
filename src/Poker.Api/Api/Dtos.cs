@@ -26,7 +26,8 @@ public record MovementDto(Guid Id, MovementType Type, string? Description, Guid?
 public record MovementRequest(MovementType Type, Guid FromPersonId, Guid ToPersonId, long AmountCents, DateTimeOffset? Date, Guid? RecordedByPersonId, string? Description = null);
 
 // ---------- Registro ----------
-public record AuditEntryDto(long Id, DateTimeOffset At, Guid? PersonId, string? PersonName, string EntityType, Guid EntityId,
+/// <param name="Subject">De qué o de quién va el cambio: el nombre de la partida, del jugador, de la persona...</param>
+public record AuditEntryDto(long Id, DateTimeOffset At, Guid? PersonId, string? PersonName, string EntityType, Guid EntityId, string? Subject,
     AuditAction Action, string? Before, string? After);
 
 // ---------- Perfiles ----------

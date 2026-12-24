@@ -1,0 +1,84 @@
+import { HttpClient } from '@angular/common/http';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonTitle, IonToolbar } from '@ionic/angular';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { addIcons } from 'ionicons';
+import { downloadOutline, logOutOutline, shieldCheckmarkOutline, trashOutline } from 'ionicons/icons';
+import { ApiClient } from '../api/api-client';
+import { AuthService } from '../core/auth.service';
+import { Avatar } from '../core/avatar';
+import { Ui } from '../core/ui.service';
+
+/** Tu cuenta: salir, llevarte tus datos o borrarla. */
+@Component({
+  selector: 'app-account',
+  imports: [RouterLink, TranslocoPipe, Avatar, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList, IonItem, IonLabel, IonIcon],
+  template: `
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button defaultHref="/" /></ion-buttons>
+        <ion-title>{{ 'account.title' | transloco }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content>
+      <div class="pc-hero me">
+        <app-avatar [name]="auth.user()?.name ?? '?'" [size]="54" />
+        <div class="text"><div class="pc-display name">{{ auth.user()?.name }}</div><div class="text-muted">{{ auth.user()?.email }}</div></div>
+      </div>
+      <ion-list inset>
+        <ion-item button [detail]="false" (click)="logout()"><ion-icon slot="start" name="log-out-outline" /><ion-label>{{ 'home.logout' | transloco }}</ion-label></ion-item>
+        <ion-item button [detail]="false" (click)="download()">
+          <ion-icon slot="start" name="download-outline" /><ion-label class="ion-text-wrap">{{ 'account.export' | transloco }}<p>{{ 'account.exportHint' | transloco }}</p></ion-label>
+        </ion-item>
+        <ion-item routerLink="/privacidad" detail><ion-icon slot="start" name="shield-checkmark-outline" /><ion-label>{{ 'account.privacy' | transloco }}</ion-label></ion-item>
+      </ion-list>
+      <ion-list inset>
+        <ion-item button [detail]="false" (click)="remove()">
+          <ion-icon slot="start" name="trash-outline" color="danger" />
+          <ion-label class="ion-text-wrap" color="danger">{{ 'account.delete' | transloco }}<p>{{ 'account.deleteHint' | transloco }}</p></ion-label>
+        </ion-item>
+      </ion-list>
+    </ion-content>
+  `,
+  styles: `
+    .me { display: flex; align-items: center; gap: 16px; }
+    .text { min-width: 0; overflow-wrap: anywhere; }
+    .name { font-size: 1.3rem; font-weight: 650; }
+  `,
+})
+export class AccountPage {
+  auth = inject(AuthService);
+  private api = inject(ApiClient);
+  private http = inject(HttpClient);
+  private ui = inject(Ui);
+  private router = inject(Router);
+  private i18n = inject(TranslocoService);
+
+  constructor() {
+    addIcons({ downloadOutline, logOutOutline, shieldCheckmarkOutline, trashOutline });
+  }
+
+  async logout() {
+    await this.auth.logout();
+    this.router.navigate(['/login'], { replaceUrl: true });
+  }
+
+  async download() {
+    const file = await this.ui.run(this.http.get('/api/me/export', { responseType: 'blob' }));
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    Object.assign(document.createElement('a'), { href: url, download: 'pokercount-mis-datos.json' }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
+
+  async remove() {
+    const t = (k: string) => this.i18n.translate(k);
+    if (!(await this.ui.confirm(t('account.delete'), t('account.deleteQ'), t('account.deleteYes')))) return;
+    if ((await this.ui.run(this.api.deleteMyAccount())) === undefined) return;
+    localStorage.clear();
+    await this.auth.logout();
+    await this.router.navigate(['/login'], { replaceUrl: true });
+    await this.ui.toast(t('account.deleted'), 'success', 5000);
+  }
+}
