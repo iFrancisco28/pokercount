@@ -7,7 +7,7 @@ COPY web/ ./
 RUN npm run build
 
 # 2) Compila y publica la API
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS api
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS api
 WORKDIR /src
 COPY Directory.Build.props ./
 COPY src/Poker.Api/Poker.Api.csproj src/Poker.Api/
