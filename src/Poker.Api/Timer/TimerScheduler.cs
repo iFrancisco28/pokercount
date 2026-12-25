@@ -18,12 +18,13 @@ public class TimerSignal
         }
     }
 
-    public Task WaitAsync(TimeSpan timeout, CancellationToken ct) => _signal.WaitAsync(timeout, ct);
+    /// <summary>True si alguien lo ha despertado; false si se ha cumplido el tiempo.</summary>
+    public Task<bool> WaitAsync(TimeSpan timeout, CancellationToken ct) => _signal.WaitAsync(timeout, ct);
 }
 
 /// <summary>
-/// Mantiene despierto el servidor gratuito mientras haya una partida con ciegas por anunciar. Azure lo duerme si no recibe visitas, y
-/// entonces no habría quien mandara el aviso; con los móviles bloqueados no se puede contar con que ellos llamen.
+/// Mantiene despierto el servidor gratuito. Azure lo duerme tras un rato largo sin visitas: en una partida no habría quien mandara los
+/// avisos (los móviles bloqueados no llaman) y, el resto del tiempo, el primero en entrar esperaría más de 20 segundos.
 /// </summary>
 public class KeepAwake(ILogger<KeepAwake> log)
 {
@@ -46,35 +47,44 @@ public class KeepAwake(ILogger<KeepAwake> log)
 /// </summary>
 public class TimerScheduler(IServiceScopeFactory scopes, TimerSignal signal, TimeProvider time, ILogger<TimerScheduler> log, IPushSender push, KeepAwake awake) : BackgroundService
 {
-    /// <summary>Como mucho se duerme esto, por si algo cambia sin avisar.</summary>
-    private static readonly TimeSpan MaxSleep = TimeSpan.FromMinutes(10);
-    /// <summary>Con ciegas pendientes de anunciar se despierta antes, para que Azure no duerma el servidor.</summary>
+    /// <summary>Cada cuánto se visita a sí mismo para que Azure no lo duerma.</summary>
     private static readonly TimeSpan AwakeSleep = TimeSpan.FromMinutes(4);
+    /// <summary>
+    /// Sin nada que anunciar, cada cuánto se mira la base de datos por si algo cambió sin avisar. Poco, a propósito: cada consulta
+    /// despierta a Neon 5 minutos, y mirarla sin parar agotaría sus horas gratis del mes.
+    /// </summary>
+    private static readonly TimeSpan IdleCheck = TimeSpan.FromHours(2);
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
         {
-            TimeSpan sleep;
+            TimeSpan wait;
             try
             {
-                var next = await Tick(ct);
-                sleep = next ?? MaxSleep;
-                if (next is not null)
-                {
-                    await awake.Ping(ct);
-                    if (sleep > AwakeSleep) sleep = AwakeSleep;
-                }
+                wait = await Tick(ct) ?? IdleCheck;
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 log.LogError(ex, "Error en el programador del temporizador");
-                sleep = TimeSpan.FromSeconds(30);
+                wait = TimeSpan.FromSeconds(30);
             }
 
-            try { await signal.WaitAsync(sleep, ct); }
+            try { await SleepAwake(wait, ct); }
             catch (OperationCanceledException) { return; }
         }
+    }
+
+    /// <summary>Espera hasta que toque o alguien avise de un cambio, visitándose de vez en cuando y sin tocar la base de datos.</summary>
+    private async Task SleepAwake(TimeSpan wait, CancellationToken ct)
+    {
+        while (wait > AwakeSleep)
+        {
+            await awake.Ping(ct);
+            if (await signal.WaitAsync(AwakeSleep, ct)) return;
+            wait -= AwakeSleep;
+        }
+        await signal.WaitAsync(wait, ct);
     }
 
     /// <summary>Envía los avisos pendientes y devuelve cuánto falta para el siguiente cambio (null si no hay ninguno por anunciar).</summary>

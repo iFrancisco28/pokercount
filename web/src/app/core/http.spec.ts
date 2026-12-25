@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthService } from './auth.service';
-import { Connection, RETRY_SECONDS } from './connection';
+import { Connection, RETRY_SECONDS, SLOW_MS } from './connection';
 import { authInterceptor, errorMessage } from './http';
 
 describe('peticiones a la API', () => {
@@ -37,6 +37,22 @@ describe('peticiones a la API', () => {
     vi.advanceTimersByTime(2000);
     ctrl.expectOne('/api/x').flush({ ok: true });
     expect(result).toEqual({ ok: true });
+    expect(connection.waking()).toBe(false);
+  });
+
+  it('también avisa si el servidor deja la petición esperando sin contestar', () => {
+    const connection = TestBed.inject(Connection);
+    http.get('/api/x').subscribe();
+    vi.advanceTimersByTime(SLOW_MS - 1);
+    expect(connection.waking()).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(connection.waking()).toBe(true);
+    ctrl.expectOne('/api/x').flush({ ok: true });
+    expect(connection.waking()).toBe(false);
+
+    http.get('/api/x').subscribe();
+    ctrl.expectOne('/api/x').flush({ ok: true });
+    vi.advanceTimersByTime(60_000);
     expect(connection.waking()).toBe(false);
   });
 

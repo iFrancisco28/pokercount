@@ -21,7 +21,8 @@
     "showDeleted": "Ver también lo borrado",
     "nothing": "Nada por aquí",
     "yes": "sí",
-    "no": "no"
+    "no": "no",
+    "loading": "Cargando"
   },
   "login": {
     "intro": "Las cuentas y las partidas de poker con tus amigos.",

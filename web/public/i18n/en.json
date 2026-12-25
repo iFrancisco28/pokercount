@@ -21,7 +21,8 @@
     "showDeleted": "Also show deleted",
     "nothing": "Nothing here",
     "yes": "yes",
-    "no": "no"
+    "no": "no",
+    "loading": "Loading"
   },
   "login": {
     "intro": "Debts and poker games with your friends.",
