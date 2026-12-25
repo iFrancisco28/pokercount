@@ -657,6 +657,31 @@
         }
       }
     },
+    "/api/tricounts/{id}/leave": {
+      "post": {
+        "tags": [
+          "Tricounts"
+        ],
+        "operationId": "LeaveTricount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/tricounts/{id}/me": {
       "post": {
         "tags": [
@@ -2196,6 +2221,9 @@
           },
           "isDeleted": {
             "type": "boolean"
+          },
+          "canManage": {
+            "type": "boolean"
           }
         }
       },
@@ -2514,6 +2542,11 @@
           },
           "description": {
             "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "guid",
             "nullable": true
           }
         }
@@ -3020,6 +3053,11 @@
           "date": {
             "type": "string",
             "format": "date-time",
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "guid",
             "nullable": true
           }
         }

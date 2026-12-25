@@ -67,14 +67,15 @@ public static class Clock
         return new ClockState(index, elapsed, remaining, paused, upcoming.Count > 0 ? upcoming[0] : null, upcoming);
     }
 
-    public static void ValidateLevels(IReadOnlyList<BlindLevel> levels)
+    public static void ValidateLevels(IReadOnlyList<BlindLevel>? levels)
     {
-        if (levels.Count == 0) throw new DomainException("Hace falta al menos un nivel de ciegas.");
+        if (levels is null or { Count: 0 }) throw new DomainException("Hace falta al menos un nivel de ciegas.");
         if (levels.Count > 100) throw new DomainException("Como mucho 100 niveles.");
         foreach (var l in levels)
         {
             if (l.Minutes < 1 || l.Minutes > 240) throw new DomainException("Cada nivel debe durar entre 1 y 240 minutos.");
             if (l.Small < 0 || l.Big < 0 || l.Ante < 0) throw new DomainException("Las ciegas no pueden ser negativas.");
+            if (l.Big > 1_000_000_000 || l.Ante > 1_000_000_000) throw new DomainException("Ciegas demasiado grandes.");
             if (l.Big > 0 && l.Small > l.Big) throw new DomainException("La ciega pequeña no puede ser mayor que la grande.");
         }
     }

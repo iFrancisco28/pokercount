@@ -3,9 +3,26 @@ namespace Poker.Api.Domain;
 /// <summary>Reglas de una partida que no dependen de la base de datos.</summary>
 public static class GameRules
 {
-    public static void ValidateChips(IReadOnlyList<ChipColor> chips)
+    public const int MaxPlayers = 50;
+    // Muy por encima de cualquier partida real; evitan cuentas que se salgan de rango.
+    private const int MaxRebuys = 1000;
+    private const long MaxPoints = 1_000_000_000_000;
+
+    public static void EnsureRebuys(int rebuys)
     {
-        if (chips.Count == 0) throw new DomainException("Añade al menos un color de ficha.");
+        if (rebuys < 0) throw new DomainException("Los rebuys no pueden ser negativos.");
+        if (rebuys > MaxRebuys) throw new DomainException("Demasiados rebuys.");
+    }
+
+    private static void EnsurePoints(long? points)
+    {
+        if (points < 0) throw new DomainException("Las fichas no pueden ser negativas.");
+        if (points > MaxPoints) throw new DomainException("Demasiadas fichas.");
+    }
+
+    public static void ValidateChips(IReadOnlyList<ChipColor>? chips)
+    {
+        if (chips is null or { Count: 0 }) throw new DomainException("Añade al menos un color de ficha.");
         if (chips.Count > 20) throw new DomainException("Como mucho 20 colores.");
         if (chips.Any(c => c.Color?.Length > 30)) throw new DomainException("Nombre de color demasiado largo.");
         if (chips.Any(c => c.Value > 10_000_000 || c.CountPerPlayer > 10_000)) throw new DomainException("Valores de fichas demasiado grandes.");
@@ -17,8 +34,8 @@ public static class GameRules
         if (chips.Sum(c => c.Value * c.CountPerPlayer) <= 0) throw new DomainException("Cada jugador debe recibir alguna ficha.");
     }
 
-    public static void ValidateSettings(PayoutMode mode, long buyIn, long rebuy, IReadOnlyList<ChipColor> chips,
-        IReadOnlyList<BlindLevel> levels, IReadOnlyList<int>? percents)
+    public static void ValidateSettings(PayoutMode mode, long buyIn, long rebuy, IReadOnlyList<ChipColor>? chips,
+        IReadOnlyList<BlindLevel>? levels, IReadOnlyList<int>? percents)
     {
         if (buyIn <= 0) throw new DomainException("El buy-in debe ser mayor que 0.");
         if (rebuy < 0) throw new DomainException("El rebuy no puede ser negativo.");
@@ -32,6 +49,7 @@ public static class GameRules
     {
         EnsureOpen(game);
         if (player.Rebuys + delta < 0) throw new DomainException("No hay rebuys que quitar.");
+        EnsureRebuys(player.Rebuys + delta);
         player.Rebuys += delta;
         // Quien recompra después de caer vuelve a la mesa.
         if (delta > 0 && player.OutOrder is not null && game.PayoutMode != PayoutMode.Cash)
@@ -49,6 +67,7 @@ public static class GameRules
         if (game.PayoutMode == PayoutMode.Cash)
         {
             if (finalChips is null or < 0) throw new DomainException("Indica con cuántas fichas se va.");
+            EnsurePoints(finalChips);
             player.FinalChips = finalChips;
         }
         else
@@ -62,7 +81,8 @@ public static class GameRules
     /// <summary>Apunta los puntos de un jugador y, si cuadran con ellos, las fichas de cada color que contó.</summary>
     public static void SetChips(Game game, GamePlayer player, long? points, IReadOnlyList<int>? counts)
     {
-        if (points < 0 || counts?.Any(c => c < 0) == true) throw new DomainException("Las fichas no pueden ser negativas.");
+        EnsurePoints(points);
+        if (counts?.Any(c => c < 0) == true) throw new DomainException("Las fichas no pueden ser negativas.");
         player.FinalChips = points;
         var matches = counts is not null && counts.Count == game.Chips.Count
             && game.Chips.Zip(counts, (chip, count) => chip.Value * count).Sum() == points;
@@ -119,7 +139,11 @@ public static class GameRules
         if (game.PayoutMode == PayoutMode.Cash && finalChips is not null)
         {
             foreach (var p in game.Players.Where(p => p.OutOrder is null))
-                if (finalChips.TryGetValue(p.PersonId, out var chips)) p.FinalChips = chips;
+                {
+                if (!finalChips.TryGetValue(p.PersonId, out var chips)) continue;
+                EnsurePoints(chips);
+                p.FinalChips = chips;
+            }
         }
         var results = Payouts.Calculate(game); // lanza si falta algo, antes de cambiar el estado
         if (game.Status == GameStatus.Paused) Resume(game, now);
