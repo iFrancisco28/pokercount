@@ -91,7 +91,6 @@ namespace Poker.Api.Data.Migrations
             modelBuilder.Entity("Poker.Api.Domain.Device", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("AccountEmail")
@@ -124,7 +123,6 @@ namespace Poker.Api.Data.Migrations
             modelBuilder.Entity("Poker.Api.Domain.Game", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<bool>("AcceptChipMismatch")
@@ -199,7 +197,6 @@ namespace Poker.Api.Data.Migrations
             modelBuilder.Entity("Poker.Api.Domain.GamePlayer", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("FinalChipCounts")
@@ -235,7 +232,6 @@ namespace Poker.Api.Data.Migrations
             modelBuilder.Entity("Poker.Api.Domain.Movement", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("CreatedAt")
@@ -278,7 +274,6 @@ namespace Poker.Api.Data.Migrations
             modelBuilder.Entity("Poker.Api.Domain.MovementLine", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<long>("AmountCents")
@@ -305,7 +300,6 @@ namespace Poker.Api.Data.Migrations
             modelBuilder.Entity("Poker.Api.Domain.Person", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("AccountEmail")
@@ -340,7 +334,6 @@ namespace Poker.Api.Data.Migrations
             modelBuilder.Entity("Poker.Api.Domain.Profile", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("Chips")
@@ -384,7 +377,6 @@ namespace Poker.Api.Data.Migrations
             modelBuilder.Entity("Poker.Api.Domain.Session", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("AccountEmail")
@@ -405,7 +397,6 @@ namespace Poker.Api.Data.Migrations
             modelBuilder.Entity("Poker.Api.Domain.Tricount", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("CreatedAt")

@@ -32,10 +32,8 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 
 ## Perfiles
 
-- Cada tricount nace con: fichas **Estándar** (blanca 25 ×12, roja 50 ×14, verde 100 ×10, azul 500 ×4, negra 1.000 ×1 = 5.000 puntos), ciegas **Estándar** (25/50 → … → 800/1.600, **20 minutos por nivel**, que no lo dijiste) y premios **Proporcional (casino)**, **70/30** y **50/30/20**.
-- Se crean, editan, duplican y borran en *Ajustes → Perfiles*. Al crear una partida se elige uno de cada tipo (por defecto Estándar, Estándar y Proporcional) y se retoca solo para esa partida.
-- Buy-in y rebuy por defecto: 10 €.
-
+- Cada grupo nace con dos perfiles de fichas y ciegas (abajo) y tres de premios. Se crean, editan, duplican y borran en *Grupo → Perfiles guardados*; al crear una partida se copian y se pueden retocar solo para ella.
+- Buy-in y rebuy por defecto: 10 €. El rebuy sigue al buy-in mientras valgan lo mismo.
 - **Fichas y ciegas van en un solo perfil** («mesa»): elegir unas fichas trae sus ciegas. Hay dos de serie, 25–1.000 (stack de 5.000) y 5–100 (stack de 1.000), con las mismas ciegas divididas entre 5: en las dos se empieza con 100 ciegas grandes. Al actualizar, cada perfil suelto que ya hubiera se convierte en uno de mesa.
 - Si se cambian las fichas y las ciegas dejan de encajar (no se pueden pagar, o se empieza con menos de 40 o más de 250 ciegas grandes), se avisa y un toque las ajusta. No se cambian solas: puede ser a propósito.
 - El desplegable de perfiles dice «Personalizado» en cuanto se toca algo, y «Nuevo perfil» abre lo que hay que rellenar.
