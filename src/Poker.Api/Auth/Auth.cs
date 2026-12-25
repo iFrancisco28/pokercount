@@ -35,6 +35,8 @@ public class AuthOptions
     public string? GoogleClientId { get; set; }
     /// <summary>Solo para desarrollo y tests: acepta la cabecera X-Dev-User con un correo. Nunca en producción.</summary>
     public bool DevMode { get; set; }
+    /// <summary>Quien puede cambiarlo todo en sus grupos (Auth__AdminEmail). Vacío: nadie.</summary>
+    public string? AdminEmail { get; set; }
 }
 
 public static class AuthSetup
@@ -54,6 +56,7 @@ public static class AuthSetup
         if (options.DevMode && env.IsProduction())
             throw new InvalidOperationException("Auth:DevMode no se puede activar en producción.");
 
+        services.AddSingleton(options);
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
 

@@ -44,6 +44,17 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **Los pagos sugeridos pueden ser de céntimos**: la app convive con las deudas pequeñas, no obliga a saldarlas ya; con el tiempo cambian solas. Bizum no deja menos de 0,50 €, así que solo se avisa cuando es el pago de quien tiene prioridad.
 - **Invitados**: juegan sin ser del grupo. Salen en su partida y en los saldos hasta que están en paz. No se borran: siguen en sus partidas y se les puede volver a llamar. Así no hace falta un grupo por cada combinación de gente.
 
+## Permisos y avisos de cambios
+
+- **Cada uno cambia o borra lo que creó o donde participa; el administrador, todo.** Lo comprueba el servidor; la web además esconde los botones. Ver, ve todo cualquiera del grupo, y apuntar cosas nuevas también.
+- **El administrador es un correo en la configuración del servidor (`Auth__AdminEmail`)**, no en el código. Solo manda en los grupos en los que está: los ajenos no los ve.
+- **Nombre del grupo, enlace, borrarlo y quitar cuentas: solo quien creó el grupo.** Quitarle la cuenta a otro o decir «soy yo» permitía hacerse pasar por un participante. Si quien lo creó ya no está, lo puede llevar cualquiera.
+- **«A cero primero» lo puede elegir cualquiera**: no cambia ninguna cuenta, solo cómo se sugieren los pagos.
+- **Avisa a los implicados de cada cambio, menos a quien lo hace.** Los rebuys, salidas y pausas de una partida en marcha no avisan: quien juega los está viendo y serían decenas en una noche.
+- **Varias correcciones seguidas de la misma partida suenan una vez**: el aviso se actualiza sin volver a sonar.
+- **«Atrás» en Android cierra lo que esté abierto** (un formulario, una pregunta, el modo mesa), sin guardar, como Cancelar. Usa `CloseWatcher` del navegador en vez de tocar el historial; donde no existe, todo sigue como antes.
+- **La fecha de una partida es un dato aparte de la hora de inicio**: se puede cambiar siempre sin mover el reloj de las ciegas.
+
 ## Día a día (tras probarla como un jugador)
 
 - **Contar fichas**: al irse alguien en cash, al cerrar y al corregir, cada jugador se cuenta **por fichas de colores**, partiendo de su stack inicial (más un stack por rebuy, si el rebuy da uno entero) y con botones − / +. También se pueden escribir los puntos. Se guarda cuántas fichas de cada color se contaron, para corregir sobre lo mismo; en partidas anteriores se calculan a partir de los puntos. Al cerrar se ve en vivo cuántos puntos quedan por contar, y cuando solo falta uno hay un botón "Poner el resto a X".

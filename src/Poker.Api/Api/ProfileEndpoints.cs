@@ -13,9 +13,9 @@ public static class ProfileEndpoints
 
         g.MapGet("/", async (Guid id, AppDbContext db, Access access) =>
         {
-            await access.Member(id);
+            var rights = await access.Rights(id);
             var list = await db.Profiles.Where(p => p.TricountId == id).OrderBy(p => p.Kind).ThenBy(p => p.Name).ToListAsync();
-            return list.Select(ToDto).ToList();
+            return list.Select(p => ToDto(p, rights.CanEdit(p))).ToList();
         }).WithName("ListProfiles");
 
         g.MapPost("/", async (Guid id, ProfileRequest req, AppDbContext db, Access access) =>
@@ -25,24 +25,26 @@ public static class ProfileEndpoints
             Apply(profile, req);
             db.Profiles.Add(profile);
             await db.SaveChangesAsync();
-            return ToDto(profile);
+            return ToDto(profile, true);
         }).WithName("CreateProfile");
 
         g.MapPut("/{profileId:guid}", async (Guid id, Guid profileId, ProfileRequest req, AppDbContext db, Access access) =>
         {
-            await access.Member(id);
+            var rights = await access.Rights(id);
             var profile = await db.Profiles.FirstOrDefaultAsync(p => p.Id == profileId && p.TricountId == id)
                           ?? throw new NotFoundException("No existe ese perfil.");
+            if (!rights.CanEdit(profile)) throw new ForbiddenException("Este perfil solo lo puede cambiar quien lo creó. Puedes duplicarlo y cambiar la copia.");
             Apply(profile, req);
             await db.SaveChangesAsync();
-            return ToDto(profile);
+            return ToDto(profile, true);
         }).WithName("UpdateProfile");
 
         g.MapDelete("/{profileId:guid}", async (Guid id, Guid profileId, AppDbContext db, Access access) =>
         {
-            await access.Member(id);
+            var rights = await access.Rights(id);
             var profile = await db.Profiles.FirstOrDefaultAsync(p => p.Id == profileId && p.TricountId == id)
                           ?? throw new NotFoundException("No existe ese perfil.");
+            if (!rights.CanEdit(profile)) throw new ForbiddenException("Este perfil solo lo puede cambiar quien lo creó. Puedes duplicarlo y cambiar la copia.");
             profile.IsDeleted = true;
             await db.SaveChangesAsync();
             return Results.NoContent();
@@ -79,5 +81,5 @@ public static class ProfileEndpoints
         }
     }
 
-    private static ProfileDto ToDto(Profile p) => new(p.Id, p.Kind, p.Name, p.Chips, p.Levels, p.PayoutMode, p.PrizePercents);
+    private static ProfileDto ToDto(Profile p, bool canEdit) => new(p.Id, p.Kind, p.Name, p.Chips, p.Levels, p.PayoutMode, p.PrizePercents, canEdit);
 }

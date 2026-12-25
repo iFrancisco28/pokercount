@@ -10,7 +10,7 @@ import { DecimalPipe } from '@angular/common';
 import { GameDto, GamePlayerDto } from '../api/api-client';
 import { MoneyPipe } from '../core/format';
 import { chipsFor, pointsOf, savedCounts, startingCounts } from './chips';
-import { swatchOf } from './swatch';
+import { marksOf, swatchOf } from './swatch';
 
 /** Lo contado: los puntos y, si se contó por colores, cuántas fichas de cada uno. */
 export interface ChipCount {
@@ -47,11 +47,14 @@ export interface ChipCount {
         <div class="euros">{{ (total() ?? 0) * game.chipValueCents | money }}</div>
         <div class="points">{{ 'count.total' | transloco: { n: (total() ?? 0 | number) } }}</div>
       </div>
+      @if (rest !== null && rest >= 0 && rest < game.expectedChips && rest !== total()) {
+        <div class="rest"><ion-button fill="outline" (click)="setTotal(rest)">{{ 'count.rest' | transloco: { n: (rest | number), v: (rest * game.chipValueCents | money) } }}</ion-button></div>
+      }
       @if (mode() === 'chips') {
         <ion-list inset>
           @for (c of game.chips; track $index; let i = $index) {
             <ion-item>
-              <span class="pc-chip" slot="start" [style.--chip]="swatch(c.color)"></span>
+              <span class="pc-chip" slot="start" [style.--chip]="swatch(c.color)" [style.--mark]="marks(c.color)"></span>
               <ion-label>
                 <h2>{{ c.color }}</h2>
                 <p>{{ 'count.chipWorth' | transloco: { points: (c.value | number), euros: (c.value * game.chipValueCents | money) } }}</p>
@@ -104,6 +107,7 @@ export interface ChipCount {
     .stepper input { height: 44px; background: rgba(0, 0, 0, .25); border: 0; border-radius: 10px; appearance: textfield; }
     .stepper input::-webkit-inner-spin-button { appearance: none; }
     .presets { display: flex; justify-content: center; gap: 8px; }
+    .rest { display: flex; justify-content: center; margin: 10px 16px 0; }
     .total { text-align: center; margin: 18px 16px 4px; }
     .total .points { color: var(--pc-muted); }
     .pc-chip { width: 42px; height: 42px; margin-inline-end: 14px; }
@@ -118,6 +122,8 @@ export class ChipCounter {
   starting: number[] = [];
   /** Lo que ya estaba contado, si había algo. */
   initial: ChipCount | null = null;
+  /** Los puntos que faltan para que cuadre la mesa, contando a los demás. Mientras no haya nadie más contado no se ofrece: sería la mesa entera. */
+  rest: number | null = null;
   /** Al corregir se pueden cambiar también los rebuys. */
   initialRebuys: number | null = null;
 
@@ -131,6 +137,7 @@ export class ChipCounter {
   points = signal<string>('');
   rebuys = signal<number | null>(null);
   swatch = swatchOf;
+  marks = marksOf;
 
   total = computed<number | null>(() => {
     if (this.mode() === 'chips') return pointsOf(this.game.chips, this.counts());
@@ -140,13 +147,16 @@ export class ChipCounter {
 
   ngOnInit() {
     this.rebuys.set(this.initialRebuys);
-    const counts = this.initial ? (this.initial.counts ?? chipsFor(this.game.chips, this.initial.points, this.starting)) : this.starting;
-    this.counts.set(counts ?? this.starting);
-    if (!counts) {
-      // Puntos que no se pueden formar con estas fichas: se enseñan tal cual para no cambiarlos.
-      this.mode.set('points');
-      this.points.set(String(this.initial!.points));
-    }
+    this.counts.set(this.initial?.counts ?? this.starting);
+    if (this.initial && !this.initial.counts) this.setTotal(this.initial.points);
+  }
+
+  /** Pone estos puntos en fichas. Si no se pueden formar con las que hay, se enseñan tal cual para no cambiarlos. */
+  setTotal(points: number) {
+    const counts = chipsFor(this.game.chips, points, this.starting);
+    if (counts) this.counts.set(counts);
+    else this.mode.set('points');
+    this.points.set(String(points));
   }
 
   /** Al cambiar de forma de contar se mantiene el total. */
@@ -178,13 +188,14 @@ export class ChipCounter {
 
 /** Abre el contador para un jugador. Devuelve lo contado, o null si se cancela. */
 export async function countChips(
-  modals: ModalController, title: string, game: GameDto, player: GamePlayerDto, options: { initial?: ChipCount | null; editRebuys?: boolean } = {},
+  modals: ModalController, title: string, game: GameDto, player: GamePlayerDto, options: { initial?: ChipCount | null; editRebuys?: boolean; rest?: number | null } = {},
 ): Promise<(ChipCount & { rebuys: number | null }) | null> {
   const saved = player.finalChips != null ? { points: player.finalChips, counts: savedCounts(game, player) } : null;
   const m: HTMLIonModalElement = await modals.create({
     component: ChipCounter,
     componentProps: {
       title, game, starting: startingCounts(game, player.rebuys), initial: options.initial ?? saved,
+      rest: options.rest ?? null,
       initialRebuys: options.editRebuys ? player.rebuys : null,
       close: (data: unknown, role: string) => m.dismiss(data, role),
     },

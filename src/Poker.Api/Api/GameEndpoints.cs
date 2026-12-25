@@ -12,14 +12,14 @@ public static class GameEndpoints
 
         t.MapGet("/", async (Guid id, bool? includeDeleted, AppDbContext db, Access access) =>
         {
-            await access.Member(id);
+            var rights = await access.Rights(id);
             var query = (includeDeleted ?? false) ? db.Games.IgnoreQueryFilters() : db.Games;
-            var games = await query.Include(x => x.Players).Where(x => x.TricountId == id).OrderByDescending(x => x.StartedAt).ToListAsync();
-            return games.Select(x => new GameSummaryDto(x.Id, x.Name, x.Status, x.PayoutMode, x.StartedAt, x.FinishedAt,
-                x.Players.Count, Payouts.Pot(x), x.IsDeleted)).ToList();
+            var games = await query.Include(x => x.Players).Where(x => x.TricountId == id).OrderByDescending(x => x.Date ?? x.StartedAt).ToListAsync();
+            return games.Select(x => new GameSummaryDto(x.Id, x.Name, x.Status, x.PayoutMode, x.PlayedOn, x.FinishedAt,
+                x.Players.Count, Payouts.Pot(x), x.IsDeleted, rights.CanEdit(x))).ToList();
         }).WithName("ListGames");
 
-        t.MapPost("/", async (Guid id, CreateGameRequest req, AppDbContext db, Access access, GameService games) =>
+        t.MapPost("/", async (Guid id, CreateGameRequest req, AppDbContext db, Access access, GameService games, ChangeNotifier notify) =>
         {
             var me = await access.Member(id);
             GameRules.ValidateSettings(req.PayoutMode, req.BuyInCents, req.RebuyCents, req.Chips, req.Levels, req.PrizePercents);
@@ -40,10 +40,13 @@ public static class GameEndpoints
                 Levels = req.Levels,
                 PrizePercents = req.PayoutMode == PayoutMode.TopPercent ? req.PrizePercents! : [],
                 StartedAt = games.Now,
+                Date = games.Day(req.Date),
             };
             game.Players = playerIds.Select(pid => new GamePlayer { TricountId = id, GameId = game.Id, PersonId = pid }).ToList();
             db.Games.Add(game);
-            return (await games.Save(game)).Game;
+            var saved = await games.Save(game);
+            await notify.GameCreated(game);
+            return saved.Game;
         }).WithName("CreateGame");
 
         var g = app.MapGroup("/api/games/{gameId:guid}").WithTags("Games").RequireAuthorization();
@@ -61,45 +64,52 @@ public static class GameEndpoints
             return new RevisionDto(revision ?? throw new NotFoundException("No existe esa partida."));
         }).WithName("GetGameRevision");
 
-        g.MapPut("/settings", async (Guid gameId, GameSettingsRequest req, Access access, GameService games) =>
+        g.MapPut("/settings", async (Guid gameId, GameSettingsRequest req, Access access, GameService games, ChangeNotifier notify) =>
         {
-            var game = await access.Game(gameId);
+            var game = await access.EditableGame(gameId);
             if (req.Revision is { } seen && seen != game.Revision)
                 throw new ConflictException("Alguien ha cambiado la partida mientras editabas. Vuelve a abrir los ajustes.");
             GameRules.ValidateSettings(req.PayoutMode, req.BuyInCents, req.RebuyCents, req.Chips, req.Levels, req.PrizePercents);
             game.Name = TricountEndpoints.Clean(req.Name, 80, "nombre de la partida");
+            game.Date = games.Day(req.Date) ?? game.Date;
             game.PayoutMode = req.PayoutMode;
             game.BuyInCents = req.BuyInCents;
             game.RebuyCents = req.RebuyCents;
             game.Chips = req.Chips;
             game.Levels = req.Levels;
             game.PrizePercents = req.PayoutMode == PayoutMode.TopPercent ? req.PrizePercents! : [];
-            return await games.Save(game);
+            var saved = await games.Save(game);
+            await notify.GameSettings(game);
+            return saved;
         }).WithName("UpdateGameSettings");
 
-        g.MapPost("/players", async (Guid gameId, AddPlayerRequest req, Access access, GameService games) =>
+        g.MapPost("/players", async (Guid gameId, AddPlayerRequest req, Access access, GameService games, ChangeNotifier notify) =>
         {
-            var game = await access.Game(gameId);
+            var game = await access.EditableGame(gameId);
             await access.PersonIn(game.TricountId, req.PersonId);
             if (game.Players.Any(p => p.PersonId == req.PersonId)) throw new DomainException("Ya está jugando.");
             game.Players.Add(new GamePlayer { TricountId = game.TricountId, GameId = game.Id, PersonId = req.PersonId });
-            return await games.Save(game);
+            var saved = await games.Save(game);
+            await notify.PlayerAdded(game, req.PersonId);
+            return saved;
         }).WithName("AddGamePlayer");
 
-        g.MapDelete("/players/{personId:guid}", async (Guid gameId, Guid personId, AppDbContext db, Access access, GameService games) =>
+        g.MapDelete("/players/{personId:guid}", async (Guid gameId, Guid personId, AppDbContext db, Access access, GameService games, ChangeNotifier notify) =>
         {
-            var game = await access.Game(gameId);
+            var game = await access.EditableGame(gameId);
             var player = Player(game, personId);
             if (game.Players.Count <= 2) throw new DomainException("Una partida necesita al menos 2 jugadores.");
             game.Players.Remove(player);
             db.GamePlayers.Remove(player);
-            return await games.Save(game);
+            var saved = await games.Save(game);
+            await notify.PlayerRemoved(game, personId);
+            return saved;
         }).WithName("RemoveGamePlayer");
 
         // Corrección libre de un jugador; vale también con la partida cerrada (se recalcula el movimiento).
-        g.MapPut("/players/{personId:guid}", async (Guid gameId, Guid personId, EditPlayerRequest req, Access access, GameService games) =>
+        g.MapPut("/players/{personId:guid}", async (Guid gameId, Guid personId, EditPlayerRequest req, Access access, GameService games, ChangeNotifier notify) =>
         {
-            var game = await access.Game(gameId);
+            var game = await access.EditableGame(gameId);
             var player = Player(game, personId);
             if (req.Rebuys < 0) throw new DomainException("Los rebuys no pueden ser negativos.");
             if (req.OutOrder is { } o && game.Players.Any(p => p != player && p.OutOrder == o))
@@ -107,12 +117,14 @@ public static class GameEndpoints
             player.Rebuys = req.Rebuys;
             GameRules.SetChips(game, player, req.FinalChips, req.ChipCounts);
             player.OutOrder = req.OutOrder;
-            return await games.Save(game);
+            var saved = await games.Save(game);
+            await notify.GameCorrected(game);
+            return saved;
         }).WithName("EditGamePlayer");
 
         g.MapPost("/players/{personId:guid}/rebuy", async (Guid gameId, Guid personId, RebuyRequest req, Access access, GameService games) =>
         {
-            var game = await access.Game(gameId);
+            var game = await access.EditableGame(gameId);
             if (req.Delta is not (1 or -1)) throw new DomainException("Solo se añade o quita un rebuy cada vez.");
             GameRules.AddRebuy(game, Player(game, personId), req.Delta);
             return await games.Save(game);
@@ -120,7 +132,7 @@ public static class GameEndpoints
 
         g.MapPost("/players/{personId:guid}/out", async (Guid gameId, Guid personId, OutRequest req, Access access, GameService games) =>
         {
-            var game = await access.Game(gameId);
+            var game = await access.EditableGame(gameId);
             var player = Player(game, personId);
             GameRules.Out(game, player, req.FinalChips);
             GameRules.SetChips(game, player, player.FinalChips, req.ChipCounts);
@@ -129,35 +141,35 @@ public static class GameEndpoints
 
         g.MapPost("/players/{personId:guid}/back", async (Guid gameId, Guid personId, Access access, GameService games) =>
         {
-            var game = await access.Game(gameId);
+            var game = await access.EditableGame(gameId);
             GameRules.Back(game, Player(game, personId));
             return await games.Save(game);
         }).WithName("PlayerBack");
 
         g.MapPost("/pause", async (Guid gameId, Access access, GameService games) =>
         {
-            var game = await access.Game(gameId);
+            var game = await access.EditableGame(gameId);
             GameRules.Pause(game, games.Now);
             return await games.Save(game);
         }).WithName("PauseGame");
 
         g.MapPost("/resume", async (Guid gameId, Access access, GameService games) =>
         {
-            var game = await access.Game(gameId);
+            var game = await access.EditableGame(gameId);
             GameRules.Resume(game, games.Now);
             return await games.Save(game);
         }).WithName("ResumeGame");
 
         g.MapPost("/level", async (Guid gameId, ShiftLevelRequest req, Access access, GameService games) =>
         {
-            var game = await access.Game(gameId);
+            var game = await access.EditableGame(gameId);
             GameRules.ShiftLevel(game, req.Delta, games.Now);
             return await games.Save(game);
         }).WithName("ShiftLevel");
 
-        g.MapPost("/finish", async (Guid gameId, FinishRequest req, AppDbContext db, Access access, GameService games) =>
+        g.MapPost("/finish", async (Guid gameId, FinishRequest req, AppDbContext db, Access access, GameService games, ChangeNotifier notify) =>
         {
-            var game = await access.Game(gameId);
+            var game = await access.EditableGame(gameId);
             // Save ve la partida terminada y crea su movimiento en el tricount.
             GameRules.Finish(game, req.FinalChips?.ToDictionary(x => x.PersonId, x => x.Chips), games.Now, req.AcceptChipMismatch ?? false);
             foreach (var f in req.FinalChips ?? [])
@@ -165,28 +177,33 @@ public static class GameEndpoints
                     GameRules.SetChips(game, p, f.Chips, f.ChipCounts);
             // Los móviles dejan de tener el temporizador de esta partida.
             foreach (var d in await db.Devices.Where(d => d.ActiveTimerGameId == game.Id).ToListAsync()) d.ActiveTimerGameId = null;
-            return await games.Save(game);
+            var saved = await games.Save(game);
+            await notify.GameFinished(game);
+            return saved;
         }).WithName("FinishGame");
 
-        g.MapDelete("/", async (Guid gameId, AppDbContext db, Access access, GameService games) =>
+        g.MapDelete("/", async (Guid gameId, AppDbContext db, Access access, GameService games, ChangeNotifier notify) =>
         {
-            var game = await access.Game(gameId);
+            var game = await access.EditableGame(gameId);
             game.IsDeleted = true;
             game.Revision++;
             var movement = await db.Movements.FirstOrDefaultAsync(m => m.GameId == game.Id);
             if (movement is not null) movement.IsDeleted = true;
             foreach (var d in await db.Devices.Where(d => d.ActiveTimerGameId == game.Id).ToListAsync()) d.ActiveTimerGameId = null;
             await db.SaveChangesAsync();
+            await notify.GameDeleted(game);
             return Results.NoContent();
         }).WithName("DeleteGame");
 
-        g.MapPost("/restore", async (Guid gameId, AppDbContext db, Access access, GameService games) =>
+        g.MapPost("/restore", async (Guid gameId, AppDbContext db, Access access, GameService games, ChangeNotifier notify) =>
         {
-            var game = await access.Game(gameId, includeDeleted: true);
+            var game = await access.EditableGame(gameId, includeDeleted: true);
             game.IsDeleted = false;
             var movement = await db.Movements.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.GameId == game.Id);
             if (movement is not null) movement.IsDeleted = false;
-            return await games.Save(game);
+            var saved = await games.Save(game);
+            await notify.GameRestored(game);
+            return saved;
         }).WithName("RestoreGame");
     }
 

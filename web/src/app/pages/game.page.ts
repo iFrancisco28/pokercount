@@ -15,7 +15,8 @@ import {
 } from 'ionicons/icons';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ApiClient, GameActionResult, GameDto, GamePlayerDto, PersonDto, TricountDto } from '../api/api-client';
-import { DurationPipe, MoneyPipe, euroInput, money, toCents } from '../core/format';
+import { closeOnBack } from '../core/back-button';
+import { DurationPipe, MoneyPipe, euroInput, localDate, money, noonOf, toCents } from '../core/format';
 import { Avatar, dealColors } from '../core/avatar';
 import { Cards } from '../core/cards';
 import { PokerTable } from '../game/poker-table';
@@ -126,6 +127,7 @@ export class GamePage {
   /** No se ha podido cargar la partida. */
   failed = signal(false);
   tableMode = signal(false);
+  private stopBack = () => {};
   /** Alto de las cartas a pantalla completa, según lo grande que sea. */
   bigCard = signal(150);
   private screen = new ScreenLock();
@@ -165,6 +167,10 @@ export class GamePage {
   });
   winner = computed(() => (!this.isOpen() && (this.sortedPlayers()[0]?.netCents ?? 0) > 0 ? this.sortedPlayers()[0] : null));
   myId = computed(() => this.people().find((p) => p.isMe)?.id);
+  /** Si se le puso otro día, ese; si no, cuándo acabó. */
+  moved = computed(() => localDate(new Date(this.game()?.date ?? 0)) !== localDate(new Date(this.game()?.startedAt ?? 0)));
+  /** La creaste, la juegas o llevas la app. Si no, se mira pero no se toca (el servidor tampoco deja). */
+  canEdit = computed(() => !!this.game()?.canEdit);
   isOpen = computed(() => this.game()?.status !== 'Finished');
   isMineActive = computed(() => this.timer.activeGameId() === this.id());
   notPlaying = computed(() => this.game()?.players ? this.people().filter((p) => !p.isDeleted && !p.isGuest && !this.game()!.players.some((x) => x.personId === p.id)) : []);
@@ -219,6 +225,7 @@ export class GamePage {
   openTable() {
     this.bigCard.set(Math.round(Math.min(innerWidth * 0.4, innerHeight * 0.23)));
     this.tableMode.set(true);
+    this.stopBack = closeOnBack(() => this.closeTable());
     this.screen.on();
     document.documentElement.requestFullscreen?.().catch(() => undefined);
   }
@@ -226,6 +233,7 @@ export class GamePage {
   closeTable() {
     if (!this.tableMode()) return;
     this.tableMode.set(false);
+    this.stopBack();
     this.screen.off();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
   }
@@ -345,6 +353,7 @@ export class GamePage {
   // ---------- Jugadores ----------
   /** Al tocar a alguien en la mesa: lo mismo que en la lista, sin tener que bajar a buscarlo. */
   async seatMenu(p: GamePlayerDto) {
+    if (!this.canEdit()) return;
     const t = (k: string, v?: object) => this.i18n.translate(k, v as any);
     const sheet = await this.sheets.create({
       header: p.name,
@@ -369,13 +378,19 @@ export class GamePage {
     if (this.isCash()) {
       // Quien se va cuenta sus fichas (por colores o en puntos) y ve lo que cobra.
       const g = this.game()!;
-      const c = await countChips(this.modals, this.i18n.translate('game.leaves', { name: p.name }), g, p);
+      const c = await countChips(this.modals, this.i18n.translate('game.leaves', { name: p.name }), g, p, { rest: this.stillIn().length === 1 ? this.restFor(p) : null });
       if (!c) return;
       this.act(this.api.playerOut(this.id(), p.personId, { finalChips: c.points, chipCounts: c.counts ?? undefined }));
     } else {
       if (!(await this.ui.confirm(this.i18n.translate('game.eliminate'), this.i18n.translate('game.eliminateQ', { name: p.name })))) return;
       this.act(this.api.playerOut(this.id(), p.personId, { finalChips: undefined, chipCounts: undefined }));
     }
+  }
+
+  /** Lo que le toca si los demás están bien contados. */
+  private restFor(p: GamePlayerDto) {
+    const g = this.game()!;
+    return g.expectedChips - g.players.reduce((sum, x) => sum + (x === p ? 0 : (x.finalChips ?? 0)), 0);
   }
 
   back(p: GamePlayerDto) {
@@ -414,7 +429,7 @@ export class GamePage {
   async correct(p: GamePlayerDto) {
     const title = this.i18n.translate('game.correct', { name: p.name });
     if (this.isCash()) {
-      const c = await countChips(this.modals, title, this.game()!, p, { editRebuys: true });
+      const c = await countChips(this.modals, title, this.game()!, p, { editRebuys: true, rest: this.restFor(p) });
       if (!c) return;
       this.act(this.api.editGamePlayer(this.id(), p.personId, { rebuys: c.rebuys ?? p.rebuys, finalChips: c.points, outOrder: p.outOrder, chipCounts: c.counts ?? undefined }));
       return;
@@ -434,7 +449,7 @@ export class GamePage {
     const g = this.game()!;
     this.editingRevision = g.revision;
     this.editing.set({
-      name: g.name, payoutMode: g.payoutMode, buyIn: euroInput(g.buyInCents), rebuy: euroInput(g.rebuyCents),
+      name: g.name, date: localDate(new Date(g.date)), payoutMode: g.payoutMode, buyIn: euroInput(g.buyInCents), rebuy: euroInput(g.rebuyCents),
       chips: structuredClone(g.chips), levels: structuredClone(g.levels), prizePercents: g.prizePercents.length ? [...g.prizePercents] : [60, 30, 10],
     });
   }
@@ -447,6 +462,7 @@ export class GamePage {
       chips: s.chips.map(normalizeChip), levels: s.levels.map(normalizeLevel),
       prizePercents: s.payoutMode === 'TopPercent' ? s.prizePercents.map(Number) : undefined,
       revision: this.editingRevision,
+      date: s.date === localDate(new Date(this.game()!.date)) ? undefined : noonOf(s.date),
     }), this.i18n.translate('common.saved'));
     if (ok) this.editing.set(null);
   }
@@ -464,7 +480,8 @@ export class GamePage {
 
   /** Abre el contador de fichas para un jugador que sigue en la mesa al cerrar. */
   async countFor(p: GamePlayerDto) {
-    const c = await countChips(this.modals, p.name, this.game()!, p, { initial: this.finishing()?.[p.personId] });
+    const mine = this.finishing()?.[p.personId];
+    const c = await countChips(this.modals, p.name, this.game()!, p, { initial: mine, rest: this.finishRemaining() + (mine?.points ?? 0) });
     if (c) this.setFinishChips(p.personId, { points: c.points, counts: c.counts });
   }
 

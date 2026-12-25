@@ -108,7 +108,8 @@
     "conceptHint": "Saturday dinner, fuel...",
     "delete": "Delete movement",
     "paid": "paid",
-    "received": "received"
+    "received": "received",
+    "notYours": "Only whoever recorded it and the people in it can change it."
   },
   "people": {
     "add": "Add person",
@@ -131,7 +132,8 @@
     "guests": "Guests ({{n}})",
     "guestHint": "They play without joining the group: they show in their games, and in the balances until they are settled.",
     "toMember": "Make a group member",
-    "toGuest": "Turn into a guest"
+    "toGuest": "Turn into a guest",
+    "managedHint": "Just add a name; each person links their account when they open the link. If you picked the wrong person, tell whoever created the group."
   },
   "games": {
     "new": "New game",
@@ -278,7 +280,9 @@
     "whoPlays": "Who is playing?",
     "pointsN": "{{n}} points",
     "badFit": "These blinds do not suit the chips",
-    "fitBlinds": "Tap to adjust them: they can be paid and everyone starts with about 100 big blinds"
+    "fitBlinds": "Tap to adjust them: they can be paid and everyone starts with about 100 big blinds",
+    "readOnly": "Only its creator and its players can change it.",
+    "date": "Date"
   },
   "timer": {
     "onThisPhone": "Timer on this phone",
@@ -342,7 +346,8 @@
     "delete": "Delete profile",
     "deleteQ": "Delete “{{name}}”? Games that used it do not change.",
     "deleted": "Profile deleted",
-    "newOne": "New profile"
+    "newOne": "New profile",
+    "notYours": "This profile belongs to someone else: duplicate it to make it yours."
   },
   "log": {
     "hint": "Every change is kept here and cannot be edited or deleted.",
@@ -392,7 +397,8 @@
     "startingStack": "Starting stack",
     "zero": "Set to 0",
     "less": "One {{color}} less",
-    "more": "One {{color}} more"
+    "more": "One {{color}} more",
+    "rest": "Set the rest: {{n}} points · {{v}}"
   },
   "connection": {
     "waking": "Connecting to the server…",
@@ -441,17 +447,17 @@
     "sampleTitle": "Blinds 100/200",
     "sampleBody": "Level 4 of 10 · Next: 150/300",
     "now": "now",
-    "title": "See the new blinds without unlocking your phone",
-    "text": "You get a notice every time they go up. Only during your games, no ads, and you can turn it off anytime.",
+    "title": "Blinds and your balances, without unlocking your phone",
+    "text": "You get a notice when the blinds go up in your games and when someone adds or changes something of yours. No ads, and you can turn it off anytime.",
     "accept": "Turn on notices",
     "browserAsks": "Your browser will ask now: tap Allow.",
     "later": "Not now",
-    "installTitle": "Install PokerCount to get blinds notices",
+    "installTitle": "Install PokerCount to get notices",
     "step1": "Open this site in Safari and tap Share.",
     "step2": "Choose “Add to Home Screen”.",
     "step3": "Open it from the new icon and turn on notices.",
     "understood": "Got it",
-    "ready": "Done: you will see the blinds in your next games.",
+    "ready": "Done: you will get blinds and changes to your balances.",
     "readyGame": "Done: you will see every blinds change here."
   }
 }

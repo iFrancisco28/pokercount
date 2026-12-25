@@ -13,57 +13,66 @@ public static class MovementEndpoints
 
         g.MapGet("/movements", async (Guid id, bool? includeDeleted, AppDbContext db, Access access) =>
         {
-            await access.Member(id);
+            var rights = await access.Rights(id);
             var query = (includeDeleted ?? false) ? db.Movements.IgnoreQueryFilters() : db.Movements;
             var movements = await query.Include(m => m.Lines).Where(m => m.TricountId == id)
                 .OrderByDescending(m => m.Date).ThenByDescending(m => m.CreatedAt).ToListAsync();
             var gameIds = movements.Where(m => m.GameId is not null).Select(m => m.GameId!.Value).ToList();
             var names = await db.Games.IgnoreQueryFilters().Where(x => gameIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name);
-            return movements.Select(m => ToDto(m, m.GameId is { } gid ? names.GetValueOrDefault(gid) : null)).ToList();
+            return movements.Select(m => ToDto(m, m.GameId is { } gid ? names.GetValueOrDefault(gid) : null, rights.CanEdit(m))).ToList();
         }).WithName("ListMovements");
 
-        g.MapPost("/movements", async (Guid id, MovementRequest req, AppDbContext db, Access access) =>
+        g.MapPost("/movements", async (Guid id, MovementRequest req, AppDbContext db, Access access, ChangeNotifier notify) =>
         {
             var me = await access.Member(id);
             var movement = new Movement { TricountId = id };
             await Apply(movement, req, me, db, access);
             db.Movements.Add(movement);
             await db.SaveChangesAsync();
-            return ToDto(movement, null);
+            await notify.Movement(movement, "apuntado");
+            return ToDto(movement, null, true);
         }).WithName("CreateMovement");
 
-        g.MapPut("/movements/{movementId:guid}", async (Guid id, Guid movementId, MovementRequest req, AppDbContext db, Access access) =>
+        g.MapPut("/movements/{movementId:guid}", async (Guid id, Guid movementId, MovementRequest req, AppDbContext db, Access access, ChangeNotifier notify) =>
         {
-            var me = await access.Member(id);
+            var rights = await access.Rights(id);
             var movement = await Find(db, id, movementId);
             if (movement.Type == MovementType.Game) throw new DomainException("Los movimientos de partida se corrigen desde la partida.");
+            EnsureEditable(rights, movement);
+            var before = await notify.Describe(movement);
+            var peopleBefore = movement.Lines.Select(l => l.PersonId).ToList();
             // Las líneas se editan en su sitio para no borrar nada.
             var sorted = movement.Lines.OrderBy(l => l.AmountCents).ToList();
             var (from, to) = movement.Type == MovementType.Debt ? (sorted[0], sorted[^1]) : (sorted[^1], sorted[0]);
-            await Apply(movement, req, me, db, access, from, to);
+            await Apply(movement, req, rights.Me, db, access, from, to);
             await db.SaveChangesAsync();
-            return ToDto(movement, null);
+            await notify.Movement(movement, "cambiado", before, peopleBefore);
+            return ToDto(movement, null, true);
         }).WithName("UpdateMovement");
 
-        g.MapDelete("/movements/{movementId:guid}", async (Guid id, Guid movementId, AppDbContext db, Access access) =>
+        g.MapDelete("/movements/{movementId:guid}", async (Guid id, Guid movementId, AppDbContext db, Access access, ChangeNotifier notify) =>
         {
-            await access.Member(id);
+            var rights = await access.Rights(id);
             var movement = await Find(db, id, movementId);
             if (movement.Type == MovementType.Game) throw new DomainException("Para quitar una partida, borra la partida.");
+            EnsureEditable(rights, movement);
             movement.IsDeleted = true;
             await db.SaveChangesAsync();
+            await notify.Movement(movement, "borrado");
             return Results.NoContent();
         }).WithName("DeleteMovement");
 
-        g.MapPost("/movements/{movementId:guid}/restore", async (Guid id, Guid movementId, AppDbContext db, Access access) =>
+        g.MapPost("/movements/{movementId:guid}/restore", async (Guid id, Guid movementId, AppDbContext db, Access access, ChangeNotifier notify) =>
         {
-            await access.Member(id);
+            var rights = await access.Rights(id);
             var movement = await db.Movements.IgnoreQueryFilters().Include(m => m.Lines)
                 .FirstOrDefaultAsync(m => m.Id == movementId && m.TricountId == id) ?? throw new NotFoundException("No existe ese movimiento.");
             if (movement.Type == MovementType.Game) throw new DomainException("Para recuperar una partida, recupera la partida.");
+            EnsureEditable(rights, movement);
             movement.IsDeleted = false;
             await db.SaveChangesAsync();
-            return ToDto(movement, null);
+            await notify.Movement(movement, "recuperado");
+            return ToDto(movement, null, true);
         }).WithName("RestoreMovement");
 
         // ---------- Registro de cambios (solo lectura) ----------
@@ -99,6 +108,11 @@ public static class MovementEndpoints
         }
         foreach (var key in o.Select(p => p.Key).Where(k => k is nameof(Tricount.CreatedByAccount) or nameof(Tricount.InviteCode)).ToList()) o.Remove(key);
         return o.ToJsonString();
+    }
+
+    private static void EnsureEditable(Rights rights, Movement m)
+    {
+        if (!rights.CanEdit(m)) throw new ForbiddenException("Esto solo lo pueden cambiar quien lo apuntó y las personas que salen en él.");
     }
 
     private static async Task<Movement> Find(AppDbContext db, Guid tricountId, Guid movementId) =>
@@ -139,6 +153,6 @@ public static class MovementEndpoints
         return line;
     }
 
-    internal static MovementDto ToDto(Movement m, string? gameName) => new(m.Id, m.Type, m.Description, m.GameId, gameName, m.Date, m.CreatedAt,
-        m.RecordedByPersonId, m.IsDeleted, m.Lines.Select(l => new MovementLineDto(l.PersonId, l.AmountCents)).ToList());
+    internal static MovementDto ToDto(Movement m, string? gameName, bool canEdit) => new(m.Id, m.Type, m.Description, m.GameId, gameName, m.Date, m.CreatedAt,
+        m.RecordedByPersonId, m.IsDeleted, m.Lines.Select(l => new MovementLineDto(l.PersonId, l.AmountCents)).ToList(), canEdit);
 }

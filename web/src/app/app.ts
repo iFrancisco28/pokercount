@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { IonApp, IonButton, IonRouterOutlet, IonSpinner } from '@ionic/angular';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { closeOverlaysOnBack } from './core/back-button';
 import { Connection } from './core/connection';
 
 @Component({
@@ -33,6 +34,7 @@ export class App {
   newVersion = signal(false);
 
   constructor() {
+    closeOverlaysOnBack();
     const updates = inject(SwUpdate);
     updates.versionUpdates.subscribe((e) => e.type === 'VERSION_READY' && this.newVersion.set(true));
     updates.unrecoverable.subscribe(() => this.reload());

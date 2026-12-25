@@ -9,7 +9,7 @@ import { play, refreshOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 import { ApiClient, GameDto, PersonDto, TricountDto } from '../api/api-client';
 import { Avatar, dealColors } from '../core/avatar';
-import { euroInput, toCents } from '../core/format';
+import { euroInput, localDate, noonOf, toCents } from '../core/format';
 import { Ui } from '../core/ui.service';
 import { pickGuest } from '../game/guests';
 import { TimerService } from '../timer/timer.service';
@@ -169,6 +169,7 @@ export class NewGamePage implements OnInit {
     const game = await this.ui.run(
       this.api.createGame(this.id(), {
         name: s.name,
+        date: s.date === localDate(new Date()) ? undefined : noonOf(s.date),
         playerPersonIds: [...this.selected()],
         payoutMode: s.payoutMode,
         buyInCents: buyIn,

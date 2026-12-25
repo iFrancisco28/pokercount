@@ -9,8 +9,9 @@ using Poker.Api.Domain;
 namespace Poker.Api.Timer;
 
 /// <param name="Tag">Un aviso con la misma etiqueta sustituye al anterior: en la pantalla bloqueada solo queda el último.</param>
+/// <param name="Urgent">Las ciegas llegan al momento y suenan cada vez. Lo demás puede esperar a que el móvil despierte, y repetir la etiqueta no vuelve a sonar.</param>
 /// <param name="Ttl">Cuánto tiempo sigue teniendo sentido entregarlo si el móvil está sin cobertura.</param>
-public record PushMessage(string Title, string Body, string Url, string Tag, TimeSpan Ttl);
+public record PushMessage(string Title, string Body, string Url, string Tag, TimeSpan Ttl, bool Urgent = true);
 
 public enum PushResult
 {
@@ -66,7 +67,7 @@ public class WebPushSender : IPushSender
                 title = message.Title,
                 body = message.Body,
                 tag = message.Tag,
-                renotify = true, // aunque sustituya al anterior, vuelve a avisar
+                renotify = message.Urgent, // aunque sustituya al anterior, vuelve a avisar
                 icon = "/icons/icon-192x192.png",
                 badge = "/icons/badge-96x96.png", // el dibujito de la barra de estado de Android
                 vibrate = new[] { 200, 100, 200 },
@@ -84,7 +85,7 @@ public class WebPushSender : IPushSender
             await _client.RequestPushMessageDeliveryAsync(subscription, new Lib.Net.Http.WebPush.PushMessage(payload)
             {
                 TimeToLive = (int)message.Ttl.TotalSeconds,
-                Urgency = PushMessageUrgency.High, // sin esto, Android lo retrasa con el móvil en reposo
+                Urgency = message.Urgent ? PushMessageUrgency.High : PushMessageUrgency.Normal, // sin "High", Android lo retrasa con el móvil en reposo
             }, vapid, ct);
             _log.LogInformation("Aviso push aceptado por {Service}", service);
             return PushResult.Sent;

@@ -31,7 +31,7 @@ public static class AccountEndpoints
                 var t = await db.Tricounts.IgnoreQueryFilters().AsNoTracking().FirstAsync(t => t.Id == me.TricountId);
                 var names = await db.People.IgnoreQueryFilters().AsNoTracking().Where(p => p.TricountId == t.Id).ToDictionaryAsync(p => p.Id, p => p.Name);
                 var movements = await db.Movements.AsNoTracking().Include(m => m.Lines).Where(m => m.TricountId == t.Id).OrderBy(m => m.Date).ToListAsync();
-                var games = await db.Games.AsNoTracking().Include(x => x.Players).Where(x => x.TricountId == t.Id).OrderBy(x => x.StartedAt).ToListAsync();
+                var games = await db.Games.AsNoTracking().Include(x => x.Players).Where(x => x.TricountId == t.Id).OrderBy(x => x.Date ?? x.StartedAt).ToListAsync();
                 groups.Add(new
                 {
                     grupo = t.Name,
@@ -45,7 +45,7 @@ public static class AccountEndpoints
                     }),
                     partidas = games.Select(x => new
                     {
-                        nombre = x.Name, empezo = x.StartedAt, termino = x.FinishedAt, modo = x.PayoutMode,
+                        nombre = x.Name, fecha = x.PlayedOn, empezo = x.StartedAt, termino = x.FinishedAt, modo = x.PayoutMode,
                         entradaEuros = x.BuyInCents / 100m, rebuyEuros = x.RebuyCents / 100m, fichas = x.Chips, ciegas = x.Levels,
                         jugadores = x.Players.Select(p => new { nombre = names.GetValueOrDefault(p.PersonId, "?"), p.Rebuys, fichasFinales = p.FinalChips, ordenSalida = p.OutOrder }),
                     }),

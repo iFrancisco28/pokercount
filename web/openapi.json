@@ -2234,6 +2234,9 @@
             "type": "string",
             "format": "guid",
             "nullable": true
+          },
+          "canManage": {
+            "type": "boolean"
           }
         }
       },
@@ -2262,6 +2265,9 @@
             "type": "boolean"
           },
           "isGuest": {
+            "type": "boolean"
+          },
+          "canEdit": {
             "type": "boolean"
           }
         }
@@ -2443,6 +2449,9 @@
             "items": {
               "$ref": "#/components/schemas/MovementLineDto"
             }
+          },
+          "canEdit": {
+            "type": "boolean"
           }
         }
       },
@@ -2605,6 +2614,9 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          "canEdit": {
+            "type": "boolean"
           }
         }
       },
@@ -2713,7 +2725,7 @@
           "payoutMode": {
             "$ref": "#/components/schemas/PayoutMode"
           },
-          "startedAt": {
+          "date": {
             "type": "string",
             "format": "date-time"
           },
@@ -2731,6 +2743,9 @@
             "format": "int64"
           },
           "isDeleted": {
+            "type": "boolean"
+          },
+          "canEdit": {
             "type": "boolean"
           }
         }
@@ -2824,6 +2839,10 @@
             "type": "string",
             "format": "date-time"
           },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
           "finishedAt": {
             "type": "string",
             "format": "date-time",
@@ -2853,6 +2872,9 @@
           "revision": {
             "type": "integer",
             "format": "int32"
+          },
+          "canEdit": {
+            "type": "boolean"
           }
         }
       },
@@ -2994,6 +3016,11 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         }
       },
@@ -3061,6 +3088,11 @@
           "revision": {
             "type": "integer",
             "format": "int32",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time",
             "nullable": true
           }
         }

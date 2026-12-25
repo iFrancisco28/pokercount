@@ -5,9 +5,17 @@ using Poker.Api.Timer;
 
 namespace Poker.Api.Api;
 
-public class GameService(AppDbContext db, TimeProvider time, TimerSignal signal)
+public class GameService(AppDbContext db, TimeProvider time, TimerSignal signal, Access access)
 {
     public DateTimeOffset Now => time.GetUtcNow();
+
+    /// <summary>El día elegido para una partida. Se deja un día de margen por las zonas horarias.</summary>
+    public DateTimeOffset? Day(DateTimeOffset? date)
+    {
+        if (date is null) return null;
+        if (date > Now.AddDays(1) || date.Value.Year < 2000) throw new DomainException("Revisa la fecha: no puede ser futura.");
+        return date.Value.ToUniversalTime();
+    }
 
     public async Task<GameDto> ToDto(Game game)
     {
@@ -36,7 +44,7 @@ public class GameService(AppDbContext db, TimeProvider time, TimerSignal signal)
         return new GameDto(game.Id, game.TricountId, game.Name, game.Status, game.PayoutMode, game.BuyInCents, game.RebuyCents,
             game.Chips, game.Levels, game.PrizePercents, game.StartingStack, Payouts.Pot(game), Payouts.ExpectedChips(game),
             (double)Payouts.ChipValueCents(game), Payouts.RebuyChips(game), game.AcceptChipMismatch,
-            game.StartedAt, game.FinishedAt, movementId, players, ClockDto(game, now), active, game.IsDeleted, game.Revision);
+            game.StartedAt, game.PlayedOn, game.FinishedAt, movementId, players, ClockDto(game, now), active, game.IsDeleted, game.Revision, await access.CanEdit(game));
     }
 
     public static ClockDto ClockDto(Game game, DateTimeOffset now)
@@ -86,7 +94,7 @@ public class GameService(AppDbContext db, TimeProvider time, TimerSignal signal)
         string? warning = null;
         if (movement is null)
         {
-            movement = new Movement { TricountId = game.TricountId, Type = MovementType.Game, GameId = game.Id, Date = game.FinishedAt ?? Now, RecordedByPersonId = game.CreatedByPersonId };
+            movement = new Movement { TricountId = game.TricountId, Type = MovementType.Game, GameId = game.Id, Date = game.Date ?? game.FinishedAt ?? Now, RecordedByPersonId = game.CreatedByPersonId };
             db.Movements.Add(movement);
         }
         else
@@ -98,6 +106,7 @@ public class GameService(AppDbContext db, TimeProvider time, TimerSignal signal)
             if (later && changed)
                 warning = "Se ha recalculado la partida y ya había reembolsos marcados como hechos después de ella: revisa los saldos.";
             movement.IsDeleted = game.IsDeleted;
+            movement.Date = game.Date ?? movement.Date;
         }
 
         foreach (var line in movement.Lines.Where(l => results.All(r => r.PersonId != l.PersonId)))

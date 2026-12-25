@@ -19,7 +19,7 @@ test('al entrar en una partida se ofrecen los avisos y, al aceptar, quedan puest
   const g = await newGame(page, me);
   await login(page, me, { invite: true });
   const dialog = page.locator('app-push-invite'); // la partida tiene además otras ventanas ocultas
-  await expect(dialog.getByText('Las ciegas nuevas, sin desbloquear el móvil')).toBeVisible();
+  await expect(dialog.getByText('Las ciegas y tus cuentas, sin desbloquear el móvil')).toBeVisible();
   await page.waitForTimeout(700);
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(axe.violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? '')).map((v) => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);

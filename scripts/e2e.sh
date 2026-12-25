@@ -15,7 +15,7 @@ docker run -d --name $N-db --network $N -e POSTGRES_PASSWORD=e2e postgres:17-alp
 until docker exec $N-db pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; do sleep 1; done
 KEYS="$(docker run --rm "$IMAGE" --generate-vapid)"
 docker run -d --name $N-app --network $N \
-  -e ASPNETCORE_ENVIRONMENT=Development -e Auth__DevMode=true \
+  -e ASPNETCORE_ENVIRONMENT=Development -e Auth__DevMode=true -e Auth__AdminEmail=admin@test.local \
   -e ConnectionStrings__Db="Host=$N-db;Database=postgres;Username=postgres;Password=e2e" \
   $(echo "$KEYS" | tr -d '\r' | sed 's/^/-e /') -e Push__Subject=https://example.com "$IMAGE" >/dev/null
 # El navegador comparte red con la app: así la ve en localhost, que para el navegador es un sitio seguro (service worker, avisos).

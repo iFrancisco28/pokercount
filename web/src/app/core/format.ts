@@ -47,3 +47,13 @@ export class DurationPipe implements PipeTransform {
 export function balanceColor(cents: number): string {
   return cents > 0 ? 'success' : cents < 0 ? 'danger' : 'medium';
 }
+
+/** "2026-12-15" en la zona horaria del móvil (toISOString daría la fecha UTC). */
+export function localDate(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** El mediodía de ese día, para que no baile con la zona horaria. */
+export function noonOf(day: string): string {
+  return new Date(day + 'T12:00:00').toISOString();
+}

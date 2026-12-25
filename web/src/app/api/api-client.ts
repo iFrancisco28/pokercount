@@ -2925,6 +2925,7 @@ export interface TricountDto {
     people: PersonDto[];
     suggestedTransfers: TransferDto[];
     priorityPersonId: string | undefined;
+    canManage: boolean;
 }
 
 export interface PersonDto {
@@ -2935,6 +2936,7 @@ export interface PersonDto {
     balanceCents: number;
     isDeleted: boolean;
     isGuest: boolean;
+    canEdit: boolean;
 }
 
 export interface TransferDto {
@@ -2996,6 +2998,7 @@ export interface MovementDto {
     recordedByPersonId: string | undefined;
     isDeleted: boolean;
     lines: MovementLineDto[];
+    canEdit: boolean;
 }
 
 export enum MovementType {
@@ -3047,6 +3050,7 @@ export interface ProfileDto {
     levels: BlindLevel[];
     payoutMode: PayoutMode;
     prizePercents: number[];
+    canEdit: boolean;
 }
 
 export enum ProfileKind {
@@ -3080,11 +3084,12 @@ export interface GameSummaryDto {
     name: string;
     status: GameStatus;
     payoutMode: PayoutMode;
-    startedAt: string;
+    date: string;
     finishedAt: string | undefined;
     playerCount: number;
     potCents: number;
     isDeleted: boolean;
+    canEdit: boolean;
 }
 
 export enum GameStatus {
@@ -3111,6 +3116,7 @@ export interface GameDto {
     rebuyChips: number;
     acceptChipMismatch: boolean;
     startedAt: string;
+    date: string;
     finishedAt: string | undefined;
     movementId: string | undefined;
     players: GamePlayerDto[];
@@ -3118,6 +3124,7 @@ export interface GameDto {
     activeTimerDevices: number;
     isDeleted: boolean;
     revision: number;
+    canEdit: boolean;
 }
 
 export interface GamePlayerDto {
@@ -3153,6 +3160,7 @@ export interface CreateGameRequest {
     chips: ChipColor[];
     levels: BlindLevel[];
     prizePercents: number[] | undefined;
+    date: string | undefined;
 }
 
 export interface RevisionDto {
@@ -3173,6 +3181,7 @@ export interface GameSettingsRequest {
     levels: BlindLevel[];
     prizePercents: number[] | undefined;
     revision: number | undefined;
+    date: string | undefined;
 }
 
 export interface AddPlayerRequest {
