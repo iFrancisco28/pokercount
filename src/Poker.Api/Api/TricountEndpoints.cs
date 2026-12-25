@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Poker.Api.Data;
@@ -224,6 +225,8 @@ public static class TricountEndpoints
                 var person = await db.People.FirstOrDefaultAsync(p => p.Id == pid && p.TricountId == t.Id)
                              ?? throw new DomainException("Esa persona no está en este grupo.");
                 if (person.AccountEmail is not null) throw new DomainException("Esa persona ya está vinculada a otra cuenta.");
+                if (t.CreatedByAccount != email && await LeftAs(db, t.Id, email) is { } before && before.Id != pid)
+                    throw new DomainException($"En este grupo eras {before.Name}: elige esa persona. Si no eras tú, díselo a quien creó el grupo.");
                 person.AccountEmail = email;
                 person.IsGuest = false;
             }
@@ -256,6 +259,20 @@ public static class TricountEndpoints
         return new TricountDto(t.Id, t.Name, t.InviteCode, me.Id,
             people.Select(p => new PersonDto(p.Id, p.Name, p.AccountEmail is not null, p.Id == me.Id, balances[p.Id], p.IsDeleted, p.IsGuest, rights.CanEdit(p))).ToList(),
             transfers, t.PriorityPersonId, rights.Manages);
+    }
+
+    /// <summary>
+    /// Quién era esta cuenta cuando se salió del grupo, si sigue libre. Vuelve como la misma persona: si no, bastaría con salir y entrar
+    /// para ponerse en el lugar de otra y tocar sus partidas. Si fue otro quien le quitó la cuenta, puede elegir: se había equivocado.
+    /// </summary>
+    private static async Task<Person?> LeftAs(AppDbContext db, Guid tricountId, string email)
+    {
+        var unlinked = (await db.AuditEntries.Where(a => a.TricountId == tricountId && a.EntityType == nameof(Person) && a.Action == AuditAction.Edit)
+                .OrderByDescending(a => a.Id).Select(a => new { a.EntityId, a.PersonId, a.Account, a.After }).ToListAsync())
+            .Where(a => a.After is not null && JsonNode.Parse(a.After) is JsonObject o && o.TryGetPropertyValue(nameof(Person.AccountEmail), out var account) && account is null).ToList();
+        var left = unlinked.FirstOrDefault(a => a.Account == email && a.PersonId == a.EntityId);
+        if (left is null || unlinked.First(a => a.EntityId == left.EntityId) != left) return null;
+        return await db.People.FirstOrDefaultAsync(p => p.Id == left.EntityId && p.AccountEmail == null);
     }
 
     private static async Task EnsureRoom(AppDbContext db, Guid id)

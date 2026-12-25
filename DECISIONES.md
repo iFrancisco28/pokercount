@@ -55,7 +55,7 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **Cada uno cambia o borra lo que creó o donde participa; el administrador, todo.** Lo comprueba el servidor; la web además esconde los botones. Ver, ve todo cualquiera del grupo, y apuntar cosas nuevas también.
 - **El administrador es un correo en la configuración del servidor (`Auth__AdminEmail`)**, no en el código. Solo manda en los grupos en los que está: los ajenos no los ve.
 - **Nombre del grupo, enlace, borrarlo y quitar cuentas: solo quien creó el grupo.** Quitarle la cuenta a otro o decir «soy yo» permitía hacerse pasar por un participante. Si quien lo creó ya no está, lo puede llevar cualquiera.
-- **Salir de un grupo desvincula tu cuenta y nada más**: tu nombre, tus partidas y lo que debas se quedan, y con el enlace se puede volver. No deja salir a la última persona con cuenta, porque el grupo no lo vería nadie.
+- **Salir de un grupo desvincula tu cuenta y nada más**: tu nombre, tus partidas y lo que debas se quedan, y con el enlace se puede volver, pero como la misma persona: si no, bastaría con salir y entrar para hacerse pasar por otra. No deja salir a la última persona con cuenta, porque el grupo no lo vería nadie.
 - **Los grupos borrados solo ofrecen «Recuperar» a quien los puede recuperar.**
 - **Guardar sin cambiar nada no avisa a nadie.**
 - **«A cero primero» lo puede elegir cualquiera**: no cambia ninguna cuenta, solo cómo se sugieren los pagos.

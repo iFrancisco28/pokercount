@@ -70,8 +70,14 @@ public class GroupTests(ApiFixture api)
         Assert.False(after.IsLinked);
         Assert.Equal(-700, after.BalanceCents); // lo que debe, lo sigue debiendo
 
-        // Con el enlace vuelve a ser quien era.
+        // Con el enlace vuelve a ser quien era, y no otra persona: así no se cuela en las partidas de nadie.
+        var dora = await Add(ana, t.Id, "Dora");
+        Assert.Contains("eras Beto", await beto.Post($"/api/invites/{t.InviteCode}/join", new JoinRequest(dora, null)).Problem(400));
         Assert.Equal(betoId, (await beto.Post($"/api/invites/{t.InviteCode}/join", new JoinRequest(betoId, null)).Ok<TricountDto>()).MyPersonId);
+
+        // Si es quien lleva el grupo quien le quita la cuenta, es que se había equivocado y puede elegir otra.
+        await ana.PostAsync($"/api/tricounts/{t.Id}/people/{betoId}/unlink", null).Ok<TricountDto>();
+        Assert.Equal(dora, (await beto.Post($"/api/invites/{t.InviteCode}/join", new JoinRequest(dora, null)).Ok<TricountDto>()).MyPersonId);
     }
 
     [Fact]

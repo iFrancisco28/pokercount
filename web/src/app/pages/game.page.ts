@@ -74,13 +74,14 @@ const REFRESH_MS = 8000;
     .controls .main { width: 176px; height: 54px; margin: 0; }
     .controls .round { width: 54px; height: 54px; margin: 0; --padding-start: 0; --padding-end: 0; }
     .add { height: 52px; margin-bottom: 14px; }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; margin: 28px 8px 24px; color: var(--pc-muted); font-size: .92rem; white-space: nowrap; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr 1.2fr; text-align: center; margin: 28px 8px 24px; color: var(--pc-muted); font-size: .92rem; white-space: nowrap; }
     .stats b { display: block; font-size: 1.6rem; font-weight: 800; color: var(--pc-ivory); font-variant-numeric: tabular-nums; line-height: 1.25; }
     .stats > * + * { border-left: 1px solid rgba(255,246,220,.14); }
     .stats > :first-child b { color: var(--pc-gold); }
     .stats button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
     .stats button:active { opacity: .6; }
     .stats .pc-chip { display: inline-block; width: 13px; height: 13px; margin-inline-start: 5px; vertical-align: -2px; box-shadow: none; --chip: #8b6a1c; --mark: #f7d274; }
+    ion-toggle.wrap::part(label) { white-space: normal; }
     .mode { margin: -4px 16px 8px; color: var(--pc-muted); font-size: .95rem; }
     .tip p { font-size: .95rem; }
     ion-label h2 { font-weight: 650; font-size: 1.1rem; }

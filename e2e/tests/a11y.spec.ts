@@ -48,6 +48,10 @@ test('todas las pantallas pasan la revisión automática', async ({ page }) => {
   });
   await page.goto(`/games/${cash.id}`);
   await check('partida terminada');
+  await page.getByRole('button', { name: 'fichas en juego' }).click();
+  await check('fichas en juego');
+  await page.goto(`/t/${g.tricountId}/ranking`);
+  await check('clasificación');
   expect(blocked, 'bloqueado por la política de seguridad').toEqual([]);
   expect(problems).toEqual([]);
 });

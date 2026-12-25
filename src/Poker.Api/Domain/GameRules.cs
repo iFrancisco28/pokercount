@@ -139,7 +139,7 @@ public static class GameRules
         if (game.PayoutMode == PayoutMode.Cash && finalChips is not null)
         {
             foreach (var p in game.Players.Where(p => p.OutOrder is null))
-                {
+            {
                 if (!finalChips.TryGetValue(p.PersonId, out var chips)) continue;
                 EnsurePoints(chips);
                 p.FinalChips = chips;
