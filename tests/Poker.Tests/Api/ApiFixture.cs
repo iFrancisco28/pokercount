@@ -29,7 +29,7 @@ public class ApiFixture : IAsyncLifetime
             b.UseSetting("Auth:DevMode", "true");
             b.UseSetting("Timer:Enabled", "false");
         });
-        _ = Factory.Server; // aplica las migraciones
+        await Factory.Services.GetRequiredService<DatabaseSetup>().Ready; // aplica las migraciones
     }
 
     public HttpClient Client(string email)

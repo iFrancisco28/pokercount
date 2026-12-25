@@ -84,6 +84,8 @@ public static class AuthSetup
         });
         // Las claves que cifran la cookie van en la base de datos: un reinicio del servidor no cierra la sesión a nadie.
         services.AddDataProtection().SetApplicationName("PokerCount").PersistKeysToDbContext<AppDbContext>();
+        // Por defecto las lee antes de arrancar, y la portada esperaría a la base de datos: las carga DatabaseSetup.
+        foreach (var s in services.Where(s => s.ImplementationType?.Name == "DataProtectionHostedService").ToList()) services.Remove(s);
 
         // Tokens de identidad de Google: se validan con las claves públicas de Google.
         auth.AddJwtBearer(o =>

@@ -23,8 +23,9 @@ public class TimerSignal
 }
 
 /// <summary>
-/// Mantiene despierto el servidor gratuito. Azure lo duerme tras un rato largo sin visitas: en una partida no habría quien mandara los
-/// avisos (los móviles bloqueados no llaman) y, el resto del tiempo, el primero en entrar esperaría más de 20 segundos.
+/// Mantiene despierto el servidor gratuito. Azure lo duerme tras un rato sin visitas: en una partida no habría quien mandara los
+/// avisos (los móviles bloqueados no llaman) y, el resto del tiempo, el primero en entrar esperaría a que arrancase.
+/// Sale barato: despierto todo el día gasta unos 5 minutos de los 60 de CPU gratis.
 /// </summary>
 public class KeepAwake(ILogger<KeepAwake> log)
 {
@@ -59,10 +60,10 @@ public class TimerScheduler(IServiceScopeFactory scopes, TimerSignal signal, Tim
     {
         while (!ct.IsCancellationRequested)
         {
-            TimeSpan wait;
+            TimeSpan? wait;
             try
             {
-                wait = await Tick(ct) ?? IdleCheck;
+                wait = await Tick(ct);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
@@ -70,27 +71,33 @@ public class TimerScheduler(IServiceScopeFactory scopes, TimerSignal signal, Tim
                 wait = TimeSpan.FromSeconds(30);
             }
 
-            try { await SleepAwake(wait, ct); }
+            try { await Wait(wait, ct); }
             catch (OperationCanceledException) { return; }
         }
     }
 
-    /// <summary>Espera hasta que toque o alguien avise de un cambio, visitándose de vez en cuando y sin tocar la base de datos.</summary>
-    private async Task SleepAwake(TimeSpan wait, CancellationToken ct)
+    /// <summary>
+    /// Espera hasta el siguiente aviso (null si no hay ninguno pendiente) o hasta que alguien avise de un cambio, sin tocar la base de datos.
+    /// Mientras, se visita de vez en cuando, también si los niveles son muy cortos.
+    /// </summary>
+    public async Task Wait(TimeSpan? next, CancellationToken ct)
     {
-        while (wait > AwakeSleep)
+        var left = next ?? IdleCheck;
+        _ = awake.Ping(ct); // sin esperarla: un aviso no puede salir tarde por esto
+        while (left > AwakeSleep)
         {
-            await awake.Ping(ct);
             if (await signal.WaitAsync(AwakeSleep, ct)) return;
-            wait -= AwakeSleep;
+            left -= AwakeSleep;
+            _ = awake.Ping(ct);
         }
-        await signal.WaitAsync(wait, ct);
+        await signal.WaitAsync(left, ct);
     }
 
     /// <summary>Envía los avisos pendientes y devuelve cuánto falta para el siguiente cambio (null si no hay ninguno por anunciar).</summary>
     public async Task<TimeSpan?> Tick(CancellationToken ct)
     {
         using var scope = scopes.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<DatabaseSetup>().Ready;
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var now = time.GetUtcNow();
 
