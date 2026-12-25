@@ -14,13 +14,15 @@ import {
   walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline, musicalNotesOutline, volumeMuteOutline, pause, play, playSkipBack, playSkipForward,
 } from 'ionicons/icons';
 import { Observable, firstValueFrom } from 'rxjs';
-import { ApiClient, GameActionResult, GameDto, GamePlayerDto, PersonDto } from '../api/api-client';
+import { ApiClient, GameActionResult, GameDto, GamePlayerDto, PersonDto, TricountDto } from '../api/api-client';
 import { DurationPipe, MoneyPipe, money, toCents } from '../core/format';
 import { Avatar, dealColors } from '../core/avatar';
 import { Cards } from '../core/cards';
 import { PokerTable } from '../game/poker-table';
 import { ScreenLock, onVisible } from '../core/live';
+import { LastSeen } from '../core/last-seen';
 import { LoadError } from '../core/load-error';
+import { Skeleton } from '../core/skeleton';
 import { Ui } from '../core/ui.service';
 import { advance } from '../game/local-clock';
 import { GameSettings, SettingsEditor, normalizeChip, normalizeLevel } from '../game/settings-editor';
@@ -36,7 +38,7 @@ const REFRESH_MS = 8000;
 @Component({
   selector: 'app-game',
   imports: [
-    DatePipe, DecimalPipe, RouterLink, TranslocoPipe, MoneyPipe, DurationPipe, SettingsEditor, Avatar, Cards, PokerTable, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
+    DatePipe, DecimalPipe, RouterLink, TranslocoPipe, MoneyPipe, DurationPipe, SettingsEditor, Avatar, Cards, PokerTable, LoadError, Skeleton, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
     IonButton, IonIcon, IonContent, IonCard, IonCardContent,  IonList, IonListHeader,
     IonItem, IonLabel, IonNote, IonToggle, IonRefresher, IonRefresherContent, IonModal, IonText,
   ],
@@ -107,6 +109,7 @@ export class GamePage {
   private modals = inject(ModalController);
   private sheets = inject(ActionSheetController);
   private invite = inject(PushInviteService);
+  private seen = inject(LastSeen);
   timer = inject(TimerService);
 
   game = signal<GameDto | null>(null);
@@ -227,13 +230,14 @@ export class GamePage {
   }
 
   async load(event?: CustomEvent) {
-    const g = await this.ui.run(this.api.getGame(this.id()));
+    if (!this.game()) this.showLastSeen();
+    const g = await this.ui.read(this.api.getGame(this.id()), !!this.game());
     this.failed.set(!g);
     if (g) {
       this.set(g);
       if (this.isMineActive() && this.isOpen()) void this.timer.connectPush();
       if (!this.people().length) {
-        const t = await this.ui.run(this.api.getTricount(g.tricountId));
+        const t = await this.ui.read(this.api.getTricount(g.tricountId), true);
         if (t) this.people.set(t.people);
       }
       if (this.isMineActive() && this.timer.silent()) void this.timer.resume(g);
@@ -242,8 +246,19 @@ export class GamePage {
     (event?.target as any)?.complete?.();
   }
 
+  /** Lo de la última vez. El reloj se cuenta desde que se guardó, así que sigue marcando bien si nadie ha tocado la partida. */
+  private showLastSeen() {
+    const last = this.seen.get<GameDto>('game/' + this.id());
+    if (!last) return;
+    this.fetchedAt.set(last.at);
+    this.now.set(Date.now());
+    this.game.set(last.data);
+    this.people.set(this.seen.get<TricountDto>('t/' + last.data.tricountId)?.data.people ?? []);
+  }
+
   private set(g: GameDto) {
     this.game.set(g);
+    this.seen.put('game/' + g.id, g);
     // Ya cerrada (aquí o desde otro móvil): la ventana de contar fichas no pinta nada.
     if (g.status === 'Finished') this.finishing.set(null);
     this.fetchedAt.set(Date.now());

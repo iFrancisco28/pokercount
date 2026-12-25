@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
 import { MonoTypeOperatorFunction, defer, finalize, retry, throwError, timer } from 'rxjs';
 
@@ -13,7 +12,15 @@ export const SLOW_MS = 2500;
  * Con la app instalada, el service worker convierte los cortes de red en un 504.
  */
 export function isServerAway(err: unknown): boolean {
-  return [0, 502, 503, 504].includes((err as HttpErrorResponse)?.status);
+  const e = err as { status?: number; headers?: unknown };
+  if ([0, 502, 503, 504].includes(e?.status ?? -1)) return true;
+  // Apagada o sin cuota, contesta Azure con su propia página 403. Los 403 de la app son JSON.
+  return e?.status === 403 && contentType(e.headers).includes('text/html');
+}
+
+/** Vale para el error de HttpClient y para el del cliente generado, que lleva las cabeceras en un objeto. */
+function contentType(headers: any): string {
+  return String((typeof headers?.get === 'function' ? headers.get('content-type') : headers?.['content-type']) ?? '');
 }
 
 /** Peticiones que están esperando a que el servidor vuelva, para avisar en pantalla. */

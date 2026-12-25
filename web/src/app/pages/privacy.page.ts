@@ -26,6 +26,7 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar 
         <li><b>Lo que escribís en la app:</b> nombres de las personas, deudas, reembolsos, partidas y sus ajustes.</li>
         <li><b>Registro de cambios:</b> quién cambió qué y cuándo. Los miembros del grupo ven el nombre de la persona, nunca su correo.</li>
         <li><b>Avisos:</b> si los activas, la dirección que tu navegador da para poder mandártelos.</li>
+        <li><b>En tu móvil:</b> una copia de los grupos y partidas que has visto, para abrir la app al momento. Se borra al cerrar sesión.</li>
       </ul>
 
       <h2>Para qué</h2>

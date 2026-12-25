@@ -383,9 +383,10 @@
     "more": "One {{color}} more"
   },
   "connection": {
-    "waking": "The server is waking up. It may take a minute.",
+    "waking": "Connecting to the server…",
     "failed": "The data couldn't be loaded.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "stale": "Couldn’t update. Showing what you saw last time."
   },
   "field": {
     "Name": "Name",

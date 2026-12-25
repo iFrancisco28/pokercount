@@ -16,7 +16,8 @@
 <ion-content>
   <ion-refresher slot="fixed" (ionRefresh)="load($event)"><ion-refresher-content /></ion-refresher>
 
-  @if (failed()) { <app-load-error (retry)="load()" /> }
+  @if (failed() && !hasData()) { <app-load-error (retry)="load()" /> }
+  @else if (!tricount()) { <app-skeleton /> }
 
   @if (tricount(); as t) {
     @switch (tab()) {
@@ -95,6 +96,8 @@
               </ion-item>
             }
           </ion-list>
+        } @else if (!known().movements) {
+          @if (!failed()) { <app-skeleton /> }
         } @else {
           <div class="pc-empty"><app-cards [faces]="['2', '7']" [height]="96" /><p>{{ 'movements.empty' | transloco }}</p></div>
         }
@@ -127,6 +130,8 @@
               </ion-item>
             }
           </ion-list>
+        } @else if (!known().games) {
+          @if (!failed()) { <app-skeleton /> }
         } @else {
           <div class="pc-empty"><app-cards [faces]="['K', 'K']" [height]="96" /><p>{{ 'games.empty' | transloco }}</p></div>
         }

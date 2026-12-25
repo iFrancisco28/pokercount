@@ -1,6 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { firstValueFrom, Observable } from 'rxjs';
+import { TranslocoService } from '@jsverse/transloco';
+import { isServerAway } from './connection';
 import { errorMessage } from './http';
 import { PromptField, PromptForm } from './prompt-form';
 
@@ -10,6 +12,7 @@ export class Ui {
   private toasts = inject(ToastController);
   private alerts = inject(AlertController);
   private modals = inject(ModalController);
+  private i18n = inject(TranslocoService);
 
   async toast(message: string, color: 'success' | 'danger' | 'warning' | 'medium' = 'medium', duration = 2500, action?: { text: string; run: () => void }) {
     // El botón no cierra el mensaje: así se puede pulsar varias veces.
@@ -41,6 +44,20 @@ export class Ui {
     await m.present();
     const r = await m.onDidDismiss();
     return r.role === 'confirm' ? r.data : null;
+  }
+
+  /**
+   * Pide datos para una pantalla. Si el servidor no contesta no salta un error: con algo ya a la vista (`shown`) se avisa de que es
+   * lo de la última vez; sin nada, la propia pantalla ofrece reintentar.
+   */
+  async read<T>(call: Observable<T>, shown: boolean): Promise<T | undefined> {
+    try {
+      return await firstValueFrom(call);
+    } catch (e) {
+      if (!isServerAway(e)) await this.toast(await errorMessage(e), 'danger', 4000);
+      else if (shown) await this.toast(this.i18n.translate('connection.stale'), 'medium', 4000);
+      return undefined;
+    }
   }
 
   /** Llama a la API; si falla muestra el error y devuelve undefined. */

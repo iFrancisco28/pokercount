@@ -14,7 +14,9 @@
 <ion-content>
   <ion-refresher slot="fixed" (ionRefresh)="load($event)"><ion-refresher-content /></ion-refresher>
 
-  @if (failed()) { <app-load-error (retry)="load()" /> }
+  @if (!game()) {
+    @if (failed()) { <app-load-error (retry)="load()" /> } @else { <app-skeleton /> }
+  }
 
   @if (game(); as g) {
     @if (g.isDeleted) {

@@ -56,6 +56,17 @@ describe('peticiones a la API', () => {
     expect(connection.waking()).toBe(false);
   });
 
+  it('la página de «app parada» de Azure no es un «no tienes acceso»', () => {
+    const errors: number[] = [];
+    const error = (e: HttpErrorResponse) => errors.push(e.status);
+    http.get('/api/x').subscribe({ error });
+    ctrl.expectOne('/api/x').flush('<html>', { status: 403, statusText: 'x', headers: { 'Content-Type': 'text/html' } });
+    expect(errors).toEqual([]);
+    vi.advanceTimersByTime(1000);
+    ctrl.expectOne('/api/x').flush('{}', { status: 403, statusText: 'x', headers: { 'Content-Type': 'application/problem+json' } });
+    expect(errors).toEqual([403]);
+  });
+
   it('se rinde al cabo de algo más de un minuto', () => {
     let error: HttpErrorResponse | undefined;
     http.get('/api/x').subscribe({ error: (e) => (error = e) });
