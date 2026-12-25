@@ -304,7 +304,10 @@
     "volumeDetail": "El pitido usa el de la música, no el de alarma ni el de llamada. Suena aunque el móvil esté en silencio.",
     "silent": "Solo avisos, sin pitido",
     "silentDetail": "Basta con que pite un móvil en la mesa.",
-    "addSound": "Poner sonido"
+    "addSound": "Poner sonido",
+    "mute": "¿Te molesta el reproductor fijo?",
+    "muteDetail": "Lo pone el móvil mientras suene el pitido. Sin pitido desaparece y las ciegas te siguen llegando.",
+    "muteDo": "Solo avisos"
   },
   "profiles": {
     "load": "Cargar perfil",

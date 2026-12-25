@@ -37,5 +37,14 @@ test('las ciegas nuevas llegan al móvil por el servicio de avisos', async ({}, 
 
   await api('avisos@test.local', `/api/games/${game.id}/level`, { delta: 1 }); // otro móvil pasa de nivel
   await expect.poll(received, { timeout: 30_000 }).toContain('Ciegas 50/100');
+
+  // Con pitido y de vuelta a solo avisos: se va la pista (y con ella el reproductor fijo) y las ciegas siguen llegando.
+  await page.getByText('Poner sonido', { exact: true }).click();
+  await expect(page.getByText('Oír pitido').first()).toBeVisible();
+  await page.getByText('Solo avisos', { exact: true }).click();
+  await expect(page.getByText('Solo avisos, sin pitido')).toBeVisible();
+  expect(await page.evaluate(() => navigator.mediaSession.playbackState)).toBe('none');
+  await api('avisos@test.local', `/api/games/${game.id}/level`, { delta: 1 });
+  await expect.poll(received, { timeout: 30_000 }).toContain('Ciegas 100/200');
   await context.close();
 });

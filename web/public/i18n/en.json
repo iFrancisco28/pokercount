@@ -304,7 +304,10 @@
     "volumeDetail": "The beep uses the music volume, not the alarm or call one. It sounds even with the phone on silent.",
     "silent": "Notices only, no beep",
     "silentDetail": "One beeping phone per table is enough.",
-    "addSound": "Add sound"
+    "addSound": "Add sound",
+    "mute": "Is the fixed player annoying?",
+    "muteDetail": "Your phone shows it while the beep is on. Without the beep it goes away and you still get the blinds.",
+    "muteDo": "Notices only"
   },
   "profiles": {
     "load": "Load profile",
