@@ -1,15 +1,15 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  IonBadge, IonButton, IonButtons, IonContent, IonFab, IonFabButton, IonHeader, IonIcon, IonItem, IonLabel, IonList,
-  IonListHeader, IonNote, IonRefresher, IonRefresherContent, IonText, IonTitle, IonToolbar,
+  IonButton, IonButtons, IonContent, IonFab, IonFabButton, IonHeader, IonIcon, IonItem, IonLabel, IonList,
+  IonListHeader, IonNote, IonRefresher, IonRefresherContent, IonTitle, IonToolbar,
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import { add, personCircleOutline, trashOutline, linkOutline } from 'ionicons/icons';
 import { ApiClient, TricountSummaryDto } from '../api/api-client';
 import { AuthService } from '../core/auth.service';
-import { MoneyPipe, balanceColor } from '../core/format';
+import { MoneyPipe } from '../core/format';
 import { Avatar } from '../core/avatar';
 import { Cards } from '../core/cards';
 import { onVisible } from '../core/live';
@@ -89,7 +89,7 @@ import { PushInviteService } from '../timer/push-invite';
           @for (t of deleted(); track t.id) {
             <ion-item>
               <ion-label>{{ t.name }}</ion-label>
-              <ion-button slot="end" fill="outline" (click)="restore(t)">{{ 'common.restore' | transloco }}</ion-button>
+              @if (t.canManage) { <ion-button slot="end" fill="outline" (click)="restore(t)">{{ 'common.restore' | transloco }}</ion-button> }
             </ion-item>
           } @empty {
             <ion-item><ion-note>{{ 'common.nothing' | transloco }}</ion-note></ion-item>
@@ -135,12 +135,11 @@ export class HomePage {
   showDeleted = signal(false);
   loaded = signal(false);
   failed = signal(false);
-  color = balanceColor;
   total = computed(() => this.tricounts().reduce((sum, t) => sum + t.myBalanceCents, 0));
 
   constructor() {
     addIcons({ add, personCircleOutline, trashOutline, linkOutline });
-    onVisible(() => this.loaded() && this.api.listTricounts(false).subscribe({ next: (l) => this.tricounts.set(l), error: () => undefined }));
+    onVisible(() => this.loaded() && this.api.listTricounts(false).subscribe({ next: (l) => this.show(l), error: () => undefined }));
   }
 
   async ionViewWillEnter() {
@@ -151,14 +150,16 @@ export class HomePage {
 
   async load(event?: CustomEvent) {
     const list = await this.ui.read(this.api.listTricounts(false), this.tricounts().length > 0);
-    if (list) {
-      this.tricounts.set(list);
-      this.seen.put('home', list);
-    }
+    if (list) this.show(list);
     this.failed.set(!list);
     this.loaded.set(!!list);
     if (this.showDeleted()) this.deleted.set((await this.ui.run(this.api.listTricounts(true))) ?? []);
     (event?.target as any)?.complete?.();
+  }
+
+  private show(list: TricountSummaryDto[]) {
+    this.tricounts.set(list);
+    this.seen.put('home', list);
   }
 
   async create() {

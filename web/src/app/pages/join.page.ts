@@ -2,12 +2,16 @@ import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
-  IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonNote,
-  IonRadio, IonRadioGroup, IonText, IonTitle, IonToolbar,
+  IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonList, IonNote,
+  IonRadio, IonRadioGroup, IonTitle, IonToolbar,
 } from '@ionic/angular';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
 import { ApiClient, InviteDto } from '../api/api-client';
 import { Avatar, dealColors } from '../core/avatar';
+import { errorMessage } from '../core/http';
+import { LoadError } from '../core/load-error';
+import { Skeleton } from '../core/skeleton';
 import { Ui } from '../core/ui.service';
 
 /** Al abrir el enlace de invitación eliges tu persona, o creas la tuya, y queda vinculada a tu cuenta de Google. */
@@ -15,7 +19,7 @@ import { Ui } from '../core/ui.service';
   selector: 'app-join',
   imports: [
     FormsModule, TranslocoPipe, Avatar, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList,
-    IonItem, IonRadioGroup, IonRadio, IonInput, IonButton, IonNote, IonText,
+    IonItem, IonRadioGroup, IonRadio, IonInput, IonButton, IonNote, LoadError, Skeleton,
   ],
   template: `
     <ion-header>
@@ -25,9 +29,7 @@ import { Ui } from '../core/ui.service';
       </ion-toolbar>
     </ion-header>
     <ion-content>
-      @if (error()) {
-        <ion-text color="danger"><p class="ion-padding">{{ error() }}</p></ion-text>
-      }
+      @if (error(); as e) { <app-load-error [message]="e" (retry)="load()" /> } @else if (!invite()) { <app-skeleton /> }
       @if (invite(); as inv) {
         <div class="invite"><app-avatar [name]="inv.tricountName" [size]="96" [house]="true" /><h1>{{ inv.tricountName }}</h1><p>{{ 'join.whoAreYou' | transloco }}</p></div>
         <ion-list inset>
@@ -75,18 +77,20 @@ export class JoinPage implements OnInit {
   choice = '';
   newName = '';
 
-  async ngOnInit() {
-    const inv = await this.ui.run(this.api.getInvite(this.code()));
-    if (!inv) {
-      this.error.set('—');
-      return;
+  ngOnInit() {
+    this.load();
+  }
+
+  async load() {
+    this.error.set(null);
+    try {
+      const inv = await firstValueFrom(this.api.getInvite(this.code()));
+      if (inv.alreadyMember) return void this.router.navigate(['/t', inv.tricountId], { replaceUrl: true });
+      dealColors(inv.people);
+      this.invite.set(inv);
+    } catch (e) {
+      this.error.set(await errorMessage(e));
     }
-    if (inv.alreadyMember) {
-      this.router.navigate(['/t', inv.tricountId], { replaceUrl: true });
-      return;
-    }
-    dealColors(inv.people);
-    this.invite.set(inv);
   }
 
   async join() {

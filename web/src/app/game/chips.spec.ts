@@ -1,5 +1,5 @@
 import { GameDto, GamePlayerDto } from '../api/api-client';
-import { chipsFor, pointsOf, savedCounts, startingCounts } from './chips';
+import { chipsFor, chipsInPlay, pointsOf, savedCounts, startingCounts } from './chips';
 import { defaultChips } from './settings-editor';
 
 const chips = defaultChips(); // 25, 50, 100, 500, 1000
@@ -14,6 +14,12 @@ describe('fichas', () => {
 
   it('un rebuy que no da un stack entero no se inventa fichas', () => {
     expect(startingCounts({ ...game, rebuyChips: 2500 } as GameDto, 3)).toEqual([12, 14, 10, 4, 1]);
+  });
+
+  it('en la mesa están los stacks de todos y sus rebuys', () => {
+    const at = (rebuys: number[]) => rebuys.map((r) => ({ rebuys: r }) as GamePlayerDto);
+    expect(chipsInPlay({ ...game, players: at([0, 2, 0]), expectedChips: 25_000 } as GameDto)).toEqual({ counts: [60, 70, 50, 20, 5], extra: 0 });
+    expect(chipsInPlay({ ...game, rebuyChips: 2500, players: at([0, 1]), expectedChips: 12_500 } as GameDto)).toEqual({ counts: [24, 28, 20, 8, 2], extra: 2500 });
   });
 
   it('pasa puntos a fichas partiendo del stack inicial y sin perder nada', () => {

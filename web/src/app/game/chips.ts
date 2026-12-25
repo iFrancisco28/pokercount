@@ -32,6 +32,12 @@ export function startingCounts(game: GameDto, rebuys: number): number[] {
   return game.chips.map((c) => c.countPerPlayer * stacks);
 }
 
+/** Todas las fichas repartidas en la mesa. `extra`: los puntos de los rebuys que no dan un stack entero, que no se sabe en qué fichas van. */
+export function chipsInPlay(game: GameDto): { counts: number[]; extra: number } {
+  const counts = game.chips.map((_, i) => game.players.reduce((sum, p) => sum + startingCounts(game, p.rebuys)[i], 0));
+  return { counts, extra: game.expectedChips - pointsOf(game.chips, counts) };
+}
+
 /** Las fichas que ya se contaron de un jugador, si siguen cuadrando con sus puntos. */
 export function savedCounts(game: GameDto, player: GamePlayerDto): number[] | null {
   const counts = player.finalChipCounts;

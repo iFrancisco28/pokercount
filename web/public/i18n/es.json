@@ -22,7 +22,8 @@
     "nothing": "Nada por aquí",
     "yes": "sí",
     "no": "no",
-    "loading": "Cargando"
+    "loading": "Cargando",
+    "accept": "Aceptar"
   },
   "login": {
     "intro": "Las cuentas y las partidas de poker con tus amigos.",
@@ -90,7 +91,6 @@
     "game": "Partida: {{name}}",
     "debtLine": "{{from}} debe {{amount}} a {{to}}",
     "reimbursementLine": "{{from}} pagó {{amount}} a {{to}}",
-    "recordedBy": "anotado por {{name}}",
     "type": {
       "Debt": "Deuda",
       "Reimbursement": "Reembolso",
@@ -122,7 +122,6 @@
     "thisIsMeQ": "¿Pasas a ser {{name}} en este grupo? Tu persona actual quedará libre.",
     "deleteQ": "¿Borrar a {{name}}? Solo se puede si su saldo está a cero. Se podrá recuperar.",
     "hint": "Se añaden solo con el nombre; cada uno se vincula al abrir el enlace. Toca a alguien para ver sus opciones.",
-    "options": "Opciones",
     "delete": "Borrar persona",
     "unlink": "Quitar su cuenta",
     "unlinkQ": "La cuenta que usa «{{name}}» dejará de entrar en el grupo. Sus deudas y partidas se quedan. Si no quieres que vuelva a entrar, cambia también el enlace de invitación.",
@@ -137,7 +136,6 @@
   },
   "games": {
     "new": "Nueva partida",
-    "open": "Partidas en juego",
     "empty": "Aún no hay partidas.",
     "status": {
       "Running": "En juego",
@@ -166,8 +164,6 @@
     "name": "Nombre",
     "money": "Dinero",
     "buyIn": "Buy-in",
-    "rebuy": "Precio del rebuy",
-    "rebuyHint": "Los rebuys son ilimitados y se pueden añadir o quitar durante la partida.",
     "prizes": "Premios",
     "payoutMode": "Reparto",
     "place": "Puesto {{n}}",
@@ -203,7 +199,6 @@
     "totalTime": "{{h}} h en total",
     "lastLevelHint": "el último nivel dura hasta que se termina la partida",
     "players": "Jugadores",
-    "playersHint": "No tienen por qué jugar todas las personas del grupo.",
     "start": "Empezar partida",
     "badMoney": "Revisa el buy-in y el rebuy.",
     "settings": "Ajustes de la partida",
@@ -222,15 +217,12 @@
     "stillIn": "siguen",
     "results": "Resultados",
     "paid": "Puso {{v}}",
-    "rebuysN": "{{n}} rebuys",
-    "chipsN": "{{n}} fichas",
     "won": "Cobra {{v}}",
     "addRebuy": "Añadir rebuy",
     "removeRebuy": "Quitar rebuy",
     "out": "Fuera",
     "leave": "Se va",
     "leaves": "{{name}} se va",
-    "chipsLeft": "Fichas con las que se va",
     "eliminate": "Eliminar",
     "eliminateQ": "¿{{name}} queda eliminado? Se anota su posición.",
     "addPlayer": "Añadir jugador",
@@ -239,7 +231,6 @@
     "correct": "Corregir a {{name}}",
     "correctShort": "Corregir",
     "rebuys": "Rebuys",
-    "finalChips": "Fichas finales",
     "outOrder": "Orden de salida (1 = el primero en irse; vacío = sigue)",
     "finish": "Partida terminada",
     "finishQ": "¿Terminar la partida con {{name}} como ganador? Se insertará en el grupo.",
@@ -252,8 +243,6 @@
     "delete": "Borrar partida",
     "deleteQ": "Se marcará como borrada junto con su movimiento. Se podrá recuperar.",
     "isDeleted": "Esta partida está borrada.",
-    "rebuyChips": "Un rebuy da {{n}} puntos",
-    "mismatch": "Las fichas no cuadran: hay {{counted}} y deberían ser {{expected}}.",
     "finishAnyway": "Cerrar igualmente (se reparte en proporción)",
     "rebuyNotExact": "Con ese precio el rebuy no da puntos enteros: se redondean las fichas. Mejor un precio que dé puntos exactos.",
     "leftWith": "se fue con {{n}} puntos ({{v}})",
@@ -263,10 +252,8 @@
     "remainingToCount": "Quedan {{n}} puntos por contar",
     "allCounted": "Cuadra: todas las fichas contadas",
     "tooMany": "Sobran {{n}} puntos: revisa el recuento",
-    "oneRebuy": "1 rebuy",
     "seeBalances": "Ver saldos del grupo",
     "levels": "niveles",
-    "customize": "Cambiar",
     "likeLast": "Como la última: «{{name}}»",
     "useStandard": "Empezar de cero",
     "tableMode": "Modo mesa",
@@ -289,7 +276,6 @@
     "tapToResume": "La pista está parada. Toca aquí para que vuelva a sonar.",
     "noneActive": "Actívalo para oír los cambios de nivel y ver las ciegas con el móvil bloqueado. Ahora no lo tiene nadie.",
     "activeCount": "{{n}} móviles reciben las ciegas de esta partida.",
-    "battery": "Batería: {{start}} % al empezar, {{now}} % ahora.",
     "hint": "Actívalo para oír los cambios de nivel y ver las ciegas con el móvil bloqueado.",
     "error": "No se pudo activar el temporizador.",
     "push": {
@@ -327,7 +313,6 @@
     "muteDo": "Solo avisos"
   },
   "profiles": {
-    "load": "Cargar perfil",
     "save": "Guardar como perfil",
     "saveThese": "Guardar como perfil del grupo",
     "name": "Nombre del perfil",
@@ -338,7 +323,6 @@
     },
     "title": "Perfiles",
     "custom": "Personalizado",
-    "hint": "Elige un perfil guardado y retócalo solo para esta partida.",
     "pageHint": "Fichas con sus ciegas, y premios, guardados en el grupo. Al crear una partida se copian y se retocan solo para ella.",
     "new": "Nuevo",
     "one": "Perfil",
@@ -373,19 +357,22 @@
   },
   "settings": {
     "invite": "Invitar",
-    "copy": "Copiar",
     "copied": "Enlace copiado",
     "share": "Invitar con un enlace",
     "shareText": "Únete a «{{name}}» en PokerCount",
     "regenerate": "Cambiar el enlace de invitación",
     "regenerateQ": "El enlace actual dejará de funcionar.",
     "profiles": "Perfiles guardados",
-    "noProfiles": "Se guardan desde el formulario de nueva partida.",
     "rename": "Cambiar nombre",
     "delete": "Borrar grupo",
     "deleteQ": "Se marcará como borrado para todos. Se podrá recuperar desde la lista.",
     "profilesHint": "Crear y editar fichas, ciegas y premios",
-    "regenerateHint": "El enlace de ahora dejará de funcionar."
+    "regenerateHint": "El enlace de ahora dejará de funcionar.",
+    "leave": "Salir del grupo",
+    "leaveYes": "Salir",
+    "leaveQ": "Dejarás de verlo y de recibir sus avisos. Tu nombre, tus partidas y lo que debas se quedan. Con el enlace de invitación puedes volver.",
+    "leaveManagerQ": "Dejarás de verlo y de recibir sus avisos. Tu nombre, tus partidas y lo que debas se quedan, y el grupo lo podrán llevar los demás. Con el enlace de invitación puedes volver.",
+    "leaveAlone": "Nadie más entra en este grupo: si te vas, no lo vería nadie. Si ya no lo quieres, bórralo."
   },
   "count": {
     "byChips": "Por fichas",
@@ -459,5 +446,21 @@
     "understood": "Entendido",
     "ready": "Listo: te llegarán las ciegas y los cambios en tus cuentas.",
     "readyGame": "Listo: aquí verás cada subida de ciegas."
+  },
+  "chips": {
+    "stack": "Stack inicial",
+    "table": "Fichas en juego",
+    "stackHint": "Las fichas con las que empieza cada uno.",
+    "tableHint": "Todo lo repartido. Jugadores: {{players}} · Rebuys: {{rebuys}}",
+    "worth": "vale {{n}}",
+    "fromRebuys": "De los rebuys, en las fichas que se dieran"
+  },
+  "ranking": {
+    "title": "Clasificación",
+    "hint": "Lo que ha ganado o perdido cada uno en todas las partidas terminadas del grupo.",
+    "games": "{{n}} partidas · ganadas: {{won}}",
+    "oneGame": "1 partida · ganadas: {{won}}",
+    "best": "Su mejor noche: +{{v}}",
+    "empty": "Aún no hay partidas terminadas."
   }
 }

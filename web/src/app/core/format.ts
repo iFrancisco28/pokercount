@@ -43,11 +43,6 @@ export class DurationPipe implements PipeTransform {
   }
 }
 
-/** Positivo en verde, negativo en rojo. */
-export function balanceColor(cents: number): string {
-  return cents > 0 ? 'success' : cents < 0 ? 'danger' : 'medium';
-}
-
 /** "2026-12-15" en la zona horaria del móvil (toISOString daría la fecha UTC). */
 export function localDate(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

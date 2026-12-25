@@ -52,7 +52,7 @@
                 <div class="pc-amount">{{ s.amountCents | money }}</div>
                 @if (s.amountCents < 50 && (s.fromPersonId === priority()?.id || s.toPersonId === priority()?.id)) { <div class="by-hand">{{ 'balances.byHand' | transloco }}</div> }
               </div>
-              <button type="button" class="done" (click)="markDone(s)">{{ 'balances.markDone' | transloco }}</button>
+              <button type="button" class="done" [disabled]="busy()" (click)="markDone(s)">{{ 'balances.markDone' | transloco }}</button>
             </div>
           }
         }
@@ -120,8 +120,9 @@
       }
 
       @case ('games') {
-        <div class="actions one">
+        <div class="actions" [class.one]="!finishedGames()">
           <ion-button expand="block" [routerLink]="['/t', t.id, 'new-game']">{{ 'games.new' | transloco }}</ion-button>
+          @if (finishedGames()) { <ion-button expand="block" fill="outline" [routerLink]="['/t', t.id, 'ranking']">{{ 'ranking.title' | transloco }}</ion-button> }
         </div>
         @if (games().length) {
           <ion-list inset>
@@ -207,14 +208,15 @@
           <ion-item [routerLink]="['/t', t.id, 'profiles']" detail>
             <ion-label>{{ 'settings.profiles' | transloco }} <p>{{ 'settings.profilesHint' | transloco }}</p></ion-label>
           </ion-item>
-          <ion-item [routerLink]="['/t', t.id, 'log']" detail [lines]="t.canManage ? 'inset' : 'none'">
+          <ion-item [routerLink]="['/t', t.id, 'log']" detail>
             <ion-label>{{ 'log.title' | transloco }} <p>{{ 'log.short' | transloco }}</p></ion-label>
           </ion-item>
           @if (t.canManage) {
           <ion-item button [detail]="false" (click)="rename()"><ion-label>{{ 'settings.rename' | transloco }}</ion-label></ion-item>
           <ion-item button [detail]="false" (click)="regenerate()"><ion-label class="ion-text-wrap">{{ 'settings.regenerate' | transloco }}<p>{{ 'settings.regenerateHint' | transloco }}</p></ion-label></ion-item>
-          <ion-item button [detail]="false" lines="none" (click)="deleteTricount()"><ion-label color="danger">{{ 'settings.delete' | transloco }}</ion-label></ion-item>
           }
+          <ion-item button [detail]="false" [lines]="t.canManage ? 'inset' : 'none'" (click)="leave()"><ion-label>{{ 'settings.leave' | transloco }}</ion-label></ion-item>
+          @if (t.canManage) { <ion-item button [detail]="false" lines="none" (click)="deleteTricount()"><ion-label color="danger">{{ 'settings.delete' | transloco }}</ion-label></ion-item> }
         </ion-list>
       }
     }
@@ -228,7 +230,7 @@
           <ion-toolbar>
             <ion-buttons slot="start"><ion-button (click)="form.set(null)">{{ 'common.cancel' | transloco }}</ion-button></ion-buttons>
             <ion-title>{{ (f.id ? 'movements.edit' : 'movements.new') | transloco }}</ion-title>
-            <ion-buttons slot="end"><ion-button strong (click)="saveMovement()" [disabled]="!f.from || !f.to || f.from === f.to || !f.amount">{{ 'common.save' | transloco }}</ion-button></ion-buttons>
+            <ion-buttons slot="end"><ion-button strong (click)="saveMovement()" [disabled]="busy() || !f.from || !f.to || f.from === f.to || !f.amount">{{ 'common.save' | transloco }}</ion-button></ion-buttons>
           </ion-toolbar>
           <ion-toolbar>
             <ion-segment [value]="f.type" (ionChange)="patchForm({ type: $any($event.detail.value) })" [attr.aria-label]="'movements.typeLabel' | transloco">

@@ -29,6 +29,10 @@ export class LastSeen {
     }
   }
 
+  forget(...keys: string[]) {
+    for (const key of keys) localStorage.removeItem(this.name(key));
+  }
+
   private name(key: string) {
     return `${SEEN_PREFIX}${this.auth.user()?.email}/${key}`;
   }

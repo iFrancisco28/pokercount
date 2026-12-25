@@ -6,6 +6,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import { add, copyOutline, trashOutline } from 'ionicons/icons';
 import { ApiClient, PayoutMode, ProfileDto, ProfileKind, ProfileRequest } from '../api/api-client';
+import { LoadError } from '../core/load-error';
 import { Ui } from '../core/ui.service';
 import { levelsText } from '../game/describe-change';
 import { BlindStairs, ChipRow } from '../game/summaries';
@@ -26,7 +27,7 @@ const SECTION: Record<ProfileKind, Section[]> = { Table: ['chips', 'blinds'], Pr
 @Component({
   selector: 'app-profiles',
   imports: [
-    TranslocoPipe, SettingsEditor, ChipRow, BlindStairs, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonButton, IonIcon, IonContent,
+    TranslocoPipe, SettingsEditor, LoadError, ChipRow, BlindStairs, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonButton, IonIcon, IonContent,
     IonList, IonItem, IonLabel, IonNote, IonModal, IonInput,
   ],
   template: `
@@ -38,7 +39,8 @@ const SECTION: Record<ProfileKind, Section[]> = { Table: ['chips', 'blinds'], Pr
     </ion-header>
     <ion-content>
       <p class="ion-padding-horizontal"><ion-note>{{ 'profiles.pageHint' | transloco }}</ion-note></p>
-      @for (kind of kinds; track kind) {
+      @if (failed()) { <app-load-error (retry)="load()" /> }
+      @for (kind of failed() ? [] : kinds; track kind) {
         <div class="pc-title">
           <h2 class="kind">{{ 'profiles.kind.' + kind | transloco }}</h2>
           <ion-button size="small" fill="outline" (click)="create(kind)"><ion-icon aria-hidden="true" slot="start" name="add" />{{ 'profiles.new' | transloco }}</ion-button>
@@ -65,7 +67,7 @@ const SECTION: Record<ProfileKind, Section[]> = { Table: ['chips', 'blinds'], Pr
               <ion-toolbar>
                 <ion-buttons slot="start"><ion-button (click)="editing.set(null)">{{ 'common.cancel' | transloco }}</ion-button></ion-buttons>
                 <ion-title>{{ 'profiles.kind.' + e.kind | transloco }}</ion-title>
-                @if (e.canEdit) { <ion-buttons slot="end"><ion-button strong (click)="save()" [disabled]="!e.name.trim()">{{ 'common.save' | transloco }}</ion-button></ion-buttons> }
+                @if (e.canEdit) { <ion-buttons slot="end"><ion-button strong (click)="save()" [disabled]="busy() || !e.name.trim()">{{ 'common.save' | transloco }}</ion-button></ion-buttons> }
               </ion-toolbar>
             </ion-header>
             <ion-content>
@@ -102,6 +104,8 @@ export class ProfilesPage {
 
   kinds: ProfileKind[] = [ProfileKind.Table, ProfileKind.Prizes];
   profiles = signal<ProfileDto[]>([]);
+  failed = signal(false);
+  busy = signal(false);
   editing = signal<Editing | null>(null);
 
   constructor() {
@@ -113,7 +117,9 @@ export class ProfilesPage {
   }
 
   async load() {
-    this.profiles.set((await this.ui.run(this.api.listProfiles(this.id()))) ?? []);
+    const list = await this.ui.read(this.api.listProfiles(this.id()), !!this.profiles().length);
+    if (list) this.profiles.set(list);
+    this.failed.set(!list && !this.profiles().length);
   }
 
   of(kind: ProfileKind) {
@@ -165,7 +171,8 @@ export class ProfilesPage {
 
   async save() {
     const e = this.editing();
-    if (!e) return;
+    if (!e || this.busy()) return;
+    this.busy.set(true);
     const s = e.settings;
     const req: ProfileRequest = {
       kind: e.kind,
@@ -177,6 +184,7 @@ export class ProfilesPage {
     };
     const r = await this.ui.run(e.id ? this.api.updateProfile(this.id(), e.id, req) : this.api.createProfile(this.id(), req),
       this.i18n.translate('profiles.saved'));
+    this.busy.set(false);
     if (r) {
       this.editing.set(null);
       this.load();

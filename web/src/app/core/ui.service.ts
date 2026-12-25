@@ -21,12 +21,12 @@ export class Ui {
     await t.present();
   }
 
-  async confirm(header: string, message: string, ok = 'Aceptar'): Promise<boolean> {
+  async confirm(header: string, message: string, ok = this.i18n.translate('common.accept')): Promise<boolean> {
     const a = await this.alerts.create({
       header,
       message,
       buttons: [
-        { text: 'Cancelar', role: 'cancel' },
+        { text: this.i18n.translate('common.cancel'), role: 'cancel' },
         { text: ok, role: 'confirm' },
       ],
     });
@@ -35,7 +35,7 @@ export class Ui {
   }
 
   /** Pide unos datos en una ventana. Devuelve null si se cancela. */
-  async prompt(header: string, fields: PromptField[], ok = 'Guardar'): Promise<Record<string, string> | null> {
+  async prompt(header: string, fields: PromptField[], ok = this.i18n.translate('common.save')): Promise<Record<string, string> | null> {
     const m: HTMLIonModalElement = await this.modals.create({
       component: PromptForm,
       componentProps: { header, fields, ok, close: (data: unknown, role: string) => m.dismiss(data, role) },

@@ -69,9 +69,9 @@
     <!-- Bote -->
     <div class="stats">
       <div><b>{{ g.potCents | money }}</b>{{ 'game.pot' | transloco }}</div>
-      <div><b>{{ g.startingStack | number }}</b>{{ 'game.stackShort' | transloco }}</div>
+      <button type="button" aria-haspopup="dialog" (click)="showChips('stack')"><b>{{ g.startingStack | number }}</b>{{ 'game.stackShort' | transloco }}<span class="pc-chip" aria-hidden="true"></span></button>
       @if (g.payoutMode === 'Cash') {
-        <div><b>{{ g.expectedChips | number }}</b>{{ 'game.chipsInPlay' | transloco }}</div>
+        <button type="button" aria-haspopup="dialog" (click)="showChips('table')"><b>{{ g.expectedChips | number }}</b>{{ 'game.chipsInPlay' | transloco }}<span class="pc-chip" aria-hidden="true"></span></button>
       } @else if (isOpen()) {
         <div><b>{{ stillIn().length }}/{{ g.players.length }}</b>{{ 'game.stillIn' | transloco }}</div>
       } @else {
