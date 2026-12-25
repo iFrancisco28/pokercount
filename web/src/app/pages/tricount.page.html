@@ -44,18 +44,6 @@
 
         @if (t.suggestedTransfers.length) {
           <h2 class="pc-title">{{ 'balances.suggested' | transloco }}</h2>
-          @if (t.suggestedTransfers.length > 1 || priority()) {
-            <ion-list inset class="priority">
-              <ion-item lines="none">
-                <ion-select [label]="'balances.priority' | transloco" interface="action-sheet" [cancelText]="'common.cancel' | transloco"
-                  [interfaceOptions]="{ header: 'balances.priority' | transloco, subHeader: 'balances.priorityHint' | transloco }"
-                  [value]="priority()?.id ?? ''" (ionChange)="setPriority($event.detail.value)">
-                  <ion-select-option value="">{{ 'balances.nobody' | transloco }}</ion-select-option>
-                  @for (p of people(); track p.id) { @if (p.balanceCents !== 0 || p.id === priority()?.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> } }
-                </ion-select>
-              </ion-item>
-            </ion-list>
-          }
           @for (s of t.suggestedTransfers; track $index) {
             <div class="transfer">
               <div class="pair"><app-avatar [name]="name(s.fromPersonId)" [size]="44" /><app-avatar [name]="name(s.toPersonId)" [size]="44" /></div>
@@ -80,6 +68,18 @@
             </div>
           }
         </div>
+        @if (t.suggestedTransfers.length > 1 || priority()) {
+          <ion-list inset class="priority">
+            <ion-item lines="none">
+              <ion-select [label]="'balances.priority' | transloco" interface="action-sheet" [cancelText]="'common.cancel' | transloco"
+                [interfaceOptions]="{ header: 'balances.priority' | transloco, subHeader: 'balances.priorityHint' | transloco }"
+                [value]="priority()?.id ?? ''" (ionChange)="setPriority($event.detail.value)">
+                <ion-select-option value="">{{ 'balances.nobody' | transloco }}</ion-select-option>
+                @for (p of people(); track p.id) { @if (p.balanceCents !== 0 || p.id === priority()?.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> } }
+              </ion-select>
+            </ion-item>
+          </ion-list>
+        }
         @if (!t.suggestedTransfers.length) { <p class="settled">{{ 'balances.allSettled' | transloco }}</p> }
       }
 
