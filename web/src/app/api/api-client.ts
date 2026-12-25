@@ -1872,6 +1872,56 @@ export class ApiClient {
         return _observableOf(null as any);
     }
 
+    getRanking(id: string): Observable<RankingDto[]> {
+        let url_ = this.baseUrl + "/api/tricounts/{id}/games/ranking";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetRanking(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetRanking(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RankingDto[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RankingDto[]>;
+        }));
+    }
+
+    protected processGetRanking(response: HttpResponseBase): Observable<RankingDto[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as RankingDto[];
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
     getGame(gameId: string): Observable<GameDto> {
         let url_ = this.baseUrl + "/api/games/{gameId}";
         if (gameId === undefined || gameId === null)
@@ -3145,6 +3195,16 @@ export enum GameStatus {
     Running = "Running",
     Paused = "Paused",
     Finished = "Finished",
+}
+
+export interface RankingDto {
+    personId: string;
+    name: string;
+    isGuest: boolean;
+    games: number;
+    won: number;
+    netCents: number;
+    bestCents: number;
 }
 
 export interface GameDto {

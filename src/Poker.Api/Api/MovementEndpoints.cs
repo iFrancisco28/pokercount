@@ -25,8 +25,10 @@ public static class MovementEndpoints
         g.MapPost("/movements", async (Guid id, MovementRequest req, AppDbContext db, Access access, ChangeNotifier notify) =>
         {
             var rights = await access.Rights(id);
-            if (req.Id is { } sent && await db.Movements.IgnoreQueryFilters().Include(m => m.Lines).FirstOrDefaultAsync(m => m.Id == sent && m.TricountId == id) is { } already)
-                return ToDto(already, null, rights.CanEdit(already));
+            // El envío ya había llegado y el móvil no se enteró: no se apunta otra vez, pero si entre medias se corrigió algo, manda lo último.
+            if (req.Id is { } sent && await db.Movements.IgnoreQueryFilters().Include(m => m.Lines)
+                    .FirstOrDefaultAsync(m => m.Id == sent && m.TricountId == id && m.Type != MovementType.Game) is { } already)
+                return already.IsDeleted || !rights.CanEdit(already) ? ToDto(already, null, rights.CanEdit(already)) : await Change(already, req, rights, db, access, notify);
             var movement = new Movement { TricountId = id, Id = NewId(req.Id) };
             await Apply(movement, req, rights.Me, access);
             db.Movements.Add(movement);
@@ -41,15 +43,7 @@ public static class MovementEndpoints
             var movement = await Find(db, id, movementId);
             if (movement.Type == MovementType.Game) throw new DomainException("Los movimientos de partida se corrigen desde la partida.");
             EnsureEditable(rights, movement);
-            var before = await notify.Describe(movement);
-            var peopleBefore = movement.Lines.Select(l => l.PersonId).ToList();
-            // Las líneas se editan en su sitio para no borrar nada.
-            var sorted = movement.Lines.OrderBy(l => l.AmountCents).ToList();
-            var (from, to) = movement.Type == MovementType.Debt ? (sorted[0], sorted[^1]) : (sorted[^1], sorted[0]);
-            await Apply(movement, req, rights.Me, access, from, to);
-            await db.SaveChangesAsync();
-            await notify.Movement(movement, "cambiado", before, peopleBefore);
-            return ToDto(movement, null, true);
+            return await Change(movement, req, rights, db, access, notify);
         }).WithName("UpdateMovement");
 
         g.MapDelete("/movements/{movementId:guid}", async (Guid id, Guid movementId, AppDbContext db, Access access, ChangeNotifier notify) =>
@@ -97,6 +91,22 @@ public static class MovementEndpoints
             return entries.Select(a => new AuditEntryDto(a.Id, a.At, a.PersonId,
                 a.PersonId is { } pid ? names.GetValueOrDefault(pid) : null, a.EntityType, a.EntityId, subjects.GetValueOrDefault(a.EntityId), a.Action, HideEmails(a.Before), HideEmails(a.After))).ToList();
         }).WithName("ListAudit");
+    }
+
+    private static async Task<MovementDto> Change(Movement movement, MovementRequest req, Rights rights, AppDbContext db, Access access, ChangeNotifier notify)
+    {
+        var before = await notify.Describe(movement);
+        var peopleBefore = movement.Lines.Select(l => l.PersonId).ToList();
+        // Las líneas se editan en su sitio para no borrar nada.
+        var sorted = movement.Lines.OrderBy(l => l.AmountCents).ToList();
+        var (from, to) = movement.Type == MovementType.Debt ? (sorted[0], sorted[^1]) : (sorted[^1], sorted[0]);
+        await Apply(movement, req, rights.Me, access, from, to);
+        if (db.ChangeTracker.HasChanges()) // guardar sin haber tocado nada no molesta a nadie
+        {
+            await db.SaveChangesAsync();
+            await notify.Movement(movement, "cambiado", before, peopleBefore);
+        }
+        return ToDto(movement, null, true);
     }
 
     private static string? HideEmails(string? json)

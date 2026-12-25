@@ -41,6 +41,9 @@ public record ProfileRequest(ProfileKind Kind, string Name, List<ChipColor>? Chi
 public record GenerateBlindsRequest(long StartBig, double Factor, int Minutes, int Count, bool WithAnte, int BreakEvery, int BreakMinutes);
 
 // ---------- Partidas ----------
+/// <param name="Won">Partidas de las que salió ganando dinero.</param>
+/// <param name="BestCents">Su mejor partida.</param>
+public record RankingDto(Guid PersonId, string Name, bool IsGuest, int Games, int Won, long NetCents, long BestCents);
 public record GameSummaryDto(Guid Id, string Name, GameStatus Status, PayoutMode PayoutMode, DateTimeOffset Date, DateTimeOffset? FinishedAt,
     int PlayerCount, long PotCents, bool IsDeleted, bool CanEdit);
 /// <param name="Id">Como en los movimientos: repetir el envío no crea otra partida.</param>

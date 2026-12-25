@@ -19,6 +19,18 @@ public static class GameEndpoints
                 x.Players.Count, Payouts.Pot(x), x.IsDeleted, rights.CanEdit(x))).ToList();
         }).WithName("ListGames");
 
+        // Quién gana más en el grupo. Sale del movimiento de cada partida cerrada, que tiene una línea por jugador.
+        t.MapGet("/ranking", async (Guid id, AppDbContext db, Access access) =>
+        {
+            await access.Member(id);
+            var nets = await db.Movements.Where(m => m.TricountId == id && m.GameId != null).SelectMany(m => m.Lines, (m, l) => new { m.GameId, l.PersonId, l.AmountCents })
+                .Where(x => db.Games.Any(game => game.Id == x.GameId && game.Status == GameStatus.Finished && game.Players.Any(p => p.PersonId == x.PersonId))).ToListAsync();
+            var people = await db.People.IgnoreQueryFilters().Where(p => p.TricountId == id).ToDictionaryAsync(p => p.Id);
+            return nets.GroupBy(x => x.PersonId).Select(x => new RankingDto(x.Key, people[x.Key].Name, people[x.Key].IsGuest,
+                    x.Count(), x.Count(n => n.AmountCents > 0), x.Sum(n => n.AmountCents), x.Max(n => n.AmountCents)))
+                .OrderByDescending(r => r.NetCents).ThenBy(r => r.Name).ToList();
+        }).WithName("GetRanking");
+
         t.MapPost("/", async (Guid id, CreateGameRequest req, AppDbContext db, Access access, GameService games, ChangeNotifier notify) =>
         {
             var me = await access.Member(id);

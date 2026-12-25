@@ -85,6 +85,9 @@ public class GroupTests(ApiFixture api)
         var sent = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => c.Post($"{url}/movements", debt).Ok<MovementDto>()));
         Assert.All(sent, m => Assert.Equal(debt.Id, m.Id));
         Assert.Single(await c.GetAsync($"{url}/movements").Ok<List<MovementDto>>());
+        // Si no se vio que ya estaba y se corrige el importe antes de reintentar, vale lo último.
+        await c.Post($"{url}/movements", debt with { AmountCents = 550 }).Ok<MovementDto>();
+        Assert.Equal(550, (await c.GetAsync($"{url}/movements").Ok<List<MovementDto>>()).Single().Lines.Max(l => l.AmountCents));
 
         var game = new CreateGameRequest("Viernes", [luis, t.MyPersonId.Value], PayoutMode.WinnerTakesAll, 100, 100, Chips, Levels, null, null, Guid.NewGuid());
         await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => c.Post($"{url}/games", game).Ok<GameDto>()));
@@ -95,7 +98,33 @@ public class GroupTests(ApiFixture api)
         var mine = await Create(other, "Otro");
         var eva = await Add(other, mine.Id, "Eva");
         await other.Post($"/api/tricounts/{mine.Id}/movements", debt with { FromPersonId = eva, ToPersonId = mine.MyPersonId!.Value }).Problem(409);
-        Assert.Equal(500, (await c.GetAsync($"{url}/movements").Ok<List<MovementDto>>()).Single().Lines.Max(l => l.AmountCents));
+        Assert.Equal(550, (await c.GetAsync($"{url}/movements").Ok<List<MovementDto>>()).Single().Lines.Max(l => l.AmountCents));
+    }
+
+    [Fact]
+    public async Task La_clasificacion_cuenta_solo_partidas_cerradas()
+    {
+        var c = New(out _);
+        var t = await Create(c, "Liga");
+        var (ana, luis) = (t.MyPersonId!.Value, await Add(c, t.Id, "Luis"));
+        var url = $"/api/tricounts/{t.Id}/games";
+        async Task<Guid> Play(Guid? loser)
+        {
+            var g = await c.Post(url, new CreateGameRequest("Noche", [ana, luis], PayoutMode.WinnerTakesAll, 100, 100, Chips, Levels, null)).Ok<GameDto>();
+            if (loser is null) return g.Id;
+            await c.Post($"/api/games/{g.Id}/players/{loser}/out", new OutRequest(null)).Ok<GameActionResult>();
+            await c.Post($"/api/games/{g.Id}/finish", new FinishRequest(null, null)).Ok<GameActionResult>();
+            return g.Id;
+        }
+        await Play(luis);
+        await Play(luis);
+        await Play(ana);
+        await Play(null); // en juego
+        (await c.DeleteAsync($"/api/games/{await Play(ana)}")).EnsureSuccessStatusCode();
+
+        var ranking = await c.GetAsync($"{url}/ranking").Ok<List<RankingDto>>();
+        Assert.Equal([new(ana, "Ana", false, 3, 2, 100, 100), new RankingDto(luis, "Luis", false, 3, 1, -100, 100)], ranking);
+        await New(out _).GetAsync($"{url}/ranking").Problem(403);
     }
 
     [Fact]

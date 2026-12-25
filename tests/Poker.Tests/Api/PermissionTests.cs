@@ -204,6 +204,10 @@ public class PermissionTests(ApiFixture api)
         Assert.Equal("Carla debe 0,05 € a Ana · Cena\nAntes: Beto debe 12,50 € a Ana · Cena", changed.Body);
         await Notices(s.Carla, m.Id, 1);
 
+        // Guardar sin cambiar nada no molesta a nadie.
+        await s.Ana.Http.Put($"{url}/{m.Id}", req with { FromPersonId = s.Carla.Id, AmountCents = 5 }).Ok<MovementDto>();
+        await Notices(s.Carla, m.Id, 1);
+
         (await s.Carla.Http.DeleteAsync($"{url}/{m.Id}")).EnsureSuccessStatusCode();
         Assert.Equal("Carla ha borrado una deuda", (await Notices(s.Ana, m.Id, 1)).Single().Title);
         await Notices(s.Beto, m.Id, 2);
