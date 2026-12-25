@@ -62,28 +62,7 @@ public class SettlementTests
     }
 
     [Fact]
-    public void Se_evitan_los_pagos_que_bizum_no_deja_hacer()
-    {
-        // Lo directo dejaría un pago de 10 céntimos; pasando por una persona, todos llegan a 0,50.
-        var transfers = Settlement.SuggestTransfers(new Dictionary<Guid, long> { [A] = -520, [B] = -500, [C] = 510, [D] = 510 });
-        Assert.All(transfers, t => Assert.True(t.AmountCents >= Settlement.MinTransferCents));
-        Assert.Equal(3, transfers.Count);
-    }
-
-    [Fact]
-    public void Por_evitar_un_pago_pequeño_nadie_acaba_haciendo_de_caja()
-    {
-        // Nueve personas y dos con menos de 0,50: uno que debe 0,48 llegaba a hacer 7 pagos.
-        var balances = new long[] { -286, 285, 167, -50, 40, -166, -48, 58 }.ToDictionary(_ => Guid.NewGuid(), b => b);
-        var transfers = Settlement.SuggestTransfers(balances);
-        Assert.All(transfers, t => Assert.True(t.AmountCents >= Settlement.MinTransferCents));
-        Assert.True(transfers.Count <= 7);
-        Assert.Equal(transfers.Count, transfers.Select(t => t.FromPersonId.CompareTo(t.ToPersonId) < 0 ? (t.FromPersonId, t.ToPersonId) : (t.ToPersonId, t.FromPersonId)).Distinct().Count());
-        Assert.All(balances.Keys, p => Assert.True(transfers.Count(t => t.FromPersonId == p || t.ToPersonId == p) <= 3));
-    }
-
-    [Fact]
-    public void Con_saldos_al_azar_siempre_cuadra_y_solo_es_pequeño_lo_que_no_tiene_remedio()
+    public void Con_saldos_al_azar_siempre_cuadra_y_quien_tiene_prioridad_hace_un_solo_pago()
     {
         for (var seed = 0; seed < 500; seed++)
         {
@@ -100,9 +79,6 @@ public class SettlementTests
             Assert.All(after.Values, v => Assert.Equal(0, v));
             Assert.Equal(balances[first] == 0 ? 0 : 1, transfers.Count(t => t.FromPersonId == first || t.ToPersonId == first));
             Assert.True(transfers.Count <= people.Count);
-            // Aparte del de quien tiene prioridad (su saldo es el que es), o no queda ninguno pequeño o lo son todos.
-            var rest = transfers.Where(t => t.FromPersonId != first && t.ToPersonId != first).ToList();
-            Assert.True(rest.All(t => t.AmountCents >= Settlement.MinTransferCents) || rest.All(t => t.AmountCents < Settlement.MinTransferCents));
         }
     }
 

@@ -62,7 +62,7 @@
               <div class="names">
                 <div>{{ 'balances.pays' | transloco: { from: name(s.fromPersonId), to: name(s.toPersonId) } }}</div>
                 <div class="pc-amount">{{ s.amountCents | money }}</div>
-                @if (s.amountCents < 50) { <div class="by-hand">{{ 'balances.byHand' | transloco }}</div> }
+                @if (s.amountCents < 50 && (s.fromPersonId === priority()?.id || s.toPersonId === priority()?.id)) { <div class="by-hand">{{ 'balances.byHand' | transloco }}</div> }
               </div>
               <button type="button" class="done" (click)="markDone(s)">{{ 'balances.markDone' | transloco }}</button>
             </div>
