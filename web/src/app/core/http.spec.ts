@@ -63,6 +63,9 @@ describe('peticiones a la API', () => {
     ctrl.expectOne('/api/x').flush('<html>', { status: 403, statusText: 'x', headers: { 'Content-Type': 'text/html' } });
     expect(errors).toEqual([]);
     vi.advanceTimersByTime(1000);
+    ctrl.expectOne('/api/x').flush('<html>', { status: 404, statusText: 'x', headers: { 'Content-Type': 'text/html' } });
+    expect(errors).toEqual([]);
+    vi.advanceTimersByTime(2000);
     ctrl.expectOne('/api/x').flush('{}', { status: 403, statusText: 'x', headers: { 'Content-Type': 'application/problem+json' } });
     expect(errors).toEqual([403]);
   });

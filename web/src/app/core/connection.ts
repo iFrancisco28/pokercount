@@ -14,8 +14,8 @@ export const SLOW_MS = 2500;
 export function isServerAway(err: unknown): boolean {
   const e = err as { status?: number; headers?: unknown };
   if ([0, 502, 503, 504].includes(e?.status ?? -1)) return true;
-  // Apagada o sin cuota, contesta Azure con su propia página 403. Los 403 de la app son JSON.
-  return e?.status === 403 && contentType(e.headers).includes('text/html');
+  // Apagada, sin cuota o a medio publicar, contesta Azure con su propia página (403 o 404). Los de la app son JSON.
+  return (e?.status === 403 || e?.status === 404) && contentType(e.headers).includes('text/html');
 }
 
 /** Vale para el error de HttpClient y para el del cliente generado, que lleva las cabeceras en un objeto. */

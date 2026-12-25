@@ -31,7 +31,7 @@ export const appConfig: ApplicationConfig = {
     }),
     // Los textos antes que las pantallas: Ionic copia el nombre accesible de los botones al crearlos y después ya no lo cambia.
     provideAppInitializer(() => firstValueFrom(inject(TranslocoService).load('es').pipe(catchError(() => of(null))))),
-    provideServiceWorker('ngsw-worker.js', {
+    provideServiceWorker('sw.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWithDelay:2000',
     }),
