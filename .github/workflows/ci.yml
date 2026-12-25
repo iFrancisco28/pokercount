@@ -75,7 +75,7 @@ jobs:
     name: Desplegar en Azure App Service F1
     runs-on: ubuntu-latest
     needs: [test, web, e2e]
-    # No se ejecuta hasta que configures la variable AZURE_WEBAPP_NAME (ver README, "Desplegar").
+    # No se ejecuta hasta que configures la variable AZURE_WEBAPP_NAME (ver README, "Montarlo desde cero").
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.AZURE_WEBAPP_NAME != ''
     environment: production
     permissions:

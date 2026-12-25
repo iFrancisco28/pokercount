@@ -28,7 +28,6 @@ export class TimerService {
   /** La pista está sonando ahora mismo. */
   readonly playing = signal(false);
   readonly lastError = signal<string | null>(null);
-  readonly battery = signal<{ start?: number; now?: number }>({});
 
   private audio: HTMLAudioElement | null = null;
   private url: string | null = null;
@@ -97,7 +96,6 @@ export class TimerService {
     const updated = await this.register(game, false);
     this.build(updated.clock, updated);
     this.startHeartbeat();
-    this.readBattery('start');
     // Sin esperar: el pitido no puede depender de cuándo se conteste al permiso.
     void this.connectPush(true);
     return updated;
@@ -206,7 +204,6 @@ export class TimerService {
     localStorage.removeItem(ACTIVE_KEY);
     this.silent.set(false);
     localStorage.removeItem(SILENT_KEY);
-    this.readBattery('now');
   }
 
   private unlockAudio() {
@@ -317,14 +314,5 @@ export class TimerService {
       artwork: [{ src: 'icons/icon-512x512.png', sizes: '512x512', type: 'image/png' }],
     });
     navigator.mediaSession.playbackState = 'playing';
-  }
-
-  private async readBattery(when: 'start' | 'now') {
-    try {
-      const b = await (navigator as any).getBattery?.();
-      if (b) this.battery.update((v) => ({ ...v, [when]: Math.round(b.level * 100) }));
-    } catch {
-      /* no disponible (iPhone): se apunta a mano */
-    }
   }
 }

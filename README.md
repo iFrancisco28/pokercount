@@ -2,10 +2,20 @@
 
 App web (instalable en iPhone y Android) con dos ventanas:
 
-1. **Deudas y reembolsos del grupo**: personas, deudas, saldos, reembolsos sugeridos y un registro de cambios donde nada se borra de verdad.
+1. **Deudas y reembolsos del grupo**: personas, deudas, saldos, reembolsos sugeridos, clasificación y un registro de cambios donde nada se borra de verdad.
 2. **Partidas de poker muy personalizables**: jugadores, buy-in y rebuys, fichas, ciegas por niveles, tres modos de reparto y un temporizador que suena con el móvil bloqueado. Al cerrar la partida se inserta sola en las cuentas del grupo.
 
-El diseño completo está en *Diseño de la app de poker casero (v1).md*. Las decisiones que tomé al construirla están en [DECISIONES.md](DECISIONES.md), el repaso general en [ASESORIA.md](ASESORIA.md) y la seguridad en [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
+Está en marcha en https://pokercount-fran.azurewebsites.net. Por qué es como es: [DECISIONES.md](DECISIONES.md). Seguridad y privacidad: [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
+
+## Qué puede hacer cada uno
+
+| | Ver | Apuntar algo nuevo | Cambiar o borrar |
+|---|---|---|---|
+| Alguien del grupo | Todo lo del grupo | Sí | Lo que creó o donde participa |
+| Quien creó el grupo | Todo lo del grupo | Sí | Lo mismo, y el grupo: nombre, enlace, personas y borrarlo |
+| El administrador (`Auth__AdminEmail`) | Solo los grupos en los que está | Sí | Todo en esos grupos |
+
+Lo comprueba el servidor en cada petición. Cuando alguien cambia algo, los implicados reciben un aviso.
 
 ## Estructura
 
@@ -100,7 +110,7 @@ Con `-Restaurar <archivo>` la carga en una base vacía; si la base ya tiene tabl
 
 ## Montarlo desde cero
 
-Ya está hecho para https://pokercount-fran.azurewebsites.net. Si hubiera que repetirlo, estos son los pasos; nada cuesta dinero si se hace como se indica.
+Ya está hecho. Si hubiera que repetirlo, estos son los pasos; nada cuesta dinero si se hace como se indica.
 
 ### 1. Subir a GitHub
 
@@ -148,13 +158,11 @@ Después, pásala a Azure en Windows, también gratis: arranca en unos segundos 
 ./scripts/azure-windows.ps1
 ```
 
-Antes, en *Cost Management + Billing*, mira si tu suscripción tiene límite de gasto (ver "Coste cero" en el diseño).
+Antes, en *Cost Management + Billing*, mira si tu suscripción tiene límite de gasto. `scripts/azure-policies.ps1` impide además crear cosas de pago.
 
-## Probar en el móvil (decisiones abiertas del diseño)
+## Qué queda por comprobar
 
-Con la app ya desplegada en HTTPS:
+- El aviso en la pantalla bloqueada de un Android y de un iPhone de verdad (en iPhone, con la app instalada: Compartir → Añadir a pantalla de inicio).
+- El pitido durante una partida real de 2 a 4 horas. Suena por el volumen multimedia, el de la música.
 
-1. Ábrela en el móvil, inicia sesión y, en iPhone, **instálala** (Compartir → Añadir a pantalla de inicio) para que lleguen los avisos.
-2. Entra en una partida en marcha y acepta los avisos cuando te los ofrezca. Para oír además el pitido, enciende **Temporizador en este móvil** y sube el volumen multimedia (el de la música).
-3. Bloquea el móvil, ponlo en silencio y espera a los cambios de nivel. La pantalla de la partida muestra la batería al empezar y ahora (en Android).
-4. Para la prueba larga, crea una partida de 2 a 4 horas con niveles de 10 a 30 minutos.
+En las dos cosas, desde una partida en marcha: enciende **Temporizador en este móvil**, bloquéalo y espera al cambio de nivel.

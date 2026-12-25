@@ -2,7 +2,7 @@
   Políticas de Azure (gratis) que impiden crear cosas de pago en la suscripción:
    1. Solo planes de App Service F1 (gratis): bloquea crear un plan de pago o subir uno existente.
    2. Solo tipos de recurso de App Service (planes y webs): bloquea máquinas virtuales, bases de datos, almacenamiento, etc.
-  No afecta a lo que ya existe y cumple (tu web del TFG y PokerCount son F1).
+  No afecta a lo que ya existe y cumple.
   Para quitarlas: ./scripts/azure-policies.ps1 -Remove
 #>
 param([switch] $Remove)

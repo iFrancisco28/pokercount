@@ -1,6 +1,6 @@
 # Seguridad y normas: qué aplica y cómo está PokerCount
 
-*Revisión del 24 de diciembre de 2026, hecha por quien desarrolla la app. Es una autoevaluación, no una auditoría ni una certificación.*
+*Revisión del 26 de diciembre de 2026, hecha por quien desarrolla la app. Es una autoevaluación, no una auditoría ni una certificación.*
 
 ## Qué ISO hacen falta
 
@@ -42,10 +42,10 @@ Certificarse en la 27001 o la 9001 solo tendría sentido si esto fuera una empre
 
 - **Entrar**: solo con Google y correo verificado. No hay contraseñas que robar ni cuentas por defecto.
 - **Sesión**: cookie que el JavaScript no puede leer, solo por HTTPS y solo de esta web. Caduca a los 90 días sin uso. Cerrar sesión la anula en el servidor; también se pueden cerrar todas o borrar la cuenta.
-- **Permisos**: quien está vinculado a una persona del grupo puede verlo y editarlo todo en ese grupo; el resto, nada. Se comprueba en el servidor en cada petición. Es así a propósito, entre amigos y con un registro que no se puede borrar.
+- **Permisos**: quien no está en un grupo no ve nada de él. Quien está lo ve todo y puede apuntar cosas nuevas, pero solo cambia o borra lo que creó o donde participa. El grupo lo lleva quien lo creó, y el administrador, que se elige en la configuración del servidor, puede cambiarlo todo en los grupos en los que está. Se comprueba en el servidor en cada petición, y cada cambio queda en un registro que no se puede borrar.
 - **Invitar**: el enlace lleva un código al azar de 96 bits, y se puede cambiar para que el antiguo deje de servir.
-- **Validación**: el servidor valida longitudes, rangos, importes, número de jugadores, niveles y colores, aunque la web ya lo haga. Las peticiones de más de 128 KB se rechazan.
-- **Abuso**: tope de peticiones por cuenta (o por dirección IP sin sesión).
+- **Validación**: el servidor valida longitudes, rangos, importes, fechas, fichas, rebuys, número de jugadores, niveles y colores, aunque la web ya lo haga. Las peticiones de más de 128 KB se rechazan.
+- **Abuso**: tope de peticiones por cuenta (o por dirección IP sin sesión), y de grupos, personas y perfiles.
 - **Avisos**: el servidor solo contacta con los servicios de avisos de Google, Apple, Mozilla y Microsoft.
 - **Dependencias con fallos**: críticas o altas, en 7 días; medias, en 30; el resto, en la actualización mensual.
 
@@ -57,7 +57,7 @@ De los 70 requisitos del nivel 1, buena parte no aplica (contraseñas propias, s
 |---|---|
 | Información | `/privacidad`, en lenguaje llano. |
 | Acceso y portabilidad | *Tu cuenta → Descargar mis datos*. |
-| Supresión | *Tu cuenta → Borrar mi cuenta*, inmediata. |
+| Supresión | *Tu cuenta → Borrar mi cuenta*, inmediata. También se puede salir de un solo grupo. |
 | Rectificación | Se edita en la app. |
 | Minimización | Solo el correo, para saber quién eres. Sin analítica, publicidad ni cookies de terceros. |
 
