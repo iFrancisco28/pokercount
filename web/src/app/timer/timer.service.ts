@@ -174,14 +174,34 @@ export class TimerService {
     if (game.clock.version !== this.version) this.build(game.clock, game);
   }
 
-  private stopLocal() {
-    if (this.heartbeatHandle) clearInterval(this.heartbeatHandle);
-    this.heartbeatHandle = null;
-    this.audio?.pause();
+  /** Quita el pitido de este móvil y deja los avisos: sin pista no hay reproductor fijo en las notificaciones. */
+  mute() {
+    this.silent.set(true);
+    localStorage.setItem(SILENT_KEY, '1');
+    this.stopTrack();
+  }
+
+  /** Para la pista y la suelta: si solo se pausara, el móvil dejaría puesto el reproductor. */
+  private stopTrack() {
+    if (this.audio) {
+      this.audio.pause();
+      this.audio.removeAttribute('src');
+      this.audio.load();
+    }
     this.playing.set(false);
     if (this.url) URL.revokeObjectURL(this.url);
     this.url = null;
     this.version = null;
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = null;
+      navigator.mediaSession.playbackState = 'none';
+    }
+  }
+
+  private stopLocal() {
+    if (this.heartbeatHandle) clearInterval(this.heartbeatHandle);
+    this.heartbeatHandle = null;
+    this.stopTrack();
     this.activeGameId.set(null);
     localStorage.removeItem(ACTIVE_KEY);
     this.silent.set(false);
