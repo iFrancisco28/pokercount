@@ -38,10 +38,39 @@ public static class Settlement
         }));
     }
 
-    /// <summary>El reparto voraz o, si deja pagos demasiado pequeños, el mejor con una persona que haga de caja.</summary>
-    private static List<Transfer> Plan(IReadOnlyDictionary<Guid, long> balances) =>
-        Best(Others(balances, null).Select(hub => Others(balances, hub).Select(p => Pay(p, hub, balances[p]))
-            .OrderBy(t => t.ToPersonId != hub).ToList()).Prepend(Greedy(balances)));
+    /// <summary>El reparto voraz, sin los pagos que Bizum no deja hacer.</summary>
+    private static List<Transfer> Plan(IReadOnlyDictionary<Guid, long> balances) => WithoutSmall(Greedy(balances));
+
+    /// <summary>
+    /// Junta cada pago demasiado pequeño con otro de los mismos: si X paga 3 € a Ana y Berto le paga 0,20 €, X paga 3 € a Berto y Berto 3,20 € a Ana.
+    /// Son los mismos pagos y nadie carga con todos. Solo si ese par no tiene más pagos hace falta uno más. Si todos son pequeños no hay remedio.
+    /// </summary>
+    private static List<Transfer> WithoutSmall(List<Transfer> plan)
+    {
+        while (plan.Any(IsSmall) && plan.Any(t => !IsSmall(t)))
+        {
+            var better = Best(from small in plan where IsSmall(small) from big in plan where !IsSmall(big) select Join(plan, small, big));
+            if (better.Count(IsSmall) >= plan.Count(IsSmall)) break;
+            plan = better;
+        }
+        return plan;
+    }
+
+    private static bool IsSmall(Transfer t) => t.AmountCents < MinTransferCents;
+
+    private static List<Transfer> Join(List<Transfer> plan, Transfer small, Transfer big)
+    {
+        var (from, to, amount) = (small.FromPersonId, small.ToPersonId, big.AmountCents);
+        return Tidy([.. plan.Where(t => t != small && t != big), new(from, to, amount + small.AmountCents), new(big.FromPersonId, from, amount), new(to, big.ToPersonId, amount)]);
+    }
+
+    /// <summary>Deja un solo pago por pareja: los de ida y los de vuelta se descuentan.</summary>
+    private static List<Transfer> Tidy(IEnumerable<Transfer> transfers) => transfers
+        .Where(t => t.FromPersonId != t.ToPersonId)
+        .GroupBy(t => t.FromPersonId.CompareTo(t.ToPersonId) < 0 ? (A: t.FromPersonId, B: t.ToPersonId) : (A: t.ToPersonId, B: t.FromPersonId))
+        .Select(g => (g.Key, Net: g.Sum(t => t.FromPersonId == g.Key.A ? t.AmountCents : -t.AmountCents)))
+        .Where(x => x.Net != 0)
+        .Select(x => x.Net > 0 ? new Transfer(x.Key.A, x.Key.B, x.Net) : new Transfer(x.Key.B, x.Key.A, -x.Net)).ToList();
 
     private static IEnumerable<Guid> Others(IReadOnlyDictionary<Guid, long> balances, Guid? except) =>
         balances.Where(b => b.Value != 0 && b.Key != except).Select(b => b.Key).Order();
@@ -50,9 +79,10 @@ public static class Settlement
     private static Transfer Pay(Guid person, Guid other, long balance) =>
         balance < 0 ? new Transfer(person, other, -balance) : new Transfer(other, person, balance);
 
-    /// <summary>Primero, los menos pagos imposibles por Bizum; después, los menos pagos; después, mover el menos dinero.</summary>
+    /// <summary>Primero, los menos pagos imposibles por Bizum; después, los menos pagos; después, que nadie cargue con muchos; después, mover el menos dinero.</summary>
     private static List<Transfer> Best(IEnumerable<List<Transfer>> plans) =>
-        plans.MinBy(p => (p.Count(t => t.AmountCents < MinTransferCents), p.Count, p.Sum(t => t.AmountCents)))!;
+        plans.MinBy(p => (p.Count(IsSmall), p.Count,
+            p.SelectMany(t => new[] { t.FromPersonId, t.ToPersonId }).CountBy(x => x).Select(x => x.Value).DefaultIfEmpty().Max(), p.Sum(t => t.AmountCents)))!;
 
     /// <summary>El que más debe paga al que más le deben, hasta que no queda nada.</summary>
     private static List<Transfer> Greedy(IReadOnlyDictionary<Guid, long> balances)

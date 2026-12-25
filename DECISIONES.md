@@ -41,7 +41,7 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 ## Saldos e invitados
 
 - **«A cero primero»**: la persona elegida salda todo con un solo pago aunque los demás hagan alguno más. Se guarda en el grupo, no en el móvil: si cada uno viera pagos distintos, alguien pagaría a quien no es.
-- **Ningún pago de menos de 0,50 €** (el mínimo de Bizum) mientras se pueda: si el reparto directo deja uno, una persona hace de caja. Cuando alguien debe menos de eso no hay forma, y se dice que en mano.
+- **Ningún pago de menos de 0,50 €** (el mínimo de Bizum) mientras se pueda: si el reparto directo deja uno, se junta con otro pago de esas personas, sin que nadie cargue con todos. Cuando alguien debe menos de eso no hay forma, y se dice que en mano.
 - **Invitados**: juegan sin ser del grupo. Salen en su partida y en los saldos hasta que están en paz. No se borran: siguen en sus partidas y se les puede volver a llamar. Así no hace falta un grupo por cada combinación de gente.
 
 ## Día a día (tras probarla como un jugador)
