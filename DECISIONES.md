@@ -36,6 +36,16 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - Se crean, editan, duplican y borran en *Ajustes → Perfiles*. Al crear una partida se elige uno de cada tipo (por defecto Estándar, Estándar y Proporcional) y se retoca solo para esa partida.
 - Buy-in y rebuy por defecto: 10 €.
 
+- **Fichas y ciegas van en un solo perfil** («mesa»): elegir unas fichas trae sus ciegas. Hay dos de serie, 25–1.000 (stack de 5.000) y 5–100 (stack de 1.000), con las mismas ciegas divididas entre 5: en las dos se empieza con 100 ciegas grandes. Al actualizar, cada perfil suelto que ya hubiera se convierte en uno de mesa.
+- Si se cambian las fichas y las ciegas dejan de encajar (no se pueden pagar, o se empieza con menos de 40 o más de 250 ciegas grandes), se avisa y un toque las ajusta. No se cambian solas: puede ser a propósito.
+- El desplegable de perfiles dice «Personalizado» en cuanto se toca algo, y «Nuevo perfil» abre lo que hay que rellenar.
+
+## Saldos e invitados
+
+- **«A cero primero»**: la persona elegida salda todo con un solo pago aunque los demás hagan alguno más. Se guarda en el grupo, no en el móvil: si cada uno viera pagos distintos, alguien pagaría a quien no es.
+- **Ningún pago de menos de 0,50 €** (el mínimo de Bizum) mientras se pueda: si el reparto directo deja uno, una persona hace de caja. Cuando alguien debe menos de eso no hay forma, y se dice que en mano.
+- **Invitados**: juegan sin ser del grupo. Salen en su partida y en los saldos hasta que están en paz. No se borran: siguen en sus partidas y se les puede volver a llamar. Así no hace falta un grupo por cada combinación de gente.
+
 ## Día a día (tras probarla como un jugador)
 
 - **Contar fichas**: al irse alguien en cash, al cerrar y al corregir, cada jugador se cuenta **por fichas de colores**, partiendo de su stack inicial (más un stack por rebuy, si el rebuy da uno entero) y con botones − / +. También se pueden escribir los puntos. Se guarda cuántas fichas de cada color se contaron, para corregir sobre lo mismo; en partidas anteriores se calculan a partir de los puntos. Al cerrar se ve en vivo cuántos puntos quedan por contar, y cuando solo falta uno hay un botón "Poner el resto a X".

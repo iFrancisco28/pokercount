@@ -30,6 +30,18 @@ public class GameApiTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Quien_llega_tarde_entra_en_la_partida_y_en_el_reparto()
+    {
+        var (c, t, p) = await Setup("Ana", "Berto", "Carla");
+        var game = await c.Post($"/api/tricounts/{t.Id}/games", new CreateGameRequest("Tarde", [p[0], p[1]], PayoutMode.Cash, 50, 50, Chips, Levels, null)).Ok<GameDto>();
+        var joined = await c.Post($"/api/games/{game.Id}/players", new AddPlayerRequest(p[2])).Ok<GameActionResult>();
+        Assert.Equal(150, joined.Game.PotCents);
+        await c.Post($"/api/games/{game.Id}/finish", new FinishRequest([new(p[0], 0), new(p[1], 1000), new(p[2], 2000)], null)).Ok<GameActionResult>();
+        t = await c.GetAsync($"/api/tricounts/{t.Id}").Ok<TricountDto>();
+        Assert.Equal([-50L, 0L, 50L], p.Select(id => t.People.Single(x => x.Id == id).BalanceCents));
+    }
+
+    [Fact]
     public async Task Torneo_con_tops_inserta_el_movimiento_al_cerrar()
     {
         var (c, t, p) = await Setup("Ana", "Berto", "Carla", "Dani");

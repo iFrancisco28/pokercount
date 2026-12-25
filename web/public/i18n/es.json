@@ -124,7 +124,14 @@
     "options": "Opciones",
     "delete": "Borrar persona",
     "unlink": "Quitar su cuenta",
-    "unlinkQ": "La cuenta que usa «{{name}}» dejará de entrar en el grupo. Sus deudas y partidas se quedan. Si no quieres que vuelva a entrar, cambia también el enlace de invitación."
+    "unlinkQ": "La cuenta que usa «{{name}}» dejará de entrar en el grupo. Sus deudas y partidas se quedan. Si no quieres que vuelva a entrar, cambia también el enlace de invitación.",
+    "guest": "Invitado",
+    "newGuest": "Nuevo invitado",
+    "guestTag": "invitado",
+    "guests": "Invitados ({{n}})",
+    "guestHint": "Juegan sin ser del grupo: salen en sus partidas y en los saldos hasta que están en paz.",
+    "toMember": "Hacer del grupo",
+    "toGuest": "Dejar como invitado"
   },
   "games": {
     "new": "Nueva partida",
@@ -225,7 +232,6 @@
     "eliminate": "Eliminar",
     "eliminateQ": "¿{{name}} queda eliminado? Se anota su posición.",
     "addPlayer": "Añadir jugador",
-    "nobodyElse": "Ya juegan todas las personas del grupo.",
     "removePlayer": "Quitar jugador",
     "removePlayerQ": "¿Quitar a {{name}} de la partida?",
     "correct": "Corregir a {{name}}",
@@ -413,7 +419,8 @@
     "OutOrder": "Orden de salida",
     "Linked": "Con cuenta",
     "RecordedByPersonId": "Anotado por",
-    "PriorityPersonId": "A cero primero"
+    "PriorityPersonId": "A cero primero",
+    "IsGuest": "Invitado"
   },
   "account": {
     "title": "Tu cuenta",

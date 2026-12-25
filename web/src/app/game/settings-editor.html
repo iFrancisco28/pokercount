@@ -4,7 +4,7 @@
   @if (showProfiles()) {
     <ion-item>
       <ion-select [label]="'profiles.one' | transloco" interface="action-sheet" [cancelText]="'common.cancel' | transloco" [value]="chosen()[kind]"
-        [placeholder]="(creating() === kind ? 'profiles.newOne' : 'profiles.custom') | transloco" (ionChange)="pickProfile(kind, $any($event.target))">
+        [placeholder]="(creating() === kind ? 'profiles.newOne' : 'profiles.custom') | transloco" (ionChange)="pickProfile(kind, $any($event.target))" (ionDismiss)="showNew(kind)">
         @for (p of offered(kind); track p.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> }
         <ion-select-option value="new">＋ {{ 'profiles.newOne' | transloco }}</ion-select-option>
       </ion-select>

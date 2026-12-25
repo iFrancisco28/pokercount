@@ -23,7 +23,7 @@ const MONEY = new Set(['BuyInCents', 'RebuyCents', 'AmountCents']);
 /** Lo que se enseña; el resto (ids, datos internos del reloj...) no dice nada a nadie. */
 const FIELDS = [
   'Name', 'Description', 'Type', 'Date', 'PersonId', 'AmountCents', 'Status', 'PayoutMode', 'BuyInCents', 'RebuyCents', 'PrizePercents', 'Chips', 'Levels',
-  'Rebuys', 'FinalChips', 'OutOrder', 'Linked', 'RecordedByPersonId', 'PriorityPersonId',
+  'Rebuys', 'FinalChips', 'OutOrder', 'Linked', 'RecordedByPersonId', 'PriorityPersonId', 'IsGuest',
 ];
 const TRANSLATED: Record<string, string> = { Type: 'movements.type.', Status: 'games.status.', PayoutMode: 'games.mode.' };
 
@@ -46,6 +46,8 @@ export function describe(entry: AuditEntryDto, names: Map<string, string>, t: Tr
   return FIELDS.filter((f) => f in before || f in after)
     .map((f) => ({ field: 'field.' + f, before: show(f, before[f], names, t), after: show(f, after[f], names, t) }))
     .filter((c) => c.before !== c.after)
+    // Ser del grupo es lo normal: solo se cuenta al crear si es un invitado.
+    .filter((c) => entry.action === 'Edit' || c.field !== 'field.IsGuest' || !!(after['IsGuest'] ?? before['IsGuest']))
     // Al crear o borrar, lo que ya dice el título o está a cero sobra.
     .filter((c) => entry.action === 'Edit' || (c.after ?? c.before) !== (entry.subject ?? '') && !(c.field === 'field.Rebuys' && (c.after ?? c.before) === '0'));
 }
@@ -61,7 +63,7 @@ function parse(json: string | undefined): Record<string, unknown> {
 function show(field: string, value: unknown, names: Map<string, string>, t: Translate): string | undefined {
   if (value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)) return undefined;
   if (MONEY.has(field)) return money(Number(value));
-  if (field === 'Linked') return t(value ? 'common.yes' : 'common.no');
+  if (field === 'Linked' || field === 'IsGuest') return t(value ? 'common.yes' : 'common.no');
   if (field in TRANSLATED) return t(TRANSLATED[field] + value);
   if (field === 'PersonId' || field === 'RecordedByPersonId' || field === 'PriorityPersonId') return names.get(String(value)) ?? '?';
   if (field === 'Date') return new Date(String(value)).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });

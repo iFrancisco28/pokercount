@@ -10,6 +10,29 @@ public class TricountApiTests(ApiFixture api)
     private static string NewEmail(string who) => $"{who}-{Guid.NewGuid():N}@test.local";
 
     [Fact]
+    public async Task Un_invitado_juega_y_debe_pero_no_es_del_grupo()
+    {
+        var ana = api.Client($"ana-{Guid.NewGuid():N}@test.local");
+        var t = await ana.Post("/api/tricounts", new CreateTricountRequest("Invitados", "Ana")).Ok<TricountDto>();
+        t = await ana.Post($"/api/tricounts/{t.Id}/people", new PersonRequest("Primo", true)).Ok<TricountDto>();
+        var guest = t.People.Single(p => p.Name == "Primo");
+        Assert.True(guest.IsGuest);
+        var mine = await ana.GetAsync("/api/tricounts").Ok<List<TricountSummaryDto>>();
+        Assert.Equal(1, mine.Single(x => x.Id == t.Id).PeopleCount);
+
+        // Si vuelve otro día es el mismo, no otro igual.
+        t = await ana.Post($"/api/tricounts/{t.Id}/people", new PersonRequest("primo", true)).Ok<TricountDto>();
+        Assert.Equal(guest.Id, t.People.Single(p => p.IsGuest).Id);
+        // Un invitado no puede ocupar el sitio de alguien del grupo.
+        await ana.Post($"/api/tricounts/{t.Id}/people", new PersonRequest("Ana", true)).Problem(400);
+
+        // Al entrar con su cuenta desde el enlace, ya es del grupo.
+        var primo = api.Client($"primo-{Guid.NewGuid():N}@test.local");
+        t = await primo.Post($"/api/invites/{t.InviteCode}/join", new JoinRequest(guest.Id, null)).Ok<TricountDto>();
+        Assert.False(t.People.Single(p => p.Id == guest.Id).IsGuest);
+    }
+
+    [Fact]
     public async Task Sin_sesion_no_se_puede_entrar()
     {
         var c = api.Factory.CreateClient();

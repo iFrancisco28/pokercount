@@ -34,6 +34,8 @@ public class Person : ITricountScoped, ISoftDeletable
     public required string Name { get; set; }
     /// <summary>Cuenta de Google vinculada; vacía hasta que alguien elige "soy yo".</summary>
     public string? AccountEmail { get; set; }
+    /// <summary>Viene a alguna partida pero no es del grupo: solo se ve en ellas y, mientras no esté en paz, en los saldos. Nunca tiene cuenta.</summary>
+    public bool IsGuest { get; set; }
     public bool IsDeleted { get; set; }
 }
 

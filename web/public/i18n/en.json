@@ -124,7 +124,14 @@
     "options": "Options",
     "delete": "Delete person",
     "unlink": "Unlink account",
-    "unlinkQ": "The account used by “{{name}}” will no longer have access to the group. Debts and games stay. To keep them out, change the invite link too."
+    "unlinkQ": "The account used by “{{name}}” will no longer have access to the group. Debts and games stay. To keep them out, change the invite link too.",
+    "guest": "Guest",
+    "newGuest": "New guest",
+    "guestTag": "guest",
+    "guests": "Guests ({{n}})",
+    "guestHint": "They play without joining the group: they show in their games, and in the balances until they are settled.",
+    "toMember": "Make a group member",
+    "toGuest": "Turn into a guest"
   },
   "games": {
     "new": "New game",
@@ -225,7 +232,6 @@
     "eliminate": "Eliminate",
     "eliminateQ": "Is {{name}} out? Their position is recorded.",
     "addPlayer": "Add player",
-    "nobodyElse": "Everyone in the group is already playing.",
     "removePlayer": "Remove player",
     "removePlayerQ": "Remove {{name}} from the game?",
     "correct": "Correct {{name}}",
@@ -413,7 +419,8 @@
     "OutOrder": "Exit order",
     "Linked": "Linked",
     "RecordedByPersonId": "Recorded by",
-    "PriorityPersonId": "Settle first"
+    "PriorityPersonId": "Settle first",
+    "IsGuest": "Guest"
   },
   "account": {
     "title": "Your account",

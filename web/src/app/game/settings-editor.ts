@@ -112,6 +112,7 @@ export class SettingsEditor {
   private picked = signal<Record<string, string>>({});
   /** El tipo del perfil que se está creando desde el desplegable. */
   creating = signal<ProfileKind | null>(null);
+  private goToNew = false;
 
   private api = inject(ApiClient);
   private ui = inject(Ui);
@@ -285,8 +286,14 @@ export class SettingsEditor {
   private startProfile(kind: ProfileKind) {
     this.creating.set(kind);
     if (kind === ProfileKind.Table) this.opened.update((o) => new Set([...o, 'chips', 'blinds']));
-    // Al cerrarse, el desplegable devuelve el foco (y la pantalla) a donde estaba: se espera a que termine.
-    setTimeout(() => this.host.querySelector(`[data-new="${kind}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 450);
+    this.goToNew = true;
+  }
+
+  /** Al cerrarse, el desplegable se queda con el foco (y con la pantalla): el viaje empieza justo después. */
+  showNew(kind: ProfileKind) {
+    if (!this.goToNew) return;
+    this.goToNew = false;
+    setTimeout(() => this.host.querySelector(`[data-new="${kind}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }
 
   loadProfile(id: string) {

@@ -106,6 +106,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.After).HasColumnType("jsonb");
         });
 
+        // Los ids los pone la app, no la base de datos. Sin decirlo, EF toma por ya existente lo que se añade a algo que ya estaba guardado
+        // (un jugador que llega con la partida empezada) e intenta modificarlo en vez de crearlo.
+        foreach (var key in b.Model.GetEntityTypes().Select(t => t.FindPrimaryKey()!.Properties[0]).Where(p => p.ClrType == typeof(Guid)))
+            key.ValueGenerated = Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.Never;
+
         // Lo borrado no aparece en las consultas normales; se ve con IgnoreQueryFilters().
         foreach (var type in b.Model.GetEntityTypes().Where(t => typeof(ISoftDeletable).IsAssignableFrom(t.ClrType)))
         {

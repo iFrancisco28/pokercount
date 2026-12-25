@@ -2260,6 +2260,9 @@
           },
           "isDeleted": {
             "type": "boolean"
+          },
+          "isGuest": {
+            "type": "boolean"
           }
         }
       },
@@ -2319,6 +2322,10 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "isGuest": {
+            "type": "boolean",
+            "nullable": true
           }
         }
       },
@@ -2369,6 +2376,9 @@
             "type": "boolean"
           },
           "isMe": {
+            "type": "boolean"
+          },
+          "isGuest": {
             "type": "boolean"
           }
         }

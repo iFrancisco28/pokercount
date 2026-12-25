@@ -2934,6 +2934,7 @@ export interface PersonDto {
     isMe: boolean;
     balanceCents: number;
     isDeleted: boolean;
+    isGuest: boolean;
 }
 
 export interface TransferDto {
@@ -2957,6 +2958,7 @@ export interface PriorityRequest {
 
 export interface PersonRequest {
     name: string;
+    isGuest: boolean | undefined;
 }
 
 export interface ChooseMeRequest {
@@ -2975,6 +2977,7 @@ export interface InvitePersonDto {
     name: string;
     isLinked: boolean;
     isMe: boolean;
+    isGuest: boolean;
 }
 
 export interface JoinRequest {

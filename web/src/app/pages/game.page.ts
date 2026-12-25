@@ -25,6 +25,7 @@ import { LoadError } from '../core/load-error';
 import { Skeleton } from '../core/skeleton';
 import { Ui } from '../core/ui.service';
 import { advance } from '../game/local-clock';
+import { pickGuest } from '../game/guests';
 import { GameSettings, SettingsEditor, normalizeChip, normalizeLevel } from '../game/settings-editor';
 import { ChipCount, countChips } from '../game/chip-counter';
 import { TimerService } from '../timer/timer.service';
@@ -101,13 +102,13 @@ const REFRESH_MS = 8000;
 })
 export class GamePage {
   readonly id = input.required<string>();
-  private api = inject(ApiClient);
-  private ui = inject(Ui);
+  api = inject(ApiClient);
+  ui = inject(Ui);
   private router = inject(Router);
-  private i18n = inject(TranslocoService);
+  i18n = inject(TranslocoService);
   private alerts = inject(AlertController);
   private modals = inject(ModalController);
-  private sheets = inject(ActionSheetController);
+  sheets = inject(ActionSheetController);
   private invite = inject(PushInviteService);
   private seen = inject(LastSeen);
   timer = inject(TimerService);
@@ -166,7 +167,7 @@ export class GamePage {
   myId = computed(() => this.people().find((p) => p.isMe)?.id);
   isOpen = computed(() => this.game()?.status !== 'Finished');
   isMineActive = computed(() => this.timer.activeGameId() === this.id());
-  notPlaying = computed(() => this.game()?.players ? this.people().filter((p) => !p.isDeleted && !this.game()!.players.some((x) => x.personId === p.id)) : []);
+  notPlaying = computed(() => this.game()?.players ? this.people().filter((p) => !p.isDeleted && !p.isGuest && !this.game()!.players.some((x) => x.personId === p.id)) : []);
   isCash = computed(() => this.game()?.payoutMode === 'Cash');
 
   constructor() {
@@ -383,15 +384,25 @@ export class GamePage {
 
   async addPlayer() {
     const options = this.notPlaying();
-    if (!options.length) return this.ui.toast(this.i18n.translate('game.nobodyElse'));
+    if (!options.length) return this.addGuest();
     const a = await this.alerts.create({
       header: this.i18n.translate('game.addPlayer'),
       inputs: options.map((p) => ({ type: 'radio' as const, label: p.name, value: p.id })),
-      buttons: [{ text: this.i18n.translate('common.cancel'), role: 'cancel' }, { text: this.i18n.translate('common.add'), role: 'confirm' }],
+      buttons: [{ text: this.i18n.translate('common.cancel'), role: 'cancel' }, { text: this.i18n.translate('people.guest'), role: 'guest' }, { text: this.i18n.translate('common.add'), role: 'confirm' }],
     });
     await a.present();
     const r = await a.onDidDismiss();
+    if (r.role === 'guest') return this.addGuest();
     if (r.role === 'confirm' && r.data?.values) this.act(this.api.addGamePlayer(this.id(), { personId: r.data.values }));
+  }
+
+  /** Alguien que no es del grupo: juega esta partida y, al quedar en paz, deja de salir. */
+  private async addGuest() {
+    const g = this.game()!;
+    const guest = await pickGuest(this, g.tricountId, this.people(), (id) => g.players.some((p) => p.personId === id));
+    if (!guest) return;
+    if (guest.tricount) this.people.set(guest.tricount.people);
+    await this.act(this.api.addGamePlayer(this.id(), { personId: guest.id }));
   }
 
   async removePlayer(p: GamePlayerDto) {
