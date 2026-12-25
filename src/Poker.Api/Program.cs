@@ -53,7 +53,10 @@ services.AddOpenApiDocument(o =>
 });
 services.AddProblemDetails();
 services.AddRequestLimits(config);
-builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 128 * 1024); // aquí solo viaja JSON pequeño
+// Aquí solo viaja JSON pequeño. En Azure Windows atiende IIS y no Kestrel: el tope va en los dos.
+const int maxBody = 128 * 1024;
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = maxBody);
+services.Configure<IISServerOptions>(o => o.MaxRequestBodySize = maxBody);
 
 var app = builder.Build();
 
