@@ -95,7 +95,8 @@ jobs:
           # La web entra antes de publicar: así .NET la deja comprimida (brotli) y con sus cabeceras de caché.
           mkdir -p src/Poker.Api/wwwroot
           cp -r web/www/. src/Poker.Api/wwwroot/
-          dotnet publish src/Poker.Api -c Release -o publish
+          # ReadyToRun: ya va compilado a código máquina, y arranca antes en la CPU compartida de Azure.
+          dotnet publish src/Poker.Api -c Release -r linux-x64 --self-contained false -p:PublishReadyToRun=true -o publish
           test -f publish/wwwroot/index.html && ls publish/wwwroot/main-*.js.br
       - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:

@@ -3,12 +3,13 @@ import { Router, RouterLink } from '@angular/router';
 import {
   IonBadge, IonButton, IonButtons, IonContent, IonFab, IonFabButton, IonHeader, IonIcon, IonItem, IonLabel, IonList,
   IonListHeader, IonNote, IonRefresher, IonRefresherContent, IonText, IonTitle, IonToolbar,
+  IonSpinner,
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import { add, personCircleOutline, trashOutline, linkOutline } from 'ionicons/icons';
 import { ApiClient, TricountSummaryDto } from '../api/api-client';
-import { AuthService } from '../core/auth.service';
+import { AuthService, HOME_KEY } from '../core/auth.service';
 import { MoneyPipe, balanceColor } from '../core/format';
 import { Avatar } from '../core/avatar';
 import { Cards } from '../core/cards';
@@ -21,7 +22,7 @@ import { PushInviteService } from '../timer/push-invite';
   selector: 'app-home',
   imports: [
     RouterLink, TranslocoPipe, MoneyPipe, Avatar, Cards, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon, IonContent, IonList,
-    IonListHeader, IonItem, IonLabel, IonNote, IonFab, IonFabButton, IonRefresher, IonRefresherContent,
+    IonListHeader, IonItem, IonLabel, IonNote, IonFab, IonFabButton, IonRefresher, IonRefresherContent, IonSpinner,
   ],
   template: `
     <ion-header>
@@ -38,8 +39,10 @@ import { PushInviteService } from '../timer/push-invite';
       <section class="hello">
         <div>
           <div class="hi">{{ 'home.hello' | transloco: { name: auth.user()?.name } }}</div>
+          @if (loaded() || tricounts().length) {
           <div class="total pc-amount" [class.pos]="total() > 0" [class.neg]="total() < 0">{{ total() | money }}</div>
           <div class="text-muted">{{ (total() > 0 ? 'home.theyOweYou' : total() < 0 ? 'home.youOwe' : 'home.allEven') | transloco }}</div>
+          } @else if (!failed()) { <ion-spinner name="crescent" [attr.aria-label]="'common.loading' | transloco" /> }
         </div>
         <app-cards [faces]="['A', 'A']" [height]="92" />
       </section>
@@ -124,7 +127,7 @@ export class HomePage {
   private i18n = inject(TranslocoService);
   private invite = inject(PushInviteService);
 
-  tricounts = signal<TricountSummaryDto[]>([]);
+  tricounts = signal<TricountSummaryDto[]>(this.lastSeen());
   deleted = signal<TricountSummaryDto[]>([]);
   showDeleted = signal(false);
   loaded = signal(false);
@@ -137,6 +140,16 @@ export class HomePage {
     onVisible(() => this.loaded() && this.api.listTricounts(false).subscribe({ next: (l) => this.tricounts.set(l), error: () => undefined }));
   }
 
+  /** Lo de la última vez, para no abrir con la pantalla vacía mientras contesta el servidor. */
+  private lastSeen(): TricountSummaryDto[] {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HOME_KEY) ?? 'null');
+      return saved?.email === this.auth.user()?.email ? saved.list : [];
+    } catch {
+      return [];
+    }
+  }
+
   async ionViewWillEnter() {
     await this.load();
     // Con algún grupo: quien aún no tiene ninguno no sabe para qué querría avisos.
@@ -145,7 +158,10 @@ export class HomePage {
 
   async load(event?: CustomEvent) {
     const list = await this.ui.run(this.api.listTricounts(false));
-    if (list) this.tricounts.set(list);
+    if (list) {
+      this.tricounts.set(list);
+      localStorage.setItem(HOME_KEY, JSON.stringify({ email: this.auth.user()?.email, list }));
+    }
     this.failed.set(!list);
     this.loaded.set(!!list);
     if (this.showDeleted()) this.deleted.set((await this.ui.run(this.api.listTricounts(true))) ?? []);

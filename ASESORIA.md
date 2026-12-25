@@ -32,14 +32,14 @@ La base era buena. Lo que fallaba era justo lo que solo se ve jugando: los aviso
 | Web instalable (PWA) | **Seguir** | Gratis y al momento en iPhone y Android. Una app nativa daría avisos y sonido más fiables, pero publicar en Apple cuesta 99 $ al año. |
 | Angular + Ionic | **Seguir** | Cambiar sería rehacer las pantallas para quedar igual. |
 | .NET 10 + PostgreSQL | **Seguir** | .NET 10 es la versión de soporte largo; no hay que saltar a la 11. |
-| Azure F1 + Neon | **Seguir** | Lo que hay a coste cero sin tarjeta es peor o también se duerme. Durante las partidas, la app se mantiene despierta sola. |
+| Azure F1 + Neon | **Seguir** | Lo que hay a coste cero sin tarjeta es peor o también se duerme. La app se mantiene despierta sola, porque despertarla tarda más de 20 segundos. |
 | Librería de avisos | **Cambiada** | La anterior solo sabía el cifrado antiguo. |
 | GitLab | **Quitado** | Copia que nadie usaba. |
 
 ## Cómo se comprueba ahora
 
-- 81 pruebas del servidor contra una base de datos real y 34 de la web.
-- 21 en navegador, como lo haría una persona, en Android y iPhone simulados; incluyen accesibilidad en todas las pantallas.
+- 81 pruebas del servidor contra una base de datos real y 35 de la web.
+- 22 en navegador, como lo haría una persona, en Android y iPhone simulados; incluyen accesibilidad en todas las pantallas.
 - Un aviso real que sale del servidor, pasa por el servicio de Mozilla y llega al navegador.
 
 Se ejecutan en cada cambio. Si falla alguna, no se publica; la del aviso real solo informa, porque depende de internet.

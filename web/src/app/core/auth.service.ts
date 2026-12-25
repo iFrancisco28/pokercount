@@ -12,6 +12,8 @@ interface Session {
 }
 
 const KEY = 'poker.user';
+/** Lo último que se vio en el inicio, para enseñarlo mientras contesta el servidor. */
+export const HOME_KEY = 'poker.home';
 export const LOGIN_URL = '/api/auth/google';
 
 /**
@@ -75,6 +77,7 @@ export class AuthService {
   /** Olvida la sesión en este móvil (p. ej. porque el servidor dice que ha caducado). */
   forget() {
     localStorage.removeItem(KEY);
+    localStorage.removeItem(HOME_KEY);
     this.session.set(null);
   }
 

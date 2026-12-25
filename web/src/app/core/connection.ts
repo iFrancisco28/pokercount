@@ -1,9 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
-import { MonoTypeOperatorFunction, finalize, retry, throwError, timer } from 'rxjs';
+import { MonoTypeOperatorFunction, defer, finalize, retry, throwError, timer } from 'rxjs';
 
 /** Segundos entre reintentos: en total algo más de un minuto, lo que tarda el servidor gratuito en arrancar un mal día. */
 export const RETRY_SECONDS = [1, 2, 3, 5, 8, 10, 10, 10, 10, 15];
+
+/** Si una lectura tarda más que esto, se dice que el servidor está despertando: Azure la deja esperando, sin dar error. */
+export const SLOW_MS = 2500;
 
 /**
  * El servidor no ha llegado a contestar: se está despertando o reiniciando (502, 503, 504) o se cortó la conexión (0).
@@ -25,22 +28,30 @@ export class Connection {
    */
   retryWhileAway<T>(): MonoTypeOperatorFunction<T> {
     let counted = false;
+    let slow: ReturnType<typeof setTimeout> | undefined;
+    const start = () => {
+      if (counted) return;
+      counted = true;
+      this.waiting++;
+      this.waking.set(true);
+    };
     const stop = () => {
+      clearTimeout(slow);
       if (!counted) return;
       counted = false;
       this.waking.set(--this.waiting > 0);
     };
     return (source) =>
-      source.pipe(
+      defer(() => {
+        clearTimeout(slow);
+        slow = setTimeout(start, SLOW_MS);
+        return source;
+      }).pipe(
         retry({
           count: RETRY_SECONDS.length,
           delay: (err, attempt) => {
             if (!isServerAway(err) || !navigator.onLine) return throwError(() => err);
-            if (!counted) {
-              counted = true;
-              this.waiting++;
-              this.waking.set(true);
-            }
+            start();
             return timer(RETRY_SECONDS[attempt - 1] * 1000);
           },
         }),
