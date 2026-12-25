@@ -11,7 +11,7 @@ import { addIcons } from 'ionicons';
 import {
   addCircleOutline, removeCircleOutline, pauseOutline, playOutline, 
   returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
-  walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline, pause, play, playSkipBack, playSkipForward,
+  walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline, musicalNotesOutline, volumeMuteOutline, pause, play, playSkipBack, playSkipForward,
 } from 'ionicons/icons';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ApiClient, GameActionResult, GameDto, GamePlayerDto, PersonDto } from '../api/api-client';
@@ -26,6 +26,7 @@ import { advance } from '../game/local-clock';
 import { GameSettings, SettingsEditor, normalizeChip, normalizeLevel } from '../game/settings-editor';
 import { ChipCount, countChips } from '../game/chip-counter';
 import { TimerService } from '../timer/timer.service';
+import { PushInviteService } from '../timer/push-invite';
 
 /** Segundos entre tocar "Probar" y que llegue el aviso. */
 const PUSH_TEST_SECONDS = 8;
@@ -105,6 +106,7 @@ export class GamePage {
   private alerts = inject(AlertController);
   private modals = inject(ModalController);
   private sheets = inject(ActionSheetController);
+  private invite = inject(PushInviteService);
   timer = inject(TimerService);
 
   game = signal<GameDto | null>(null);
@@ -168,7 +170,7 @@ export class GamePage {
     addIcons({
       addCircleOutline, removeCircleOutline, pauseOutline, playOutline, 
       returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
-      walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline, pause, play, playSkipBack, playSkipForward,
+      walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline, musicalNotesOutline, volumeMuteOutline, pause, play, playSkipBack, playSkipForward,
     });
     effect(() => {
       if (this.people().length) dealColors(this.people());
@@ -234,6 +236,8 @@ export class GamePage {
         const t = await this.ui.run(this.api.getTricount(g.tricountId));
         if (t) this.people.set(t.people);
       }
+      if (this.isMineActive() && this.timer.silent()) void this.timer.resume(g);
+      void this.offerPush(g);
     }
     (event?.target as any)?.complete?.();
   }
@@ -273,12 +277,31 @@ export class GamePage {
   }
 
   // ---------- Temporizador en este móvil ----------
+  /** Ofrece los avisos si faltan y, a quien juega y ya dio permiso, le conecta las ciegas de esta partida. */
+  private async offerPush(g: GameDto) {
+    if (g.status === 'Finished' || g.isDeleted || !this.inView) return;
+    try {
+      const updated = await this.invite.offerInGame(g, g.players.some((p) => p.personId === this.myId()));
+      if (updated && updated.revision >= (this.game()?.revision ?? 0)) this.set(updated);
+    } catch {
+      /* sin red: se vuelve a intentar al abrir la partida */
+    }
+  }
+
+  /** El pitido va por el volumen de la música: ninguna web puede usar el de alarma ni saber lo alto que está. */
+  private remindVolume() {
+    void this.ui.toast(this.i18n.translate('timer.volumeToast'), 'warning', 9000, { text: this.i18n.translate('timer.beepTry'), run: () => this.timer.testBeep() });
+  }
+
   async toggleTimer(on: boolean) {
     const g = this.game();
     if (!g) return;
     try {
-      if (on) this.set(await this.timer.activate(g));
-      else {
+      if (on) {
+        void this.timer.push.askPermission(); // dentro del toque, o el navegador lo ignora
+        this.set(await this.timer.activate(g));
+        this.remindVolume();
+      } else {
         await this.timer.deactivate();
         await this.load();
       }

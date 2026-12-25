@@ -147,6 +147,6 @@ Antes, en *Cost Management + Billing*, mira si tu suscripción tiene límite de 
 Con la app ya desplegada en HTTPS:
 
 1. Ábrela en el móvil, inicia sesión y, en iPhone, **instálala** (Compartir → Añadir a pantalla de inicio) para que lleguen los avisos.
-2. Crea una partida, activa **Temporizador en este móvil** y acepta las notificaciones.
+2. Entra en una partida en marcha y acepta los avisos cuando te los ofrezca. Para oír además el pitido, enciende **Temporizador en este móvil** y sube el volumen multimedia (el de la música).
 3. Bloquea el móvil, ponlo en silencio y espera a los cambios de nivel. La pantalla de la partida muestra la batería al empezar y ahora (en Android).
 4. Para la prueba larga, crea una partida de 2 a 4 horas con niveles de 10 a 30 minutos.

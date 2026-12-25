@@ -89,7 +89,7 @@ export function beepSamples(sampleRate: number): Uint8Array {
     const local = i < half ? i / half : (i - half) / half;
     // envolvente: sube y baja en cada mitad con una curva de seno
     const env = Math.sin(Math.PI * local) ** 0.8;
-    const value = Math.sin(2 * Math.PI * freq * t) * 0.55 * env;
+    const value = Math.sin(2 * Math.PI * freq * t) * 0.9 * env;
     out[i] = Math.max(0, Math.min(255, Math.round(128 + value * 127)));
   }
   return out;

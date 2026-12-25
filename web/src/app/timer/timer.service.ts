@@ -2,10 +2,13 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiClient, ClockDto, GameDto, TestPushResult } from '../api/api-client';
 import { PushKeys, PushService } from './push.service';
-import { driftSeconds, planTrack, wavBlobUrl } from './track';
+import { BEEP_SECONDS, driftSeconds, planTrack, wavBlobUrl } from './track';
 
 const DEVICE_KEY = 'poker.deviceId';
 const ACTIVE_KEY = 'poker.timerGame';
+const SILENT_KEY = 'poker.timerSilent';
+/** Última partida en la que se apagó a mano: ahí no se vuelve a encender solo. */
+const OFF_KEY = 'poker.timerOff';
 /** Aviso de vida cada 2 minutos: el servidor sabe que el móvil sigue y App Service no se duerme. */
 const HEARTBEAT_MS = 2 * 60_000;
 
@@ -20,6 +23,8 @@ export class TimerService {
 
   /** Partida cuyo temporizador está activo en este móvil (aunque la pista esté parada). */
   readonly activeGameId = signal<string | null>(localStorage.getItem(ACTIVE_KEY));
+  /** Solo avisos, sin pitido: es lo que tiene quien no ha encendido el sonido, para que no piten todos los móviles a la vez. */
+  readonly silent = signal(localStorage.getItem(SILENT_KEY) === '1');
   /** La pista está sonando ahora mismo. */
   readonly playing = signal(false);
   readonly lastError = signal<string | null>(null);
@@ -88,11 +93,8 @@ export class TimerService {
   async activate(game: GameDto): Promise<GameDto> {
     this.lastError.set(null);
     this.gameName = game.name;
-    this.prime();
-    const deviceId = await this.registerDevice(null);
-    const updated = await firstValueFrom(this.api.activateTimer({ deviceId }, game.id));
-    this.activeGameId.set(game.id);
-    localStorage.setItem(ACTIVE_KEY, game.id);
+    this.unlockAudio();
+    const updated = await this.register(game, false);
     this.build(updated.clock, updated);
     this.startHeartbeat();
     this.readBattery('start');
@@ -101,16 +103,53 @@ export class TimerService {
     return updated;
   }
 
-  /** Dentro de un toque del usuario: desbloquea el audio y pide permiso para los avisos (después ya no dejarían). */
+  /** Apunta este móvil en el servidor para recibir las ciegas de la partida. */
+  private async register(game: GameDto, silent: boolean): Promise<GameDto> {
+    const deviceId = await this.registerDevice(null);
+    const updated = await firstValueFrom(this.api.activateTimer({ deviceId }, game.id));
+    this.activeGameId.set(game.id);
+    localStorage.setItem(ACTIVE_KEY, game.id);
+    this.silent.set(silent);
+    localStorage.setItem(SILENT_KEY, silent ? '1' : '0');
+    localStorage.removeItem(OFF_KEY);
+    return updated;
+  }
+
+  /** Solo los avisos con las ciegas, sin pista de audio: no necesita ningún toque. */
+  async follow(game: GameDto) {
+    await this.register(game, true);
+    this.startHeartbeat();
+    await this.connectPush(true);
+  }
+
+  /** Si se puede seguir la partida sin preguntar: hay permiso, no se apagó a mano y este móvil no está pitando en otra. */
+  canFollow(gameId: string): boolean {
+    const permitted = !['ask', 'denied', 'install', 'unsupported'].includes(this.push.state());
+    return permitted && localStorage.getItem(OFF_KEY) !== gameId && (this.activeGameId() === null || this.silent());
+  }
+
+  /** Dentro de un toque del usuario: desbloquea el audio (después ya no dejarían). */
   prime() {
     this.unlockAudio();
-    void this.push.askPermission();
+  }
+
+  /** El pitido tal cual sonará, para ajustar el volumen mientras se oye. */
+  testBeep() {
+    const url = wavBlobUrl({ beeps: [0.05], length: BEEP_SECONDS + 0.2 });
+    const beep = new Audio(url);
+    beep.onended = () => {
+      URL.revokeObjectURL(url);
+      // Por si el navegador ha parado la pista para dejar sonar esto.
+      if (this.audio?.paused && this.url) this.audio.play().catch(() => undefined);
+    };
+    beep.play().catch(() => undefined);
   }
 
   /** Vuelve a poner en marcha la pista tras recargar la página (también necesita un toque). */
   async resume(game: GameDto) {
     if (this.activeGameId() !== game.id) return;
     this.gameName = game.name;
+    if (this.silent()) return this.startHeartbeat();
     this.unlockAudio();
     this.build(game.clock, game);
     this.startHeartbeat();
@@ -119,13 +158,14 @@ export class TimerService {
 
   async deactivate() {
     const id = localStorage.getItem(DEVICE_KEY);
+    if (this.activeGameId()) localStorage.setItem(OFF_KEY, this.activeGameId()!);
     this.stopLocal();
     if (id) await firstValueFrom(this.api.deactivateTimer({ deviceId: id })).catch(() => undefined);
   }
 
   /** Si cambian las ciegas o se pausa desde este móvil, se reconstruye la pista sin esperar al aviso de vida. */
   onGameChanged(game: GameDto) {
-    if (this.activeGameId() !== game.id || !this.audio) return;
+    if (this.activeGameId() !== game.id || (!this.audio && !this.silent())) return;
     if (game.status === 'Finished') {
       this.stopLocal();
       return;
@@ -144,6 +184,8 @@ export class TimerService {
     this.version = null;
     this.activeGameId.set(null);
     localStorage.removeItem(ACTIVE_KEY);
+    this.silent.set(false);
+    localStorage.removeItem(SILENT_KEY);
     this.readBattery('now');
   }
 
@@ -173,7 +215,7 @@ export class TimerService {
   }
 
   private build(clock: ClockDto, game?: GameDto) {
-    if (!this.audio) return;
+    if (!this.audio || this.silent()) return;
     // Diferencia entre el reloj del servidor y el del móvil, para que el pitido caiga en su sitio.
     const offset = Date.parse(clock.serverNow) - Date.now();
     const changes = clock.upcomingChanges.map((t) => Date.parse(t) - offset);

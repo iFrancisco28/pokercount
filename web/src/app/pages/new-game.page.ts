@@ -164,6 +164,7 @@ export class NewGamePage implements OnInit {
     if (game) {
       try {
         await this.timer.activate(game);
+        void this.ui.toast(this.i18n.translate('timer.volumeToast'), 'warning', 9000, { text: this.i18n.translate('timer.beepTry'), run: () => this.timer.testBeep() });
       } catch {
         await this.ui.toast(this.i18n.translate('timer.error'), 'warning');
       }
