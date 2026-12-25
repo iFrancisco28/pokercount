@@ -9,7 +9,7 @@ import {
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { addIcons } from 'ionicons';
-import { add, checkmarkCircleOutline, ellipsisHorizontal, shareOutline, trashOutline, playOutline } from 'ionicons/icons';
+import { add, checkmarkCircleOutline, chevronDown, chevronUp, ellipsisHorizontal, shareOutline, trashOutline, playOutline } from 'ionicons/icons';
 import {
   ApiClient, GameSummaryDto, MovementDto, MovementType, PersonDto, TransferDto, TricountDto,
 } from '../api/api-client';
@@ -67,6 +67,8 @@ interface MovementForm {
     .pair { display: flex; flex: none; } .pair app-avatar + app-avatar { margin-left: -12px; }
     .names { min-width: 0; flex: 1; font-size: .98rem; font-weight: 550; line-height: 1.25; }
     .names .pc-amount { font-size: 1.45rem; font-weight: 800; line-height: 1.2; }
+    .by-hand { font-size: .85rem; font-weight: 500; color: #6b5a2a; }
+    .priority { margin-top: 0; }
     .done { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #0f5233; color: var(--pc-ivory); font: 650 1rem var(--pc-display); cursor: pointer; }
     .done:active { background: #0a3c25; }
     .live { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 16px 16px 0; padding: 16px 16px 16px 20px; border-radius: 26px; text-decoration: none; color: inherit;
@@ -123,7 +125,17 @@ export class TricountPage {
   color = balanceColor;
   abs = Math.abs;
 
-  people = computed(() => (this.tricount()?.people ?? []).filter((p) => !p.isDeleted));
+  /** Quienes cuentan en los saldos: los del grupo y los invitados que aún no están en paz. */
+  people = computed(() => (this.tricount()?.people ?? []).filter((p) => !p.isDeleted && (!p.isGuest || p.balanceCents !== 0)));
+  members = computed(() => this.people().filter((p) => !p.isGuest));
+  guests = computed(() => (this.tricount()?.people ?? []).filter((p) => !p.isDeleted && p.isGuest));
+  showGuests = signal(false);
+  /** Para elegir en un movimiento: también quien ya estuviera en él, aunque sea un invitado que ya quedó en paz. */
+  pickable = computed(() => {
+    const f = this.form();
+    const known = new Set(this.people().map((p) => p.id));
+    return [...this.people(), ...this.guests().filter((p) => !known.has(p.id) && (p.id === f?.from || p.id === f?.to))];
+  });
   me = computed(() => this.people().find((p) => p.isMe));
   deletedPeople = computed(() => (this.tricount()?.people ?? []).filter((p) => p.isDeleted));
   names = computed(() => new Map((this.tricount()?.people ?? []).map((p) => [p.id, p.name])));
@@ -131,7 +143,7 @@ export class TricountPage {
   inviteLink = computed(() => `${location.origin}/join/${this.tricount()?.inviteCode}`);
 
   constructor() {
-    addIcons({ add, checkmarkCircleOutline, ellipsisHorizontal, shareOutline, trashOutline, playOutline });
+    addIcons({ add, checkmarkCircleOutline, chevronDown, chevronUp, ellipsisHorizontal, shareOutline, trashOutline, playOutline });
     effect(() => dealColors(this.tricount()?.people ?? []));
     onVisible(() => this.refresh());
   }
@@ -228,6 +240,14 @@ export class TricountPage {
   }
 
   // ---------- Saldos ----------
+  /** A quien se deja a cero primero, si alguien lo ha elegido y todavía le queda algo. */
+  priority = computed(() => this.people().find((p) => p.id === this.tricount()?.priorityPersonId && p.balanceCents !== 0));
+
+  async setPriority(personId: string) {
+    const t = await this.ui.run(this.api.setPriority(this.id(), { personId: personId || undefined }));
+    if (t) this.setTricount(t);
+  }
+
   async markDone(t: TransferDto) {
     const ok = await this.ui.confirm(
       this.i18n.translate('balances.markDone'),
@@ -328,9 +348,11 @@ export class TricountPage {
     const sheet = await this.sheets.create({
       header: p.name,
       buttons: [
+        ...(p.isGuest ? [button('people.toMember', () => this.setGuest(p, false))] : []),
         button('people.rename', () => this.renamePerson(p)),
         ...(!p.isMe && !p.isLinked ? [button('people.thisIsMe', () => this.chooseMe(p))] : []),
         ...(!p.isMe && p.isLinked ? [button('people.unlink', () => this.unlinkPerson(p))] : []),
+        ...(!p.isGuest && !p.isLinked ? [button('people.toGuest', () => this.setGuest(p, true))] : []),
         ...(!p.isMe ? [button('people.delete', () => this.deletePerson(p), 'destructive')] : []),
         { text: t('common.cancel'), role: 'cancel' },
       ],
@@ -347,14 +369,19 @@ export class TricountPage {
   async addPerson() {
     const v = await this.ui.prompt(this.i18n.translate('people.add'), [{ name: 'name', label: this.i18n.translate('people.name') }]);
     if (!v?.['name']) return;
-    const t = await this.ui.run(this.api.addPerson(this.id(), { name: v['name'] }));
+    const t = await this.ui.run(this.api.addPerson(this.id(), { name: v['name'], isGuest: false }));
     if (t) this.tricount.set(t);
+  }
+
+  async setGuest(p: PersonDto, isGuest: boolean) {
+    const t = await this.ui.run(this.api.renamePerson(this.id(), p.id, { name: p.name, isGuest }), this.i18n.translate('common.saved'));
+    if (t) this.setTricount(t);
   }
 
   async renamePerson(p: PersonDto) {
     const v = await this.ui.prompt(this.i18n.translate('people.rename'), [{ name: 'name', label: this.i18n.translate('people.name'), value: p.name }]);
     if (!v?.['name']) return;
-    const t = await this.ui.run(this.api.renamePerson(this.id(), p.id, { name: v['name'] }));
+    const t = await this.ui.run(this.api.renamePerson(this.id(), p.id, { name: v['name'], isGuest: undefined }));
     if (t) this.tricount.set(t);
   }
 

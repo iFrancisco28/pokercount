@@ -1,16 +1,17 @@
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonTitle, IonToolbar,
+  ActionSheetController, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonTitle, IonToolbar,
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import { play, refreshOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
-import { ApiClient, GameDto, PersonDto } from '../api/api-client';
+import { ApiClient, GameDto, PersonDto, TricountDto } from '../api/api-client';
 import { Avatar, dealColors } from '../core/avatar';
-import { toCents } from '../core/format';
+import { euroInput, toCents } from '../core/format';
 import { Ui } from '../core/ui.service';
+import { pickGuest } from '../game/guests';
 import { TimerService } from '../timer/timer.service';
 import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalizeLevel } from '../game/settings-editor';
 
@@ -30,12 +31,13 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
     <ion-content>
       <h2 class="pc-title">{{ 'game.whoPlays' | transloco }}<span class="count">{{ selected().size }}</span></h2>
       <div class="players">
-        @for (p of people(); track p.id) {
+        @for (p of shown(); track p.id) {
           <button type="button" class="player" [class.on]="selected().has(p.id)" [attr.aria-pressed]="selected().has(p.id)" (click)="toggle(p.id)">
             <app-avatar [name]="p.name" [size]="62" /><span>{{ p.name }}</span>
           </button>
         }
         <button type="button" class="player" (click)="addPerson()"><span class="plus">+</span><span>{{ 'common.add' | transloco }}</span></button>
+        <button type="button" class="player" (click)="addGuest()"><span class="plus">+</span><span>{{ 'people.guest' | transloco }}</span></button>
       </div>
       @if (last(); as l) {
         <div class="last">
@@ -69,13 +71,18 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
 })
 export class NewGamePage implements OnInit {
   readonly id = input.required<string>();
-  private api = inject(ApiClient);
-  private ui = inject(Ui);
+  api = inject(ApiClient);
+  ui = inject(Ui);
   private router = inject(Router);
-  private i18n = inject(TranslocoService);
+  i18n = inject(TranslocoService);
   private timer = inject(TimerService);
+  sheets = inject(ActionSheetController);
 
+  /** Todos, también los invitados de otros días. */
   people = signal<PersonDto[]>([]);
+  /** Invitados de esta partida: los demás no se enseñan, que para eso no son del grupo. */
+  private guests = signal(new Set<string>());
+  shown = computed(() => this.people().filter((p) => !p.isGuest || this.guests().has(p.id)));
   selected = signal(new Set<string>());
   settings = signal<GameSettings>(defaultSettings());
   ready = signal(false);
@@ -90,10 +97,8 @@ export class NewGamePage implements OnInit {
   async ngOnInit() {
     const t = await this.ui.run(this.api.getTricount(this.id()));
     if (!t) return;
-    const people = t.people.filter((p) => !p.isDeleted);
-    this.people.set(people);
-    dealColors(t.people);
-    this.selected.set(new Set(people.map((p) => p.id)));
+    this.setPeople(t);
+    this.selected.set(new Set(this.shown().map((p) => p.id)));
     try {
       const [latest] = await firstValueFrom(this.api.listGames(this.id(), false));
       if (latest) this.repeat(await firstValueFrom(this.api.getGame(latest.id)));
@@ -105,11 +110,11 @@ export class NewGamePage implements OnInit {
 
   private repeat(g: GameDto) {
     this.settings.update((s) => ({
-      ...s, payoutMode: g.payoutMode, buyIn: String(g.buyInCents / 100), rebuy: String(g.rebuyCents / 100), chips: g.chips, levels: g.levels,
+      ...s, payoutMode: g.payoutMode, buyIn: euroInput(g.buyInCents), rebuy: euroInput(g.rebuyCents), chips: g.chips, levels: g.levels,
       prizePercents: g.prizePercents.length ? g.prizePercents : s.prizePercents,
     }));
     const played = new Set(g.players.map((p) => p.personId));
-    const still = this.people().filter((p) => played.has(p.id)).map((p) => p.id);
+    const still = this.shown().filter((p) => played.has(p.id)).map((p) => p.id);
     if (still.length >= 2) this.selected.set(new Set(still));
     this.last.set(g);
   }
@@ -125,12 +130,24 @@ export class NewGamePage implements OnInit {
   async addPerson() {
     const v = await this.ui.prompt(this.i18n.translate('people.add'), [{ name: 'name', label: this.i18n.translate('people.name') }]);
     if (!v?.['name']) return;
-    const t = await this.ui.run(this.api.addPerson(this.id(), { name: v['name'] }));
+    const t = await this.ui.run(this.api.addPerson(this.id(), { name: v['name'], isGuest: false }));
     if (!t) return;
-    const known = new Set(this.people().map((p) => p.id));
+    const known = new Set(this.shown().map((p) => p.id));
+    this.setPeople(t);
+    this.selected.update((s) => new Set([...s, ...this.shown().filter((p) => !known.has(p.id)).map((p) => p.id)]));
+  }
+
+  async addGuest() {
+    const g = await pickGuest(this, this.id(), this.people(), (id) => this.guests().has(id));
+    if (!g) return;
+    if (g.tricount) this.setPeople(g.tricount);
+    this.guests.update((s) => new Set([...s, g.id]));
+    this.selected.update((s) => new Set([...s, g.id]));
+  }
+
+  private setPeople(t: TricountDto) {
     this.people.set(t.people.filter((p) => !p.isDeleted));
     dealColors(t.people);
-    this.selected.update((s) => new Set([...s, ...this.people().filter((p) => !known.has(p.id)).map((p) => p.id)]));
   }
 
   toggle(id: string) {

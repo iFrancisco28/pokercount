@@ -7,6 +7,11 @@ export function money(cents: number | null | undefined): string {
   return euros.format((cents ?? 0) / 100);
 }
 
+/** 1250 → "12,50" y 1000 → "10", para escribirlo en una casilla. */
+export function euroInput(cents: number): string {
+  return (cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', ',');
+}
+
 /** "12,5" o "12.50" → 1250 céntimos. Devuelve NaN si no es un número. */
 export function toCents(value: string | number | null | undefined): number {
   if (value === null || value === undefined || value === '') return NaN;

@@ -18,7 +18,7 @@ public static class TricountEndpoints
             var ids = mine.Select(p => p.TricountId).ToList();
             var tricounts = await db.Tricounts.IgnoreQueryFilters()
                 .Where(t => ids.Contains(t.Id) && t.IsDeleted == (deleted ?? false))
-                .Select(t => new { t.Id, t.Name, t.IsDeleted, People = t.People.Count(p => !p.IsDeleted) })
+                .Select(t => new { t.Id, t.Name, t.IsDeleted, People = t.People.Count(p => !p.IsDeleted && !p.IsGuest) })
                 .ToListAsync();
             var myIds = mine.Select(p => p.Id).ToList();
             var balances = await ActiveLines(db).Where(l => myIds.Contains(l.PersonId))
@@ -77,14 +77,26 @@ public static class TricountEndpoints
             return await Detail(db, access, id);
         }).WithName("RegenerateInvite");
 
+        // A quién se deja a cero primero al repartir los pagos.
+        g.MapPut("/{id:guid}/priority", async (Guid id, PriorityRequest req, AppDbContext db, Access access) =>
+        {
+            await access.Member(id);
+            if (req.PersonId is { } personId) await access.PersonIn(id, personId);
+            (await db.Tricounts.FirstAsync(t => t.Id == id)).PriorityPersonId = req.PersonId;
+            await db.SaveChangesAsync();
+            return await Detail(db, access, id);
+        }).WithName("SetPriority");
+
         // ---------- Personas ----------
         g.MapPost("/{id:guid}/people", async (Guid id, PersonRequest req, AppDbContext db, Access access) =>
         {
             await access.Member(id);
             var name = Clean(req.Name, 60, "nombre");
-            if (await db.People.AnyAsync(p => p.TricountId == id && p.Name.ToLower() == name.ToLower()))
-                throw new DomainException("Ya hay una persona con ese nombre.");
-            db.People.Add(new Person { TricountId = id, Name = name });
+            var guest = req.IsGuest == true;
+            // El invitado que vuelve es el mismo de la otra vez; y si se le añade como persona, pasa a ser del grupo.
+            if (await db.People.FirstOrDefaultAsync(p => p.TricountId == id && p.Name.ToLower() == name.ToLower()) is { } known)
+                known.IsGuest = known.IsGuest ? guest : throw new DomainException("Ya hay una persona con ese nombre.");
+            else db.People.Add(new Person { TricountId = id, Name = name, IsGuest = guest });
             await db.SaveChangesAsync();
             return await Detail(db, access, id);
         }).WithName("AddPerson");
@@ -94,6 +106,8 @@ public static class TricountEndpoints
             await access.Member(id);
             var person = await access.PersonIn(id, personId);
             person.Name = Clean(req.Name, 60, "nombre");
+            if (req.IsGuest == true && person.AccountEmail is not null) throw new DomainException("Entra con su cuenta: quítasela antes de dejarla como invitada.");
+            person.IsGuest = req.IsGuest ?? person.IsGuest;
             await db.SaveChangesAsync();
             return await Detail(db, access, id);
         }).WithName("RenamePerson");
@@ -142,6 +156,7 @@ public static class TricountEndpoints
             if (target.AccountEmail is not null) throw new DomainException("Esa persona ya está vinculada a otra cuenta.");
             me.AccountEmail = null;
             target.AccountEmail = access.Email;
+            target.IsGuest = false;
             await db.SaveChangesAsync();
             return await Detail(db, access, id);
         }).WithName("ChooseMe");
@@ -155,8 +170,8 @@ public static class TricountEndpoints
             var t = await db.Tricounts.Include(t => t.People).FirstOrDefaultAsync(t => t.InviteCode == code)
                     ?? throw new NotFoundException("El enlace de invitación no es válido o se ha anulado.");
             return new InviteDto(t.Id, t.Name, t.People.Any(p => p.AccountEmail == email),
-                t.People.Where(p => !p.IsDeleted).OrderBy(p => p.Name)
-                    .Select(p => new InvitePersonDto(p.Id, p.Name, p.AccountEmail is not null, p.AccountEmail == email)).ToList());
+                t.People.Where(p => !p.IsDeleted).OrderBy(p => p.IsGuest).ThenBy(p => p.Name)
+                    .Select(p => new InvitePersonDto(p.Id, p.Name, p.AccountEmail is not null, p.AccountEmail == email, p.IsGuest)).ToList());
         }).WithName("GetInvite");
 
         inv.MapPost("/{code}/join", async (string code, JoinRequest req, AppDbContext db, Access access) =>
@@ -173,6 +188,7 @@ public static class TricountEndpoints
                              ?? throw new DomainException("Esa persona no está en este grupo.");
                 if (person.AccountEmail is not null) throw new DomainException("Esa persona ya está vinculada a otra cuenta.");
                 person.AccountEmail = email;
+                person.IsGuest = false;
             }
             else
             {
@@ -196,11 +212,11 @@ public static class TricountEndpoints
         var people = await db.People.IgnoreQueryFilters().Where(p => p.TricountId == id).OrderBy(p => p.Name).ToListAsync();
         var lines = await ActiveLines(db).Where(l => l.TricountId == id).ToListAsync();
         var balances = Settlement.Balances(people.Select(p => p.Id), lines);
-        var transfers = Settlement.SuggestTransfers(balances)
+        var transfers = Settlement.SuggestTransfers(balances, t.PriorityPersonId)
             .Select(x => new TransferDto(x.FromPersonId, x.ToPersonId, x.AmountCents)).ToList();
         return new TricountDto(t.Id, t.Name, t.InviteCode, me.Id,
-            people.Select(p => new PersonDto(p.Id, p.Name, p.AccountEmail is not null, p.Id == me.Id, balances[p.Id], p.IsDeleted)).ToList(),
-            transfers);
+            people.Select(p => new PersonDto(p.Id, p.Name, p.AccountEmail is not null, p.Id == me.Id, balances[p.Id], p.IsDeleted, p.IsGuest)).ToList(),
+            transfers, t.PriorityPersonId);
     }
 
     internal static string Clean(string? value, int max, string what)

@@ -7,14 +7,18 @@ namespace Poker.Api.Api;
 public record TricountSummaryDto(Guid Id, string Name, Guid? MyPersonId, string? MyName, long MyBalanceCents, int PeopleCount, bool IsDeleted);
 public record CreateTricountRequest(string Name, string MyName);
 public record RenameRequest(string Name);
-public record PersonDto(Guid Id, string Name, bool IsLinked, bool IsMe, long BalanceCents, bool IsDeleted);
+public record PersonDto(Guid Id, string Name, bool IsLinked, bool IsMe, long BalanceCents, bool IsDeleted, bool IsGuest);
 public record TransferDto(Guid FromPersonId, Guid ToPersonId, long AmountCents);
-public record TricountDto(Guid Id, string Name, string InviteCode, Guid? MyPersonId, List<PersonDto> People, List<TransferDto> SuggestedTransfers);
-public record PersonRequest(string Name);
+public record TricountDto(Guid Id, string Name, string InviteCode, Guid? MyPersonId, List<PersonDto> People, List<TransferDto> SuggestedTransfers,
+    Guid? PriorityPersonId);
+/// <param name="PersonId">Null para que no la tenga nadie.</param>
+public record PriorityRequest(Guid? PersonId);
+/// <param name="IsGuest">Null al editar para no cambiarlo.</param>
+public record PersonRequest(string Name, bool? IsGuest = null);
 public record ChooseMeRequest(Guid PersonId);
 
 // ---------- Invitaciones ----------
-public record InvitePersonDto(Guid Id, string Name, bool IsLinked, bool IsMe);
+public record InvitePersonDto(Guid Id, string Name, bool IsLinked, bool IsMe, bool IsGuest);
 public record InviteDto(Guid TricountId, string TricountName, bool AlreadyMember, List<InvitePersonDto> People);
 public record JoinRequest(Guid? PersonId, string? NewName);
 

@@ -32,9 +32,17 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 
 ## Perfiles
 
-- Cada tricount nace con: fichas **Estándar** (blanca 25 ×12, roja 50 ×14, verde 100 ×10, azul 500 ×4, negra 1.000 ×1 = 5.000 puntos), ciegas **Estándar** (25/50 → … → 800/1.600, **20 minutos por nivel**, que no lo dijiste) y premios **Proporcional (casino)**, **70/30** y **50/30/20**.
-- Se crean, editan, duplican y borran en *Ajustes → Perfiles*. Al crear una partida se elige uno de cada tipo (por defecto Estándar, Estándar y Proporcional) y se retoca solo para esa partida.
-- Buy-in y rebuy por defecto: 10 €.
+- Cada grupo nace con dos perfiles de fichas y ciegas (abajo) y tres de premios. Se crean, editan, duplican y borran en *Grupo → Perfiles guardados*; al crear una partida se copian y se pueden retocar solo para ella.
+- Buy-in y rebuy por defecto: 10 €. El rebuy sigue al buy-in mientras valgan lo mismo.
+- **Fichas y ciegas van en un solo perfil** («mesa»): elegir unas fichas trae sus ciegas. Hay dos de serie, 25–1.000 (stack de 5.000) y 5–100 (stack de 1.000), con las mismas ciegas divididas entre 5: en las dos se empieza con 100 ciegas grandes. Al actualizar, cada perfil suelto que ya hubiera se convierte en uno de mesa.
+- Si se cambian las fichas y las ciegas dejan de encajar (no se pueden pagar, o se empieza con menos de 40 o más de 250 ciegas grandes), se avisa y un toque las ajusta. No se cambian solas: puede ser a propósito.
+- El desplegable de perfiles dice «Personalizado» en cuanto se toca algo, y «Nuevo perfil» abre lo que hay que rellenar.
+
+## Saldos e invitados
+
+- **«A cero primero»**: la persona elegida salda todo con un solo pago aunque los demás hagan alguno más. Se guarda en el grupo, no en el móvil: si cada uno viera pagos distintos, alguien pagaría a quien no es.
+- **Ningún pago de menos de 0,50 €** (el mínimo de Bizum) mientras se pueda: si el reparto directo deja uno, una persona hace de caja. Cuando alguien debe menos de eso no hay forma, y se dice que en mano.
+- **Invitados**: juegan sin ser del grupo. Salen en su partida y en los saldos hasta que están en paz. No se borran: siguen en sus partidas y se les puede volver a llamar. Así no hace falta un grupo por cada combinación de gente.
 
 ## Día a día (tras probarla como un jugador)
 
@@ -77,7 +85,7 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
   - **La app guardada en el móvil se protege de Azure** (`web/public/sw.js`). Parada o a medio publicar, Azure contesta con su propia página: con un 404 el service worker de Angular borraba la app del móvil, y con un 403 dejaba de abrirla a la segunda. Ahora las dos cosas cuentan como «sin conexión».
   - **El servidor va ya compilado a código máquina** (ReadyToRun): con media CPU arranca en 6,4 s en vez de 9,5.
   - **La portada no espera a la base de datos**, que era casi todo el arranque: se prepara justo después (`DatabaseSetup`) y solo esperan las peticiones que necesitan datos. Con las rutas ya preparadas al compilar, la primera respuesta pasa de 3,8 a 1,2 s en local. Si la base de datos no contesta, la API da 503 y la web reintenta sola.
-  - **Despierta todo el día gasta unos 5 minutos de los 60 de CPU gratis** (contador de Azure, 25 dic: 3,9 s en 22 minutos), así que se queda despierta siempre.
+  - **Despierta sin visitas gasta menos de 1 minuto al día de los 60 de CPU gratis** (contador de Azure, 25 dic: 0,62 s en 50 minutos), así que se queda despierta siempre. En esos 50 minutos Azure no la durmió. Falta medir una noche de partida.
   - **Azure en Windows y no en Linux**, los dos gratis. Apagada del todo y encendida, la misma app tarda 7-12 s en Windows y unos 45 s en Linux, donde cada arranque prepara un contenedor (medido el 25 dic con la app real). La mudanza la hace `scripts/azure-windows.ps1`: misma dirección y mismas claves.
   - **Se ejecuta desde el paquete** (`WEBSITE_RUN_FROM_PACKAGE`): al publicar se cambia todo de golpe. Antes Azure iba pisando archivos con la app en marcha y daba errores durante un minuto.
   - En Windows atiende IIS y no Kestrel: el tope de 128 KB por petición está puesto en los dos.

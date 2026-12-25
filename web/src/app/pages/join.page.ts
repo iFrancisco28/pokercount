@@ -35,7 +35,7 @@ import { Ui } from '../core/ui.service';
             @for (p of inv.people; track p.id) {
               <ion-item>
                 <ion-radio [value]="p.id" [disabled]="p.isLinked && !p.isMe" justify="space-between">
-                  <span class="person"><app-avatar [name]="p.name" [size]="36" />{{ p.name }}</span>
+                  <span class="person"><app-avatar [name]="p.name" [size]="36" />{{ p.name }}@if (p.isGuest) { <ion-note>{{ 'people.guestTag' | transloco }}</ion-note> }</span>
                   @if (p.isLinked) { <ion-note> · {{ 'join.taken' | transloco }}</ion-note> }
                 </ion-radio>
               </ion-item>

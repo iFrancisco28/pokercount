@@ -25,7 +25,7 @@ public class TimerSignal
 /// <summary>
 /// Mantiene despierto el servidor gratuito. Azure lo duerme tras un rato sin visitas: en una partida no habría quien mandara los
 /// avisos (los móviles bloqueados no llaman) y, el resto del tiempo, el primero en entrar esperaría a que arrancase.
-/// Sale barato: despierto todo el día gasta unos 5 minutos de los 60 de CPU gratis.
+/// Sale barato: despierto y sin visitas gasta menos de 1 minuto al día de los 60 de CPU gratis.
 /// </summary>
 public class KeepAwake(ILogger<KeepAwake> log)
 {
