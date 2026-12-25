@@ -1,5 +1,5 @@
-import { Component, computed, inject, input, model, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { Component, ElementRef, computed, inject, input, model, signal } from '@angular/core';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   IonButton, IonCheckbox, IonCol, IonGrid, IonIcon, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonRow,
@@ -7,13 +7,17 @@ import {
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
-import { addCircleOutline, chevronUp, closeCircleOutline, createOutline, flashOutline, saveOutline } from 'ionicons/icons';
+import { addCircleOutline, chevronUp, closeCircleOutline, createOutline, flashOutline, saveOutline, warningOutline } from 'ionicons/icons';
 import { ApiClient, BlindLevel, ChipColor, PayoutMode, ProfileDto, ProfileKind } from '../api/api-client';
 import { money, toCents } from '../core/format';
 import { Ui } from '../core/ui.service';
 import { BlindStairs, ChipRow } from './summaries';
 import { swatchOf } from './swatch';
 import { levelsText } from './describe-change';
+import { blindsFor, fits } from './blinds';
+
+/** La opción «Nuevo» del desplegable de perfiles. */
+const NEW = 'new';
 
 /** Todo lo que se puede personalizar de una partida. Los importes van en texto (euros) mientras se editan. */
 export interface GameSettings {
@@ -65,7 +69,7 @@ export function stackOf(chips: ChipColor[]) {
 @Component({
   selector: 'app-settings-editor',
   imports: [
-    FormsModule, NgTemplateOutlet, TranslocoPipe, IonList, IonListHeader, IonItem, IonInput, IonLabel, IonNote, IonSelect, IonSelectOption,
+    DecimalPipe, FormsModule, NgTemplateOutlet, TranslocoPipe, IonList, IonListHeader, IonItem, IonInput, IonLabel, IonNote, IonSelect, IonSelectOption,
     ChipRow, BlindStairs, IonButton, IonIcon, IonToggle, IonGrid, IonRow, IonCol, IonCheckbox,
   ],
   templateUrl: './settings-editor.html',
@@ -86,6 +90,9 @@ export function stackOf(chips: ChipColor[]) {
     .mode-card span { display: none; color: #4a4128; font-size: .92rem; line-height: 1.35; }
     .mode-card.on { background: linear-gradient(160deg, #fffaf0, #f7ebcb); color: var(--pc-ink); border-color: transparent; }
     .mode-card.on span { display: block; }
+    .bad-fit { --background: rgba(247, 210, 116, .14); }
+    [data-new] { scroll-margin-top: 12px; }
+    .save { margin: 0 16px 22px; }
     .sum-bad { color: var(--ion-color-danger); }
   `,
 })
@@ -101,14 +108,17 @@ export class SettingsEditor {
   /** Los ajustes ya vienen puestos (los de la última partida): no se cambian por los del primer perfil. */
   readonly keep = input(false);
   private opened = signal(new Set<Section>());
-  /** Perfil elegido de cada tipo en esta partida. */
-  chosen = signal<Record<string, string>>({});
+  /** El último perfil elegido de cada tipo; manda si hay dos iguales. */
+  private picked = signal<Record<string, string>>({});
+  /** El tipo del perfil que se está creando desde el desplegable. */
+  creating = signal<ProfileKind | null>(null);
 
   private api = inject(ApiClient);
   private ui = inject(Ui);
   private i18n = inject(TranslocoService);
+  private host: HTMLElement = inject(ElementRef).nativeElement;
 
-  modes = [PayoutMode.WinnerTakesAll, PayoutMode.TopPercent, PayoutMode.Cash];
+  modes = [PayoutMode.Cash, PayoutMode.TopPercent, PayoutMode.WinnerTakesAll];
   profiles = signal<ProfileDto[]>([]);
   gen = { startBig: 50, factor: 1.5, minutes: 20, count: 10, withAnte: false, breakEvery: 0, breakMinutes: 10 };
   showGenerator = signal(false);
@@ -135,29 +145,38 @@ export class SettingsEditor {
   totalMinutes = computed(() => this.settings().levels.reduce((a, l) => a + (Number(l.minutes) || 0), 0));
   money = money;
 
+  /** El perfil que coincide con lo que hay puesto: al tocar algo deja de ser ese y pasa a «Personalizado». */
+  chosen = computed<Record<string, string | undefined>>(() => {
+    const s = this.settings();
+    const table = tableKey(s.chips, s.levels);
+    const matches = (p: ProfileDto) =>
+      p.kind === ProfileKind.Table ? tableKey(p.chips, p.levels) === table
+        : p.payoutMode === s.payoutMode && (p.payoutMode !== PayoutMode.TopPercent || String(p.prizePercents) === String(s.prizePercents));
+    return Object.fromEntries([ProfileKind.Table, ProfileKind.Prizes].map((kind) => {
+      const same = this.creating() === kind ? [] : this.profilesOf(kind).filter(matches);
+      return [kind, (same.find((p) => p.id === this.picked()[kind]) ?? same[0])?.id];
+    }));
+  });
+
+  /** Las ciegas no van con las fichas: no se pueden pagar o se empieza con muy pocas o demasiadas ciegas grandes. */
+  badFit = computed(() => !fits(this.settings().chips, this.settings().levels));
+  fitBlinds() {
+    this.patch({ levels: blindsFor(this.settings().chips, this.settings().levels) });
+  }
+
   constructor() {
-    addIcons({ addCircleOutline, chevronUp, closeCircleOutline, createOutline, flashOutline, saveOutline });
+    addIcons({ addCircleOutline, chevronUp, closeCircleOutline, createOutline, flashOutline, saveOutline, warningOutline });
   }
 
   async ngOnInit() {
     if (!this.showProfiles()) return;
     this.profiles.set((await this.ui.run(this.api.listProfiles(this.tricountId()))) ?? []);
-    if (this.keep()) {
-      // Si los ajustes coinciden con un perfil guardado, se dice cuál es.
-      const s = this.settings();
-      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-      const matches = (p: ProfileDto) =>
-        p.kind === ProfileKind.Chips ? same(p.chips.map(normalizeChip), s.chips.map(normalizeChip))
-          : p.kind === ProfileKind.Blinds ? same(p.levels.map(normalizeLevel), s.levels.map(normalizeLevel))
-            : p.payoutMode === s.payoutMode && (p.payoutMode !== PayoutMode.TopPercent || same(p.prizePercents, s.prizePercents));
-      this.chosen.set(Object.fromEntries(this.profiles().filter(matches).reverse().map((p) => [p.kind, p.id])));
-      return;
-    }
+    if (this.keep()) return;
     // Se parte del primer perfil de cada tipo (los "Estándar" con los que nace el tricount).
-    for (const kind of ['Chips', 'Blinds', 'Prizes']) {
+    for (const kind of [ProfileKind.Table, ProfileKind.Prizes]) {
       const list = this.profilesOf(kind);
       // En premios se parte del proporcional (casino) si existe.
-      const first = (kind === 'Prizes' ? list.find((p) => p.payoutMode === PayoutMode.Cash) : undefined) ?? list[0];
+      const first = (kind === ProfileKind.Prizes ? list.find((p) => p.payoutMode === PayoutMode.Cash) : undefined) ?? list[0];
       if (first) this.loadProfile(first.id);
     }
   }
@@ -190,6 +209,12 @@ export class SettingsEditor {
   }
 
   swatch = swatchOf;
+
+  /** Mientras el rebuy cueste lo mismo que el buy-in, lo sigue. */
+  setBuyIn(buyIn: string) {
+    const s = this.settings();
+    this.patch(s.rebuy === s.buyIn ? { buyIn, rebuy: buyIn } : { buyIn });
+  }
 
   patch(p: Partial<GameSettings>) {
     this.settings.update((s) => ({ ...s, ...p }));
@@ -249,35 +274,56 @@ export class SettingsEditor {
   }
 
   // ---------- Perfiles ----------
+  pickProfile(kind: ProfileKind, select: HTMLIonSelectElement) {
+    if (select.value === NEW) {
+      this.startProfile(kind);
+      select.value = undefined; // «Nuevo» es una acción, no un perfil que se quede elegido
+    } else this.loadProfile(select.value);
+  }
+
+  /** Abre lo que hay que rellenar, partiendo de lo que hay puesto, y lleva hasta allí. */
+  private startProfile(kind: ProfileKind) {
+    this.creating.set(kind);
+    if (kind === ProfileKind.Table) this.opened.update((o) => new Set([...o, 'chips', 'blinds']));
+    // Al cerrarse, el desplegable devuelve el foco (y la pantalla) a donde estaba: se espera a que termine.
+    setTimeout(() => this.host.querySelector(`[data-new="${kind}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 450);
+  }
+
   loadProfile(id: string) {
     const p = this.profiles().find((x) => x.id === id);
     if (!p) return;
-    this.chosen.update((c) => ({ ...c, [p.kind]: p.id }));
-    if (p.kind === ProfileKind.Chips) this.patch({ chips: structuredClone(p.chips) });
-    if (p.kind === ProfileKind.Blinds) this.patch({ levels: structuredClone(p.levels) });
+    this.picked.update((c) => ({ ...c, [p.kind]: p.id }));
+    if (this.creating() === p.kind) this.creating.set(null);
+    if (p.kind === ProfileKind.Table) this.patch({ chips: structuredClone(p.chips), levels: structuredClone(p.levels) });
     if (p.kind === ProfileKind.Prizes) this.patch({ payoutMode: p.payoutMode, prizePercents: p.prizePercents.length ? [...p.prizePercents] : this.settings().prizePercents });
   }
 
-  async saveProfile(kind: 'Chips' | 'Blinds' | 'Prizes') {
+  async saveProfile(kind: ProfileKind) {
     const v = await this.ui.prompt(this.i18n.translate('profiles.save'), [{ name: 'name', label: this.i18n.translate('profiles.name') }]);
     if (!v?.['name']) return;
     const s = this.settings();
     const p = await this.ui.run(
       this.api.createProfile(this.tricountId(), {
-        kind: kind as ProfileKind,
+        kind,
         name: v['name'],
-        chips: kind === 'Chips' ? s.chips.map(normalizeChip) : undefined,
-        levels: kind === 'Blinds' ? s.levels.map(normalizeLevel) : undefined,
-        payoutMode: kind === 'Prizes' ? s.payoutMode : undefined,
-        prizePercents: kind === 'Prizes' ? s.prizePercents : undefined,
+        chips: kind === ProfileKind.Table ? s.chips.map(normalizeChip) : undefined,
+        levels: kind === ProfileKind.Table ? s.levels.map(normalizeLevel) : undefined,
+        payoutMode: kind === ProfileKind.Prizes ? s.payoutMode : undefined,
+        prizePercents: kind === ProfileKind.Prizes ? s.prizePercents : undefined,
       }),
       this.i18n.translate('profiles.saved'),
     );
     if (p) {
       this.profiles.update((list) => [...list, p]);
-      this.chosen.update((c) => ({ ...c, [p.kind]: p.id }));
+      this.picked.update((c) => ({ ...c, [p.kind]: p.id }));
+      this.creating.set(null);
+      this.opened.set(new Set());
     }
   }
+}
+
+function tableKey(chips: ChipColor[], levels: BlindLevel[]) {
+  return JSON.stringify([chips.map(normalizeChip), levels.map(normalizeLevel)]);
 }
 
 export function normalizeChip(c: ChipColor): ChipColor {

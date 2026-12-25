@@ -7,6 +7,7 @@ import { addIcons } from 'ionicons';
 import { add, copyOutline, trashOutline } from 'ionicons/icons';
 import { ApiClient, PayoutMode, ProfileDto, ProfileKind, ProfileRequest } from '../api/api-client';
 import { Ui } from '../core/ui.service';
+import { levelsText } from '../game/describe-change';
 import { BlindStairs, ChipRow } from '../game/summaries';
 import { GameSettings, Section, SettingsEditor, defaultSettings, normalizeChip, normalizeLevel, stackOf } from '../game/settings-editor';
 
@@ -17,7 +18,7 @@ interface Editing {
   settings: GameSettings;
 }
 
-const SECTION: Record<ProfileKind, Section> = { Chips: 'chips', Blinds: 'blinds', Prizes: 'prizes' };
+const SECTION: Record<ProfileKind, Section[]> = { Table: ['chips', 'blinds'], Prizes: ['prizes'] };
 
 /** Perfiles del tricount: fichas, ciegas y premios guardados para elegirlos al crear una partida. */
 @Component({
@@ -45,8 +46,7 @@ const SECTION: Record<ProfileKind, Section> = { Chips: 'chips', Blinds: 'blinds'
             <ion-item button detail (click)="edit(p)">
               <ion-label class="ion-text-wrap">
                 <h2 class="name">{{ p.name }}</h2>
-                @if (kind === 'Chips') { <app-chip-row [chips]="p.chips" /> }
-                @if (kind === 'Blinds') { <app-blind-stairs [levels]="p.levels" /> }
+                @if (kind === 'Table') { <app-chip-row [chips]="p.chips" /><app-blind-stairs [levels]="p.levels" /> }
                 @if (summary(p) !== p.name) { <p>{{ summary(p) }}</p> }
               </ion-label>
             </ion-item>
@@ -73,7 +73,7 @@ const SECTION: Record<ProfileKind, Section> = { Chips: 'chips', Blinds: 'blinds'
                 </ion-item>
               </ion-list>
               <app-settings-editor [settings]="e.settings" (settingsChange)="setSettings($event)" [tricountId]="id()"
-                [showProfiles]="false" [sections]="[section(e.kind)]" />
+                [showProfiles]="false" [sections]="sections(e.kind)" />
               @if (e.id) {
                 <div class="ion-padding-horizontal">
                   <ion-button expand="block" fill="outline" (click)="duplicate(e.id)"><ion-icon aria-hidden="true" slot="start" name="copy-outline" />{{ 'profiles.duplicate' | transloco }}</ion-button>
@@ -97,7 +97,7 @@ export class ProfilesPage {
   private ui = inject(Ui);
   private i18n = inject(TranslocoService);
 
-  kinds: ProfileKind[] = [ProfileKind.Chips, ProfileKind.Blinds, ProfileKind.Prizes];
+  kinds: ProfileKind[] = [ProfileKind.Table, ProfileKind.Prizes];
   profiles = signal<ProfileDto[]>([]);
   editing = signal<Editing | null>(null);
 
@@ -117,19 +117,14 @@ export class ProfilesPage {
     return this.profiles().filter((p) => p.kind === kind);
   }
 
-  section(kind: ProfileKind) {
+  sections(kind: ProfileKind) {
     return SECTION[kind];
   }
 
   summary(p: ProfileDto): string {
     switch (p.kind) {
-      case ProfileKind.Chips:
-        return this.i18n.translate('game.stack', { n: stackOf(p.chips).toLocaleString('es-ES') });
-      case ProfileKind.Blinds: {
-        const blinds = p.levels.filter((l) => l.big > 0);
-        const minutes = [...new Set(p.levels.map((l) => l.minutes))].join('/');
-        return `${blinds.length} niveles · ${minutes} min · ${blinds[0]?.small}/${blinds[0]?.big} → ${blinds.at(-1)?.small}/${blinds.at(-1)?.big}`;
-      }
+      case ProfileKind.Table:
+        return `${this.i18n.translate('game.stack', { n: stackOf(p.chips).toLocaleString('es-ES') })} · ${levelsText(p.levels, (k) => this.i18n.translate(k))}`;
       default:
         return p.payoutMode === PayoutMode.TopPercent ? p.prizePercents.map((x) => x + ' %').join(' / ') : this.i18n.translate('games.mode.' + p.payoutMode);
     }
@@ -141,8 +136,10 @@ export class ProfilesPage {
 
   edit(p: ProfileDto, copy = false) {
     const s = defaultSettings();
-    if (p.kind === ProfileKind.Chips) s.chips = structuredClone(p.chips);
-    if (p.kind === ProfileKind.Blinds) s.levels = structuredClone(p.levels);
+    if (p.kind === ProfileKind.Table) {
+      s.chips = structuredClone(p.chips);
+      s.levels = structuredClone(p.levels);
+    }
     if (p.kind === ProfileKind.Prizes) {
       s.payoutMode = p.payoutMode;
       if (p.prizePercents.length) s.prizePercents = [...p.prizePercents];
@@ -170,8 +167,8 @@ export class ProfilesPage {
     const req: ProfileRequest = {
       kind: e.kind,
       name: e.name,
-      chips: e.kind === ProfileKind.Chips ? s.chips.map(normalizeChip) : undefined,
-      levels: e.kind === ProfileKind.Blinds ? s.levels.map(normalizeLevel) : undefined,
+      chips: e.kind === ProfileKind.Table ? s.chips.map(normalizeChip) : undefined,
+      levels: e.kind === ProfileKind.Table ? s.levels.map(normalizeLevel) : undefined,
       payoutMode: e.kind === ProfileKind.Prizes ? s.payoutMode : undefined,
       prizePercents: e.kind === ProfileKind.Prizes && s.payoutMode === PayoutMode.TopPercent ? s.prizePercents.map(Number) : undefined,
     };

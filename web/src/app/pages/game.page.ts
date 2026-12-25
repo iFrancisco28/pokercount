@@ -15,7 +15,7 @@ import {
 } from 'ionicons/icons';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ApiClient, GameActionResult, GameDto, GamePlayerDto, PersonDto, TricountDto } from '../api/api-client';
-import { DurationPipe, MoneyPipe, money, toCents } from '../core/format';
+import { DurationPipe, MoneyPipe, euroInput, money, toCents } from '../core/format';
 import { Avatar, dealColors } from '../core/avatar';
 import { Cards } from '../core/cards';
 import { PokerTable } from '../game/poker-table';
@@ -423,7 +423,7 @@ export class GamePage {
     const g = this.game()!;
     this.editingRevision = g.revision;
     this.editing.set({
-      name: g.name, payoutMode: g.payoutMode, buyIn: String(g.buyInCents / 100), rebuy: String(g.rebuyCents / 100),
+      name: g.name, payoutMode: g.payoutMode, buyIn: euroInput(g.buyInCents), rebuy: euroInput(g.rebuyCents),
       chips: structuredClone(g.chips), levels: structuredClone(g.levels), prizePercents: g.prizePercents.length ? [...g.prizePercents] : [60, 30, 10],
     });
   }

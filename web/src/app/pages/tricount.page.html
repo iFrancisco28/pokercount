@@ -44,12 +44,25 @@
 
         @if (t.suggestedTransfers.length) {
           <h2 class="pc-title">{{ 'balances.suggested' | transloco }}</h2>
+          @if (t.suggestedTransfers.length > 1 || priority()) {
+            <ion-list inset class="priority">
+              <ion-item lines="none">
+                <ion-select [label]="'balances.priority' | transloco" interface="action-sheet" [cancelText]="'common.cancel' | transloco"
+                  [interfaceOptions]="{ header: 'balances.priority' | transloco, subHeader: 'balances.priorityHint' | transloco }"
+                  [value]="priority()?.id ?? ''" (ionChange)="setPriority($event.detail.value)">
+                  <ion-select-option value="">{{ 'balances.nobody' | transloco }}</ion-select-option>
+                  @for (p of people(); track p.id) { @if (p.balanceCents !== 0 || p.id === priority()?.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> } }
+                </ion-select>
+              </ion-item>
+            </ion-list>
+          }
           @for (s of t.suggestedTransfers; track $index) {
             <div class="transfer">
               <div class="pair"><app-avatar [name]="name(s.fromPersonId)" [size]="44" /><app-avatar [name]="name(s.toPersonId)" [size]="44" /></div>
               <div class="names">
                 <div>{{ 'balances.pays' | transloco: { from: name(s.fromPersonId), to: name(s.toPersonId) } }}</div>
                 <div class="pc-amount">{{ s.amountCents | money }}</div>
+                @if (s.amountCents < 50) { <div class="by-hand">{{ 'balances.byHand' | transloco }}</div> }
               </div>
               <button type="button" class="done" (click)="markDone(s)">{{ 'balances.markDone' | transloco }}</button>
             </div>
@@ -224,7 +237,7 @@
               <ion-input [label]="'movements.date' | transloco" labelPlacement="stacked" type="date" [value]="f.date" (ionInput)="patchForm({ date: $any($event.detail.value) })" />
             </ion-item>
             <ion-item>
-              <ion-select [label]="'movements.recordedByLabel' | transloco" [value]="f.recordedBy" (ionChange)="patchForm({ recordedBy: $event.detail.value })">
+              <ion-select [cancelText]="'common.cancel' | transloco" [label]="'movements.recordedByLabel' | transloco" [value]="f.recordedBy" (ionChange)="patchForm({ recordedBy: $event.detail.value })">
                 @for (p of people(); track p.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> }
               </ion-select>
             </ion-item>

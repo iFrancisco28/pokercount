@@ -4,7 +4,7 @@ using Poker.Api.Domain;
 
 namespace Poker.Api.Api;
 
-/// <summary>Perfiles de fichas, ciegas o premios guardados en el tricount para copiarlos a una partida.</summary>
+/// <summary>Perfiles de mesa (fichas con sus ciegas) o de premios guardados en el tricount para copiarlos a una partida.</summary>
 public static class ProfileEndpoints
 {
     public static void MapProfileEndpoints(this IEndpointRouteBuilder app)
@@ -62,11 +62,9 @@ public static class ProfileEndpoints
         p.PrizePercents = [];
         switch (req.Kind)
         {
-            case ProfileKind.Chips:
+            case ProfileKind.Table:
                 GameRules.ValidateChips(req.Chips ?? []);
                 p.Chips = req.Chips!;
-                break;
-            case ProfileKind.Blinds:
                 Clock.ValidateLevels(req.Levels ?? []);
                 p.Levels = req.Levels!;
                 break;

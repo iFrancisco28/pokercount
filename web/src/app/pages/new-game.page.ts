@@ -9,7 +9,7 @@ import { play, refreshOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 import { ApiClient, GameDto, PersonDto } from '../api/api-client';
 import { Avatar, dealColors } from '../core/avatar';
-import { toCents } from '../core/format';
+import { euroInput, toCents } from '../core/format';
 import { Ui } from '../core/ui.service';
 import { TimerService } from '../timer/timer.service';
 import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalizeLevel } from '../game/settings-editor';
@@ -105,7 +105,7 @@ export class NewGamePage implements OnInit {
 
   private repeat(g: GameDto) {
     this.settings.update((s) => ({
-      ...s, payoutMode: g.payoutMode, buyIn: String(g.buyInCents / 100), rebuy: String(g.rebuyCents / 100), chips: g.chips, levels: g.levels,
+      ...s, payoutMode: g.payoutMode, buyIn: euroInput(g.buyInCents), rebuy: euroInput(g.rebuyCents), chips: g.chips, levels: g.levels,
       prizePercents: g.prizePercents.length ? g.prizePercents : s.prizePercents,
     }));
     const played = new Set(g.players.map((p) => p.personId));

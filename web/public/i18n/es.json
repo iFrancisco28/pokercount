@@ -73,7 +73,11 @@
     "markDone": "Hecho",
     "markDoneQ": "¿Marcar como hecho que {{from}} ha pagado {{amount}} a {{to}}? Se registra como reembolso.",
     "done": "Reembolso registrado",
-    "allSettled": "Nadie debe nada a nadie."
+    "allSettled": "Nadie debe nada a nadie.",
+    "priority": "A cero primero",
+    "priorityHint": "Se queda en paz con un solo pago, aunque los demás tengan que hacer alguno más. Lo ve igual todo el grupo.",
+    "nobody": "Nadie en especial",
+    "byHand": "Bizum no deja menos de 0,50 €: mejor en mano"
   },
   "movements": {
     "newDebt": "Deuda",
@@ -266,7 +270,9 @@
     "rebuysWord": "rebuys",
     "back": "Vuelve a la mesa",
     "whoPlays": "¿Quién juega?",
-    "pointsN": "{{n}} puntos"
+    "pointsN": "{{n}} puntos",
+    "badFit": "Estas ciegas no van bien con las fichas",
+    "fitBlinds": "Toca para ajustarlas: se podrán pagar y se empezará con unas 100 ciegas grandes"
   },
   "timer": {
     "onThisPhone": "Temporizador en este móvil",
@@ -317,20 +323,20 @@
     "name": "Nombre del perfil",
     "saved": "Perfil guardado",
     "kind": {
-      "Chips": "Fichas",
-      "Blinds": "Ciegas",
+      "Table": "Fichas y ciegas",
       "Prizes": "Premios"
     },
     "title": "Perfiles",
     "custom": "Personalizado",
-    "hint": "Elige un perfil guardado de cada tipo y retócalo solo para esta partida.",
-    "pageHint": "Fichas, ciegas y premios guardados en el grupo. Al crear una partida se copian y se retocan solo para ella.",
+    "hint": "Elige un perfil guardado y retócalo solo para esta partida.",
+    "pageHint": "Fichas con sus ciegas, y premios, guardados en el grupo. Al crear una partida se copian y se retocan solo para ella.",
     "new": "Nuevo",
     "one": "Perfil",
     "duplicate": "Duplicar",
     "delete": "Borrar perfil",
     "deleteQ": "¿Borrar «{{name}}»? Las partidas que lo usaron no cambian.",
-    "deleted": "Perfil borrado"
+    "deleted": "Perfil borrado",
+    "newOne": "Nuevo perfil"
   },
   "log": {
     "hint": "Todo cambio queda aquí y no se puede editar ni borrar.",
@@ -406,7 +412,8 @@
     "FinalChips": "Puntos al final",
     "OutOrder": "Orden de salida",
     "Linked": "Con cuenta",
-    "RecordedByPersonId": "Anotado por"
+    "RecordedByPersonId": "Anotado por",
+    "PriorityPersonId": "A cero primero"
   },
   "account": {
     "title": "Tu cuenta",

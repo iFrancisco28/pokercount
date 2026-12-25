@@ -77,6 +77,16 @@ public static class TricountEndpoints
             return await Detail(db, access, id);
         }).WithName("RegenerateInvite");
 
+        // A quién se deja a cero primero al repartir los pagos.
+        g.MapPut("/{id:guid}/priority", async (Guid id, PriorityRequest req, AppDbContext db, Access access) =>
+        {
+            await access.Member(id);
+            if (req.PersonId is { } personId) await access.PersonIn(id, personId);
+            (await db.Tricounts.FirstAsync(t => t.Id == id)).PriorityPersonId = req.PersonId;
+            await db.SaveChangesAsync();
+            return await Detail(db, access, id);
+        }).WithName("SetPriority");
+
         // ---------- Personas ----------
         g.MapPost("/{id:guid}/people", async (Guid id, PersonRequest req, AppDbContext db, Access access) =>
         {
@@ -196,11 +206,11 @@ public static class TricountEndpoints
         var people = await db.People.IgnoreQueryFilters().Where(p => p.TricountId == id).OrderBy(p => p.Name).ToListAsync();
         var lines = await ActiveLines(db).Where(l => l.TricountId == id).ToListAsync();
         var balances = Settlement.Balances(people.Select(p => p.Id), lines);
-        var transfers = Settlement.SuggestTransfers(balances)
+        var transfers = Settlement.SuggestTransfers(balances, t.PriorityPersonId)
             .Select(x => new TransferDto(x.FromPersonId, x.ToPersonId, x.AmountCents)).ToList();
         return new TricountDto(t.Id, t.Name, t.InviteCode, me.Id,
             people.Select(p => new PersonDto(p.Id, p.Name, p.AccountEmail is not null, p.Id == me.Id, balances[p.Id], p.IsDeleted)).ToList(),
-            transfers);
+            transfers, t.PriorityPersonId);
     }
 
     internal static string Clean(string? value, int max, string what)

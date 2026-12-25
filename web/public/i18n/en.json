@@ -73,7 +73,11 @@
     "markDone": "Done",
     "markDoneQ": "Mark as done that {{from}} has paid {{amount}} to {{to}}? It is recorded as a reimbursement.",
     "done": "Reimbursement recorded",
-    "allSettled": "Nobody owes anything."
+    "allSettled": "Nobody owes anything.",
+    "priority": "Settle first",
+    "priorityHint": "They settle with a single payment, even if the others have to make a few more. The whole group sees the same.",
+    "nobody": "Nobody in particular",
+    "byHand": "Bizum does not allow less than €0.50: better in cash"
   },
   "movements": {
     "newDebt": "Debt",
@@ -266,7 +270,9 @@
     "rebuysWord": "rebuys",
     "back": "Back to the table",
     "whoPlays": "Who is playing?",
-    "pointsN": "{{n}} points"
+    "pointsN": "{{n}} points",
+    "badFit": "These blinds do not suit the chips",
+    "fitBlinds": "Tap to adjust them: they can be paid and everyone starts with about 100 big blinds"
   },
   "timer": {
     "onThisPhone": "Timer on this phone",
@@ -317,20 +323,20 @@
     "name": "Profile name",
     "saved": "Profile saved",
     "kind": {
-      "Chips": "Chips",
-      "Blinds": "Blinds",
+      "Table": "Chips and blinds",
       "Prizes": "Prizes"
     },
     "title": "Profiles",
     "custom": "Custom",
-    "hint": "Pick a saved profile of each kind and tweak it just for this game.",
-    "pageHint": "Chips, blinds and prizes saved in the group. New games copy them, and changes there stay in that game.",
+    "hint": "Pick a saved profile and tweak it just for this game.",
+    "pageHint": "Chips with their blinds, and prizes, saved in the group. New games copy them, and changes there stay in that game.",
     "new": "New",
     "one": "Profile",
     "duplicate": "Duplicate",
     "delete": "Delete profile",
     "deleteQ": "Delete “{{name}}”? Games that used it do not change.",
-    "deleted": "Profile deleted"
+    "deleted": "Profile deleted",
+    "newOne": "New profile"
   },
   "log": {
     "hint": "Every change is kept here and cannot be edited or deleted.",
@@ -406,7 +412,8 @@
     "FinalChips": "Final points",
     "OutOrder": "Exit order",
     "Linked": "Linked",
-    "RecordedByPersonId": "Recorded by"
+    "RecordedByPersonId": "Recorded by",
+    "PriorityPersonId": "Settle first"
   },
   "account": {
     "title": "Your account",

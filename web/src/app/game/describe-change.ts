@@ -23,7 +23,7 @@ const MONEY = new Set(['BuyInCents', 'RebuyCents', 'AmountCents']);
 /** Lo que se enseña; el resto (ids, datos internos del reloj...) no dice nada a nadie. */
 const FIELDS = [
   'Name', 'Description', 'Type', 'Date', 'PersonId', 'AmountCents', 'Status', 'PayoutMode', 'BuyInCents', 'RebuyCents', 'PrizePercents', 'Chips', 'Levels',
-  'Rebuys', 'FinalChips', 'OutOrder', 'Linked', 'RecordedByPersonId',
+  'Rebuys', 'FinalChips', 'OutOrder', 'Linked', 'RecordedByPersonId', 'PriorityPersonId',
 ];
 const TRANSLATED: Record<string, string> = { Type: 'movements.type.', Status: 'games.status.', PayoutMode: 'games.mode.' };
 
@@ -63,7 +63,7 @@ function show(field: string, value: unknown, names: Map<string, string>, t: Tran
   if (MONEY.has(field)) return money(Number(value));
   if (field === 'Linked') return t(value ? 'common.yes' : 'common.no');
   if (field in TRANSLATED) return t(TRANSLATED[field] + value);
-  if (field === 'PersonId' || field === 'RecordedByPersonId') return names.get(String(value)) ?? '?';
+  if (field === 'PersonId' || field === 'RecordedByPersonId' || field === 'PriorityPersonId') return names.get(String(value)) ?? '?';
   if (field === 'Date') return new Date(String(value)).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
   if (field === 'PrizePercents') return (value as number[]).join(' / ') + ' %';
   if (field === 'Chips') return (value as ChipColor[]).map((c) => `${c.countPerPlayer} × ${c.color} (${c.value})`).join(', ');

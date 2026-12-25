@@ -9,7 +9,10 @@ public record CreateTricountRequest(string Name, string MyName);
 public record RenameRequest(string Name);
 public record PersonDto(Guid Id, string Name, bool IsLinked, bool IsMe, long BalanceCents, bool IsDeleted);
 public record TransferDto(Guid FromPersonId, Guid ToPersonId, long AmountCents);
-public record TricountDto(Guid Id, string Name, string InviteCode, Guid? MyPersonId, List<PersonDto> People, List<TransferDto> SuggestedTransfers);
+public record TricountDto(Guid Id, string Name, string InviteCode, Guid? MyPersonId, List<PersonDto> People, List<TransferDto> SuggestedTransfers,
+    Guid? PriorityPersonId);
+/// <param name="PersonId">Null para que no la tenga nadie.</param>
+public record PriorityRequest(Guid? PersonId);
 public record PersonRequest(string Name);
 public record ChooseMeRequest(Guid PersonId);
 

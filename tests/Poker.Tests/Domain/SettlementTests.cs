@@ -48,6 +48,51 @@ public class SettlementTests
     }
 
     [Fact]
+    public void Quien_tiene_prioridad_queda_a_cero_con_un_solo_pago()
+    {
+        var balances = new Dictionary<Guid, long> { [A] = -1000, [B] = 600, [C] = 400 };
+        Assert.Equal(2, Settlement.SuggestTransfers(balances).Count(t => t.FromPersonId == A));
+        // Ana paga todo a Berto y Berto le pasa su parte a Carla.
+        Assert.Equal([new Transfer(A, B, 1000), new Transfer(B, C, 400)], Settlement.SuggestTransfers(balances, A));
+        // También si es a ella a quien le deben.
+        Assert.Equal([new Transfer(B, A, 1000), new Transfer(C, B, 400)],
+            Settlement.SuggestTransfers(balances.ToDictionary(b => b.Key, b => -b.Value), A));
+        // Si ya está a cero, o no está, no cambia nada.
+        Assert.Equal(Settlement.SuggestTransfers(balances), Settlement.SuggestTransfers(balances, D));
+    }
+
+    [Fact]
+    public void Se_evitan_los_pagos_que_bizum_no_deja_hacer()
+    {
+        // Lo directo dejaría un pago de 10 céntimos; pasando por una persona, todos llegan a 0,50.
+        var transfers = Settlement.SuggestTransfers(new Dictionary<Guid, long> { [A] = -520, [B] = -500, [C] = 510, [D] = 510 });
+        Assert.All(transfers, t => Assert.True(t.AmountCents >= Settlement.MinTransferCents));
+        Assert.Equal(3, transfers.Count);
+    }
+
+    [Fact]
+    public void Con_saldos_al_azar_siempre_cuadra_y_solo_es_pequeño_lo_que_no_tiene_remedio()
+    {
+        for (var seed = 0; seed < 500; seed++)
+        {
+            var random = new Random(seed);
+            var people = Enumerable.Range(0, random.Next(2, 12)).Select(_ => Guid.NewGuid()).ToList();
+            var balances = people.ToDictionary(p => p, _ => (long)random.Next(-900, 900));
+            balances[people[0]] -= balances.Values.Sum();
+            var first = people[random.Next(people.Count)];
+
+            var transfers = Settlement.SuggestTransfers(balances, first);
+
+            var after = new Dictionary<Guid, long>(balances);
+            foreach (var t in transfers) { after[t.FromPersonId] += t.AmountCents; after[t.ToPersonId] -= t.AmountCents; Assert.True(t.AmountCents > 0); }
+            Assert.All(after.Values, v => Assert.Equal(0, v));
+            Assert.Equal(balances[first] == 0 ? 0 : 1, transfers.Count(t => t.FromPersonId == first || t.ToPersonId == first));
+            Assert.True(transfers.Count <= people.Count - 1);
+            Assert.True(transfers.Count(t => t.AmountCents < Settlement.MinTransferCents) <= balances.Values.Count(b => b != 0 && Math.Abs(b) < Settlement.MinTransferCents) + 1);
+        }
+    }
+
+    [Fact]
     public void Saldos_que_no_suman_cero_son_un_error() =>
         Assert.Throws<InvalidOperationException>(() => Settlement.SuggestTransfers(new Dictionary<Guid, long> { [A] = 5 }));
 }

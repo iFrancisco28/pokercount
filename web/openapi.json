@@ -391,6 +391,50 @@
         }
       }
     },
+    "/api/tricounts/{id}/priority": {
+      "put": {
+        "tags": [
+          "Tricounts"
+        ],
+        "operationId": "SetPriority",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "req",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriorityRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TricountDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tricounts/{id}/people": {
       "post": {
         "tags": [
@@ -2185,6 +2229,11 @@
             "items": {
               "$ref": "#/components/schemas/TransferDto"
             }
+          },
+          "priorityPersonId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
           }
         }
       },
@@ -2250,6 +2299,17 @@
         "properties": {
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "PriorityRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
           }
         }
       },
@@ -2542,13 +2602,11 @@
         "type": "string",
         "description": "",
         "x-enumNames": [
-          "Chips",
-          "Blinds",
+          "Table",
           "Prizes"
         ],
         "enum": [
-          "Chips",
-          "Blinds",
+          "Table",
           "Prizes"
         ]
       },

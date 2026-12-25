@@ -67,6 +67,8 @@ interface MovementForm {
     .pair { display: flex; flex: none; } .pair app-avatar + app-avatar { margin-left: -12px; }
     .names { min-width: 0; flex: 1; font-size: .98rem; font-weight: 550; line-height: 1.25; }
     .names .pc-amount { font-size: 1.45rem; font-weight: 800; line-height: 1.2; }
+    .by-hand { font-size: .85rem; font-weight: 500; color: #6b5a2a; }
+    .priority { margin-top: 0; }
     .done { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #0f5233; color: var(--pc-ivory); font: 650 1rem var(--pc-display); cursor: pointer; }
     .done:active { background: #0a3c25; }
     .live { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 16px 16px 0; padding: 16px 16px 16px 20px; border-radius: 26px; text-decoration: none; color: inherit;
@@ -228,6 +230,14 @@ export class TricountPage {
   }
 
   // ---------- Saldos ----------
+  /** A quien se deja a cero primero, si alguien lo ha elegido y todavía le queda algo. */
+  priority = computed(() => this.people().find((p) => p.id === this.tricount()?.priorityPersonId && p.balanceCents !== 0));
+
+  async setPriority(personId: string) {
+    const t = await this.ui.run(this.api.setPriority(this.id(), { personId: personId || undefined }));
+    if (t) this.setTricount(t);
+  }
+
   async markDone(t: TransferDto) {
     const ok = await this.ui.confirm(
       this.i18n.translate('balances.markDone'),

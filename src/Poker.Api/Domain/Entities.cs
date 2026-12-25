@@ -20,6 +20,8 @@ public class Tricount : ITricountScoped, ISoftDeletable
     public required string Name { get; set; }
     public required string CreatedByAccount { get; set; }
     public required string InviteCode { get; set; }
+    /// <summary>A quién se deja a cero primero, con un solo pago. Es del grupo: todos ven los mismos pagos sugeridos.</summary>
+    public Guid? PriorityPersonId { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public bool IsDeleted { get; set; }
     public List<Person> People { get; set; } = [];
@@ -64,7 +66,8 @@ public class MovementLine : ITricountScoped
     public long AmountCents { get; set; }
 }
 
-public enum ProfileKind { Chips, Blinds, Prizes }
+/// <summary>Table: las fichas y las ciegas que van con ellas, siempre juntas.</summary>
+public enum ProfileKind { Table, Prizes }
 
 public class Profile : ITricountScoped, ISoftDeletable
 {
