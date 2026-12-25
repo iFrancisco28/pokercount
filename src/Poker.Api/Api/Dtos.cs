@@ -4,7 +4,7 @@ using Poker.Api.Timer;
 namespace Poker.Api.Api;
 
 // ---------- Tricount ----------
-public record TricountSummaryDto(Guid Id, string Name, Guid? MyPersonId, string? MyName, long MyBalanceCents, int PeopleCount, bool IsDeleted);
+public record TricountSummaryDto(Guid Id, string Name, Guid? MyPersonId, string? MyName, long MyBalanceCents, int PeopleCount, bool IsDeleted, bool CanManage);
 public record CreateTricountRequest(string Name, string MyName);
 public record RenameRequest(string Name);
 public record PersonDto(Guid Id, string Name, bool IsLinked, bool IsMe, long BalanceCents, bool IsDeleted, bool IsGuest, bool CanEdit);
@@ -27,7 +27,8 @@ public record MovementLineDto(Guid PersonId, long AmountCents);
 public record MovementDto(Guid Id, MovementType Type, string? Description, Guid? GameId, string? GameName, DateTimeOffset Date, DateTimeOffset CreatedAt,
     Guid? RecordedByPersonId, bool IsDeleted, List<MovementLineDto> Lines, bool CanEdit);
 /// <summary>Deuda: From debe a To. Reembolso: From paga a To.</summary>
-public record MovementRequest(MovementType Type, Guid FromPersonId, Guid ToPersonId, long AmountCents, DateTimeOffset? Date, Guid? RecordedByPersonId, string? Description = null);
+/// <param name="Id">Lo elige el móvil al crear: si repite el envío porque no le llegó la respuesta, no se apunta dos veces.</param>
+public record MovementRequest(MovementType Type, Guid FromPersonId, Guid ToPersonId, long AmountCents, DateTimeOffset? Date, Guid? RecordedByPersonId, string? Description = null, Guid? Id = null);
 
 // ---------- Registro ----------
 /// <param name="Subject">De qué o de quién va el cambio: el nombre de la partida, del jugador, de la persona...</param>
@@ -40,10 +41,14 @@ public record ProfileRequest(ProfileKind Kind, string Name, List<ChipColor>? Chi
 public record GenerateBlindsRequest(long StartBig, double Factor, int Minutes, int Count, bool WithAnte, int BreakEvery, int BreakMinutes);
 
 // ---------- Partidas ----------
+/// <param name="Won">Partidas de las que salió ganando dinero.</param>
+/// <param name="BestCents">Su mejor partida.</param>
+public record RankingDto(Guid PersonId, string Name, bool IsGuest, int Games, int Won, long NetCents, long BestCents);
 public record GameSummaryDto(Guid Id, string Name, GameStatus Status, PayoutMode PayoutMode, DateTimeOffset Date, DateTimeOffset? FinishedAt,
     int PlayerCount, long PotCents, bool IsDeleted, bool CanEdit);
+/// <param name="Id">Como en los movimientos: repetir el envío no crea otra partida.</param>
 public record CreateGameRequest(string Name, List<Guid> PlayerPersonIds, PayoutMode PayoutMode, long BuyInCents, long RebuyCents,
-    List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents, DateTimeOffset? Date = null);
+    List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents, DateTimeOffset? Date = null, Guid? Id = null);
 /// <param name="Date">El día de la partida. Null para no cambiarlo.</param>
 /// <param name="Revision">La que tenía la partida al abrir los ajustes: si ha cambiado, no se pisa.</param>
 public record GameSettingsRequest(string Name, PayoutMode PayoutMode, long BuyInCents, long RebuyCents,

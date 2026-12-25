@@ -2,16 +2,16 @@ import { Component, computed, DestroyRef, effect, inject, input, signal } from '
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import {
-  ActionSheetController, AlertController, ModalController, IonBackButton, IonBadge, IonButton, IonButtons, IonCard, IonCardContent, 
+  ActionSheetController, AlertController, ModalController, IonBackButton, IonButton, IonButtons, IonCard, IonCardContent,
   IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonNote,
   IonRefresher, IonRefresherContent, IonText, IonTitle, IonToggle, IonToolbar,
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import {
-  addCircleOutline, removeCircleOutline, pauseOutline, playOutline, 
-  returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
-  walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline, musicalNotesOutline, volumeMuteOutline, pause, play, playSkipBack, playSkipForward,
+  addCircleOutline, removeCircleOutline, pauseOutline, playOutline, returnUpBackOutline, trophyOutline, trashOutline,
+  volumeHighOutline, createOutline, personAddOutline, warningOutline, walletOutline, notificationsOutline, notificationsOffOutline,
+  expandOutline, contractOutline, musicalNotesOutline, volumeMuteOutline, pause, play, playSkipBack, playSkipForward,
 } from 'ionicons/icons';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ApiClient, GameActionResult, GameDto, GamePlayerDto, PersonDto, TricountDto } from '../api/api-client';
@@ -28,6 +28,7 @@ import { Ui } from '../core/ui.service';
 import { advance } from '../game/local-clock';
 import { pickGuest } from '../game/guests';
 import { GameSettings, SettingsEditor, normalizeChip, normalizeLevel } from '../game/settings-editor';
+import { showChips } from '../game/chip-list';
 import { ChipCount, countChips } from '../game/chip-counter';
 import { TimerService } from '../timer/timer.service';
 import { PushInviteService } from '../timer/push-invite';
@@ -41,7 +42,7 @@ const REFRESH_MS = 8000;
   selector: 'app-game',
   imports: [
     DatePipe, DecimalPipe, RouterLink, TranslocoPipe, MoneyPipe, DurationPipe, SettingsEditor, Avatar, Cards, PokerTable, LoadError, Skeleton, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
-    IonButton, IonIcon, IonContent, IonCard, IonCardContent,  IonList, IonListHeader,
+    IonButton, IonIcon, IonContent, IonCard, IonCardContent, IonList, IonListHeader,
     IonItem, IonLabel, IonNote, IonToggle, IonRefresher, IonRefresherContent, IonModal, IonText,
   ],
   templateUrl: './game.page.html',
@@ -73,10 +74,14 @@ const REFRESH_MS = 8000;
     .controls .main { width: 176px; height: 54px; margin: 0; }
     .controls .round { width: 54px; height: 54px; margin: 0; --padding-start: 0; --padding-end: 0; }
     .add { height: 52px; margin-bottom: 14px; }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; margin: 28px 16px 24px; color: var(--pc-muted); font-size: .95rem; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr 1.2fr; text-align: center; margin: 28px 8px 24px; color: var(--pc-muted); font-size: .92rem; white-space: nowrap; }
     .stats b { display: block; font-size: 1.6rem; font-weight: 800; color: var(--pc-ivory); font-variant-numeric: tabular-nums; line-height: 1.25; }
-    .stats div + div { border-left: 1px solid rgba(255,246,220,.14); }
-    .stats div:first-child b { color: var(--pc-gold); }
+    .stats > * + * { border-left: 1px solid rgba(255,246,220,.14); }
+    .stats > :first-child b { color: var(--pc-gold); }
+    .stats button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+    .stats button:active { opacity: .6; }
+    .stats .pc-chip { display: inline-block; width: 13px; height: 13px; margin-inline-start: 5px; vertical-align: -2px; box-shadow: none; --chip: #8b6a1c; --mark: #f7d274; }
+    ion-toggle.wrap::part(label) { white-space: normal; }
     .mode { margin: -4px 16px 8px; color: var(--pc-muted); font-size: .95rem; }
     .tip p { font-size: .95rem; }
     ion-label h2 { font-weight: 650; font-size: 1.1rem; }
@@ -178,9 +183,9 @@ export class GamePage {
 
   constructor() {
     addIcons({
-      addCircleOutline, removeCircleOutline, pauseOutline, playOutline, 
-      returnUpBackOutline, settingsOutline, trophyOutline, trashOutline, volumeHighOutline, createOutline, personAddOutline, warningOutline,
-      walletOutline, notificationsOutline, notificationsOffOutline, expandOutline, contractOutline, musicalNotesOutline, volumeMuteOutline, pause, play, playSkipBack, playSkipForward,
+      addCircleOutline, removeCircleOutline, pauseOutline, playOutline, returnUpBackOutline, trophyOutline, trashOutline,
+      volumeHighOutline, createOutline, personAddOutline, warningOutline, walletOutline, notificationsOutline, notificationsOffOutline,
+      expandOutline, contractOutline, musicalNotesOutline, volumeMuteOutline, pause, play, playSkipBack, playSkipForward,
     });
     effect(() => {
       if (this.people().length) dealColors(this.people());
@@ -294,6 +299,10 @@ export class GamePage {
   resume() { this.act(this.api.resumeGame(this.id())); }
   shift(delta: number) { this.act(this.api.shiftLevel(this.id(), { delta })); }
 
+  showChips(what: 'stack' | 'table') {
+    void showChips(this.modals, (key, values) => this.i18n.translate(key, values as any), this.game()!, what);
+  }
+
   blindsText(l: { small: number; big: number; ante: number } | null) {
     if (!l) return '';
     if (l.big === 0) return this.i18n.translate('game.breakLevel');
@@ -364,6 +373,7 @@ export class GamePage {
         p.outOrder == null
           ? { text: t(this.isCash() ? 'game.leaves' : 'game.eliminate', { name: p.name }), role: 'destructive', handler: () => void this.out(p) }
           : { text: t('game.back'), handler: () => this.back(p) },
+        ...(this.game()!.players.length > 2 ? [{ text: t('game.removePlayer'), handler: () => void this.removePlayer(p) }] : []),
         { text: t('common.cancel'), role: 'cancel' },
       ],
     });

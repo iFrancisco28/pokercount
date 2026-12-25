@@ -52,13 +52,15 @@ public class Access(AppDbContext db, ICurrentUser user, AuthOptions options)
         return new Rights(me, IsAdmin, await Manages(tricountId), created);
     }
 
-    /// <summary>Lleva el grupo quien lo creó. Si ya no está en él, cualquiera: si no, no podría llevarlo nadie.</summary>
-    private async Task<bool> Manages(Guid tricountId)
+    private async Task<bool> Manages(Guid tricountId) => (await ManagedAmong([tricountId])).Count > 0;
+
+    /// <summary>De estos grupos, los que llevas tú: los que creaste. Si quien lo creó ya no está, cualquiera: si no, no podría llevarlo nadie.</summary>
+    public async Task<HashSet<Guid>> ManagedAmong(List<Guid> tricountIds)
     {
-        if (IsAdmin) return true;
+        if (IsAdmin) return [.. tricountIds];
         var email = Email;
-        return await db.Tricounts.IgnoreQueryFilters().AnyAsync(t => t.Id == tricountId && (t.CreatedByAccount == email
-            || !db.People.Any(p => p.TricountId == t.Id && p.AccountEmail == t.CreatedByAccount)));
+        return await db.Tricounts.IgnoreQueryFilters().Where(t => tricountIds.Contains(t.Id) && (t.CreatedByAccount == email
+            || !db.People.Any(p => p.TricountId == t.Id && p.AccountEmail == t.CreatedByAccount))).Select(t => t.Id).ToHashSetAsync();
     }
 
     public async Task<Person> Manager(Guid tricountId, bool includeDeletedTricount = false)

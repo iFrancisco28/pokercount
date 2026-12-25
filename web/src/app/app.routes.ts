@@ -16,6 +16,7 @@ export const routes: Routes = [
   { path: 't/:id', canActivate: [loggedIn], loadComponent: () => import('./pages/tricount.page').then((m) => m.TricountPage) },
   { path: 't/:id/profiles', canActivate: [loggedIn], loadComponent: () => import('./pages/profiles.page').then((m) => m.ProfilesPage) },
   { path: 't/:id/log', canActivate: [loggedIn], loadComponent: () => import('./pages/log.page').then((m) => m.LogPage) },
+  { path: 't/:id/ranking', canActivate: [loggedIn], loadComponent: () => import('./pages/ranking.page').then((m) => m.RankingPage) },
   { path: 't/:id/new-game', canActivate: [loggedIn], loadComponent: () => import('./pages/new-game.page').then((m) => m.NewGamePage) },
   { path: 'games/:id', canActivate: [loggedIn], loadComponent: () => import('./pages/game.page').then((m) => m.GamePage) },
   { path: '**', redirectTo: '' },

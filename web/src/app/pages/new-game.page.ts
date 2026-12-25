@@ -5,11 +5,13 @@ import {
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
-import { play, refreshOutline } from 'ionicons/icons';
+import { play } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 import { ApiClient, GameDto, PersonDto, TricountDto } from '../api/api-client';
 import { Avatar, dealColors } from '../core/avatar';
 import { euroInput, localDate, noonOf, toCents } from '../core/format';
+import { LoadError } from '../core/load-error';
+import { newId } from '../core/new-id';
 import { Ui } from '../core/ui.service';
 import { pickGuest } from '../game/guests';
 import { TimerService } from '../timer/timer.service';
@@ -19,7 +21,7 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
   selector: 'app-new-game',
   imports: [
     TranslocoPipe, SettingsEditor, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
-    IonFooter, IonButton, IonIcon, Avatar,
+    IonFooter, IonButton, IonIcon, Avatar, LoadError,
   ],
   template: `
     <ion-header>
@@ -29,6 +31,7 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
       </ion-toolbar>
     </ion-header>
     <ion-content>
+      @if (failed()) { <app-load-error (retry)="load()" /> } @else {
       <h2 class="pc-title">{{ 'game.whoPlays' | transloco }}<span class="count">{{ selected().size }}</span></h2>
       <div class="players">
         @for (p of shown(); track p.id) {
@@ -47,6 +50,7 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
       }
       @if (ready()) {
         <app-settings-editor [(settings)]="settings" [tricountId]="id()" [collapsible]="true" [keep]="!!last()" />
+      }
       }
     </ion-content>
     <ion-footer class="start-bar">
@@ -87,15 +91,22 @@ export class NewGamePage implements OnInit {
   settings = signal<GameSettings>(defaultSettings());
   ready = signal(false);
   busy = signal(false);
+  failed = signal(false);
+  private gameId = newId();
   /** Última partida del grupo: la nueva empieza con sus mismos ajustes y jugadores. */
   last = signal<GameDto | null>(null);
 
   constructor() {
-    addIcons({ play, refreshOutline });
+    addIcons({ play });
   }
 
-  async ngOnInit() {
-    const t = await this.ui.run(this.api.getTricount(this.id()));
+  ngOnInit() {
+    this.load();
+  }
+
+  async load() {
+    const t = await this.ui.read(this.api.getTricount(this.id()), false);
+    this.failed.set(!t);
     if (!t) return;
     this.setPeople(t);
     this.selected.set(new Set(this.shown().map((p) => p.id)));
@@ -159,6 +170,7 @@ export class NewGamePage implements OnInit {
   }
 
   async start() {
+    if (this.busy()) return;
     const s = this.settings();
     const buyIn = toCents(s.buyIn);
     const rebuy = toCents(s.rebuy || '0');
@@ -168,6 +180,7 @@ export class NewGamePage implements OnInit {
     this.busy.set(true);
     const game = await this.ui.run(
       this.api.createGame(this.id(), {
+        id: this.gameId,
         name: s.name,
         date: s.date === localDate(new Date()) ? undefined : noonOf(s.date),
         playerPersonIds: [...this.selected()],

@@ -90,7 +90,7 @@ public class CashScenariosTests
             var g = Cash(buyIn, rebuy, stacks[rnd.Next(stacks.Length)], rnd.Next(2, 10));
             // Si el rebuy no da puntos enteros, sus fichas se redondean: el bote sigue cuadrando (todo suma 0),
             // pero el redondeo se reparte entre todos. Aquí solo se comprueba el caso exacto; el otro va aparte.
-            var exact = Payouts.RebuyChipsAreExact(g);
+            var exact = rebuy * g.StartingStack % buyIn == 0;
             foreach (var p in g.Players) p.Rebuys = rebuy > 0 ? rnd.Next(0, 4) : 0;
 
             // Reparte las fichas en juego al azar entre los jugadores.
@@ -116,7 +116,6 @@ public class CashScenariosTests
     public void Rebuy_que_no_da_puntos_enteros_se_redondea_y_el_bote_sigue_cuadrando()
     {
         var g = Cash(1000, 500, Raro, 2); // 131 puntos por 10 €: un rebuy de 5 € daría 65,5 puntos
-        Assert.False(Payouts.RebuyChipsAreExact(g));
         Assert.Equal(66, Payouts.RebuyChips(g));
         g.Players[0].Rebuys = 1;
         g.Players[0].FinalChips = 100; g.Players[1].FinalChips = Payouts.ExpectedChips(g) - 100;

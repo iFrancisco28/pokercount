@@ -19,17 +19,32 @@ public static class GameEndpoints
                 x.Players.Count, Payouts.Pot(x), x.IsDeleted, rights.CanEdit(x))).ToList();
         }).WithName("ListGames");
 
+        // Quién gana más en el grupo. Sale del movimiento de cada partida cerrada, que tiene una línea por jugador.
+        t.MapGet("/ranking", async (Guid id, AppDbContext db, Access access) =>
+        {
+            await access.Member(id);
+            var nets = await db.Movements.Where(m => m.TricountId == id && m.GameId != null).SelectMany(m => m.Lines, (m, l) => new { m.GameId, l.PersonId, l.AmountCents })
+                .Where(x => db.Games.Any(game => game.Id == x.GameId && game.Status == GameStatus.Finished && game.Players.Any(p => p.PersonId == x.PersonId))).ToListAsync();
+            var people = await db.People.IgnoreQueryFilters().Where(p => p.TricountId == id).ToDictionaryAsync(p => p.Id);
+            return nets.GroupBy(x => x.PersonId).Select(x => new RankingDto(x.Key, people[x.Key].Name, people[x.Key].IsGuest,
+                    x.Count(), x.Count(n => n.AmountCents > 0), x.Sum(n => n.AmountCents), x.Max(n => n.AmountCents)))
+                .OrderByDescending(r => r.NetCents).ThenBy(r => r.Name).ToList();
+        }).WithName("GetRanking");
+
         t.MapPost("/", async (Guid id, CreateGameRequest req, AppDbContext db, Access access, GameService games, ChangeNotifier notify) =>
         {
             var me = await access.Member(id);
+            if (req.Id is { } sent && await db.Games.IgnoreQueryFilters().Include(x => x.Players).FirstOrDefaultAsync(x => x.Id == sent && x.TricountId == id) is { } already)
+                return await games.ToDto(already);
             GameRules.ValidateSettings(req.PayoutMode, req.BuyInCents, req.RebuyCents, req.Chips, req.Levels, req.PrizePercents);
-            var playerIds = req.PlayerPersonIds.Distinct().ToList();
-            if (playerIds.Count > 50) throw new DomainException("Como mucho 50 jugadores.");
+            var playerIds = (req.PlayerPersonIds ?? []).Distinct().ToList();
+            if (playerIds.Count > GameRules.MaxPlayers) throw new DomainException($"Como mucho {GameRules.MaxPlayers} jugadores.");
             if (playerIds.Count < 2) throw new DomainException("Hacen falta al menos 2 jugadores.");
             foreach (var pid in playerIds) await access.PersonIn(id, pid);
 
             var game = new Game
             {
+                Id = MovementEndpoints.NewId(req.Id),
                 TricountId = id,
                 Name = TricountEndpoints.Clean(req.Name, 80, "nombre de la partida"),
                 CreatedByPersonId = me.Id,
@@ -88,6 +103,7 @@ public static class GameEndpoints
             var game = await access.EditableGame(gameId);
             await access.PersonIn(game.TricountId, req.PersonId);
             if (game.Players.Any(p => p.PersonId == req.PersonId)) throw new DomainException("Ya está jugando.");
+            if (game.Players.Count >= GameRules.MaxPlayers) throw new DomainException($"Como mucho {GameRules.MaxPlayers} jugadores.");
             game.Players.Add(new GamePlayer { TricountId = game.TricountId, GameId = game.Id, PersonId = req.PersonId });
             var saved = await games.Save(game);
             await notify.PlayerAdded(game, req.PersonId);
@@ -111,7 +127,8 @@ public static class GameEndpoints
         {
             var game = await access.EditableGame(gameId);
             var player = Player(game, personId);
-            if (req.Rebuys < 0) throw new DomainException("Los rebuys no pueden ser negativos.");
+            GameRules.EnsureRebuys(req.Rebuys);
+            if (req.OutOrder is < 1 or > 1000) throw new DomainException("El orden de salida empieza en 1.");
             if (req.OutOrder is { } o && game.Players.Any(p => p != player && p.OutOrder == o))
                 throw new DomainException("Otro jugador ya tiene ese orden de salida.");
             player.Rebuys = req.Rebuys;

@@ -22,7 +22,8 @@
     "nothing": "Nothing here",
     "yes": "yes",
     "no": "no",
-    "loading": "Loading"
+    "loading": "Loading",
+    "accept": "OK"
   },
   "login": {
     "intro": "Debts and poker games with your friends.",
@@ -90,7 +91,6 @@
     "game": "Game: {{name}}",
     "debtLine": "{{from}} owes {{amount}} to {{to}}",
     "reimbursementLine": "{{from}} paid {{amount}} to {{to}}",
-    "recordedBy": "recorded by {{name}}",
     "type": {
       "Debt": "Debt",
       "Reimbursement": "Reimbursement",
@@ -122,7 +122,6 @@
     "thisIsMeQ": "Become {{name}} in this group? Your current person will be freed.",
     "deleteQ": "Delete {{name}}? Only possible with a zero balance. It can be restored.",
     "hint": "Add people by name only; each one links their account by opening the invite. Tap someone to see their options.",
-    "options": "Options",
     "delete": "Delete person",
     "unlink": "Unlink account",
     "unlinkQ": "The account used by “{{name}}” will no longer have access to the group. Debts and games stay. To keep them out, change the invite link too.",
@@ -137,7 +136,6 @@
   },
   "games": {
     "new": "New game",
-    "open": "Games in progress",
     "empty": "No games yet.",
     "status": {
       "Running": "In progress",
@@ -166,8 +164,6 @@
     "name": "Name",
     "money": "Money",
     "buyIn": "Buy-in",
-    "rebuy": "Rebuy price",
-    "rebuyHint": "Rebuys are unlimited and can be added or removed during the game.",
     "prizes": "Prizes",
     "payoutMode": "Payout",
     "place": "Place {{n}}",
@@ -203,7 +199,6 @@
     "totalTime": "{{h}} h in total",
     "lastLevelHint": "the last level lasts until the game ends",
     "players": "Players",
-    "playersHint": "Not everyone in the group has to play.",
     "start": "Start game",
     "badMoney": "Check the buy-in and rebuy.",
     "settings": "Game settings",
@@ -222,15 +217,12 @@
     "stillIn": "still in",
     "results": "Results",
     "paid": "Paid {{v}}",
-    "rebuysN": "{{n}} rebuys",
-    "chipsN": "{{n}} chips",
     "won": "Gets {{v}}",
     "addRebuy": "Add rebuy",
     "removeRebuy": "Remove rebuy",
     "out": "Out",
     "leave": "Leaves",
     "leaves": "{{name}} leaves",
-    "chipsLeft": "Chips when leaving",
     "eliminate": "Eliminate",
     "eliminateQ": "Is {{name}} out? Their position is recorded.",
     "addPlayer": "Add player",
@@ -239,7 +231,6 @@
     "correct": "Correct {{name}}",
     "correctShort": "Correct",
     "rebuys": "Rebuys",
-    "finalChips": "Final chips",
     "outOrder": "Exit order (1 = first to leave; empty = still in)",
     "finish": "Game over",
     "finishQ": "End the game with {{name}} as the winner? It will be added to the group.",
@@ -252,8 +243,6 @@
     "delete": "Delete game",
     "deleteQ": "It will be marked as deleted along with its movement. It can be restored.",
     "isDeleted": "This game is deleted.",
-    "rebuyChips": "A rebuy gives {{n}} points",
-    "mismatch": "Chips don't add up: there are {{counted}} and there should be {{expected}}.",
     "finishAnyway": "Close anyway (split proportionally)",
     "rebuyNotExact": "At that price a rebuy doesn't give whole points: chips are rounded. Better pick a price that gives exact points.",
     "leftWith": "left with {{n}} points ({{v}})",
@@ -263,10 +252,8 @@
     "remainingToCount": "{{n}} points left to count",
     "allCounted": "It adds up: all chips counted",
     "tooMany": "{{n}} points too many: check the count",
-    "oneRebuy": "1 rebuy",
     "seeBalances": "See group balances",
     "levels": "levels",
-    "customize": "Change",
     "likeLast": "Same as last time: “{{name}}”",
     "useStandard": "Start fresh",
     "tableMode": "Table mode",
@@ -289,7 +276,6 @@
     "tapToResume": "The track is stopped. Tap here to make it play again.",
     "noneActive": "Turn it on to hear level changes and see the blinds with the phone locked. Nobody has it on yet.",
     "activeCount": "{{n}} phones get the blinds of this game.",
-    "battery": "Battery: {{start}}% at start, {{now}}% now.",
     "hint": "Turn it on to hear level changes and see the blinds with the phone locked.",
     "error": "The timer could not be turned on.",
     "push": {
@@ -327,7 +313,6 @@
     "muteDo": "Notices only"
   },
   "profiles": {
-    "load": "Load profile",
     "save": "Save as profile",
     "saveThese": "Save as group profile",
     "name": "Profile name",
@@ -338,7 +323,6 @@
     },
     "title": "Profiles",
     "custom": "Custom",
-    "hint": "Pick a saved profile and tweak it just for this game.",
     "pageHint": "Chips with their blinds, and prizes, saved in the group. New games copy them, and changes there stay in that game.",
     "new": "New",
     "one": "Profile",
@@ -373,19 +357,22 @@
   },
   "settings": {
     "invite": "Invite",
-    "copy": "Copy",
     "copied": "Link copied",
     "share": "Invite with a link",
     "shareText": "Join “{{name}}” on PokerCount",
     "regenerate": "Change the invite link",
     "regenerateQ": "The current link will stop working.",
     "profiles": "Saved profiles",
-    "noProfiles": "They are saved from the new game form.",
     "rename": "Rename",
     "delete": "Delete group",
     "deleteQ": "It will be marked as deleted for everyone. It can be restored from the list.",
     "profilesHint": "Create and edit chips, blinds and prizes",
-    "regenerateHint": "The current link will stop working."
+    "regenerateHint": "The current link will stop working.",
+    "leave": "Leave group",
+    "leaveYes": "Leave",
+    "leaveQ": "You will stop seeing it and getting its notifications. Your name, games and debts stay. You can come back with the invite link.",
+    "leaveManagerQ": "You will stop seeing it and getting its notifications. Your name, games and debts stay, and the others will be able to manage the group. You can come back with the invite link.",
+    "leaveAlone": "Nobody else has access to this group: if you leave, no one could see it. If you no longer want it, delete it."
   },
   "count": {
     "byChips": "By chips",
@@ -459,5 +446,21 @@
     "understood": "Got it",
     "ready": "Done: you will get blinds and changes to your balances.",
     "readyGame": "Done: you will see every blinds change here."
+  },
+  "chips": {
+    "stack": "Starting stack",
+    "table": "Chips in play",
+    "stackHint": "The chips each player starts with.",
+    "tableHint": "Everything handed out. Players: {{players}} · Rebuys: {{rebuys}}",
+    "worth": "worth {{n}}",
+    "fromRebuys": "From rebuys, in whatever chips were given"
+  },
+  "ranking": {
+    "title": "Ranking",
+    "hint": "What everyone has won or lost across all the finished games of the group.",
+    "games": "{{n}} games · won: {{won}}",
+    "oneGame": "1 game · won: {{won}}",
+    "best": "Best night: +{{v}}",
+    "empty": "No finished games yet."
   }
 }

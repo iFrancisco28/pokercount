@@ -1,4 +1,4 @@
-import { Component, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { IonButton } from '@ionic/angular';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -8,11 +8,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
   imports: [IonButton, TranslocoPipe],
   template: `
     <div class="pc-empty" role="alert">
-      <p>{{ 'connection.failed' | transloco }}</p>
+      <p>{{ message() ?? ('connection.failed' | transloco) }}</p>
       <ion-button (click)="retry.emit()">{{ 'connection.retry' | transloco }}</ion-button>
     </div>
   `,
 })
 export class LoadError {
+  /** El motivo, si se sabe. */
+  readonly message = input<string>();
   readonly retry = output<void>();
 }

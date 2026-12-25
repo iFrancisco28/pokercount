@@ -1,11 +1,12 @@
 # Decisiones tomadas durante la construcción
 
-Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el motivo. Cambiar cualquiera es fácil: dime cuál.
+Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el motivo.
 
 ## Entorno y herramientas
 
 - **Todo se compila y se prueba dentro de Docker** (`scripts/test-in-docker.sh`, `scripts/web.sh`, `scripts/gen-client.sh`). En tu PC está activado *Smart App Control* de Windows, que bloquea al azar las DLL recién compiladas (los tests de .NET) y otros programas sin firma. Pediste no tener que tocarlo, así que nada depende de ejecutar en Windows lo que se compila. Visual Studio puede seguir editando y compilando, pero los tests pueden fallar con "Una directiva de Control de aplicaciones bloqueó este archivo"; si pasa, usa el script.
 - **.NET 10** (LTS) y **Angular 22 + Ionic 9**. Ya existe .NET 11, pero es de soporte corto y acaba a la vez que .NET 10 (noviembre de 2028), así que se queda la LTS.
+- **Web instalable y no app nativa**: es gratis y llega al momento a iPhone y Android. Una nativa daría avisos y sonido más fiables, pero publicar en Apple cuesta 99 $ al año. Si algún día compensa, Capacitor aprovecharía casi todo el código.
 - La app se llama **PokerCount** (el código interno sigue en `Poker.Api`).
 - **Repositorio público en GitHub** (`iFrancisco28/pokercount`): cada cambio va en una rama, pasa las pruebas y, al unirlo a `main`, se publica solo en Azure.
 
@@ -15,20 +16,22 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **Importes en céntimos** (`long`). Cada movimiento tiene líneas que suman 0. Signo: positivo = le deben, negativo = debe.
   - Deuda "A debe X a B": A −X, B +X. Reembolso "A paga X a B": A +X, B −X. Partida: cada jugador, lo que cobra menos lo que puso.
 - **Reembolsos sugeridos**: algoritmo voraz (el que más debe paga al que más le deben). Da como mucho n−1 pagos; casi siempre el mínimo. Marcar uno como hecho crea un movimiento de tipo reembolso.
-- **Nada se borra de verdad**: `IsDeleted` y filtros globales de EF Core. El interceptor de EF Core impide los borrados reales de esas entidades. Excepción: quitar un jugador de una partida en marcha borra su fila (sin dinero asociado); queda en el registro con su valor de antes.
+- **Nada se borra de verdad**: `IsDeleted` y filtros globales de EF Core. El interceptor de EF Core impide los borrados reales de esas entidades. Excepción: quitar un jugador de una partida borra su fila; queda en el registro con su valor de antes.
 - **Registro de cambios**: un `SaveChangesInterceptor` guarda fecha, cuenta, persona, entidad, acción (crear, editar, borrar o recuperar) y los valores de antes y después en `jsonb`. Al editar solo se guardan los campos que cambian. No hay ningún endpoint para editarlo ni borrarlo. El campo técnico `LastNotifiedLevel` no se anota.
 - **Corregir una partida cerrada** recalcula su movimiento en el sitio (las líneas no se borran: quien deja de jugar se queda a 0). Avisa si hay reembolsos creados después que afecten a sus jugadores y el importe ha cambiado.
 - **Borrar una partida** borra también su movimiento, y recuperarla lo recupera. Los movimientos de tipo partida no se pueden borrar ni editar a mano.
 - **Posiciones en torneo** se calculan del orden de salida (`OutOrder`): el último en irse queda 2.º, etc. Quien recompra tras caer vuelve a la mesa. Para cerrar un torneo tiene que quedar exactamente uno en pie.
 - **Tops con porcentaje con menos jugadores que puestos**: los porcentajes de los puestos que existen se reparten en proporción (p. ej. 50/30/20 con 2 jugadores → 62,5 % / 37,5 %).
 - **Cash (tu regla)**: cada ficha vale buy-in ÷ puntos del stack inicial, y no cambia con los rebuys: un rebuy da las fichas que correspondan a su precio a ese mismo valor (si cuesta igual que el buy-in, un stack entero). Cada uno cobra sus fichas a ese valor.
-  - Si al cerrar el recuento no cuadra con las fichas en juego, la app lo dice ("sobran/faltan N fichas, X €") y no cierra. Se puede **cerrar igualmente**: entonces se reparte en proporción para que el tricount sume 0.
+  - Si al cerrar el recuento no cuadra con las fichas en juego, la app lo dice ("sobran/faltan N fichas, X €") y no cierra. Se puede **cerrar igualmente**: entonces se reparte en proporción para que el grupo sume 0.
   - Al corregir una partida cash ya cerrada se recalcula igual, y avisa mientras el recuento no cuadre.
 - **Redondeo de premios**: método del mayor resto, céntimo a céntimo, para que el reparto sume exactamente el bote.
 - **Último nivel de ciegas**: dura hasta que se pulsa "Partida terminada" (no se repite ni suena más).
 - **Saltar de nivel** (botones ⏮ ⏭) mueve la hora de inicio; las pausas anteriores se condensan en ella (quedan en el registro).
 - **Generador de ciegas**: la pequeña se redondea a valores "de mesa" (1; 1,5; 2; 2,5; 3; 4; 5; 6; 7,5; 8 × 10ⁿ) y la grande es el doble. Ante opcional desde el nivel 4 (10 % de la grande) y descansos cada N niveles.
 - **Una persona con saldo distinto de 0 no se puede borrar**, ni si juega una partida abierta.
+- **Repetir un envío no apunta dos veces**: el móvil elige el identificador de cada movimiento y de cada partida antes de mandarlos, y si lo repite porque no le llegó la respuesta, el servidor sabe que es lo mismo. Si entre medias se corrigió el importe, vale lo último.
+- **Topes muy por encima de lo normal** (50 grupos por cuenta, 200 personas y 100 perfiles por grupo, 1.000 rebuys por jugador…): solo evitan llenar la base de datos gratuita o cuentas fuera de rango.
 
 ## Perfiles
 
@@ -44,11 +47,17 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **Los pagos sugeridos pueden ser de céntimos**: la app convive con las deudas pequeñas, no obliga a saldarlas ya; con el tiempo cambian solas. Bizum no deja menos de 0,50 €, así que solo se avisa cuando es el pago de quien tiene prioridad.
 - **Invitados**: juegan sin ser del grupo. Salen en su partida y en los saldos hasta que están en paz. No se borran: siguen en sus partidas y se les puede volver a llamar. Así no hace falta un grupo por cada combinación de gente.
 
+- **La lista de grupos va por el último cambio**, de quien sea: suele ser el que se viene a mirar. Sale del registro de cambios, así que mirar no cuenta y no hay que guardar nada más.
+- **Clasificación**: suma lo ganado o perdido en las partidas cerradas, invitados incluidos. No cuenta deudas ni reembolsos, que no son del juego.
+
 ## Permisos y avisos de cambios
 
 - **Cada uno cambia o borra lo que creó o donde participa; el administrador, todo.** Lo comprueba el servidor; la web además esconde los botones. Ver, ve todo cualquiera del grupo, y apuntar cosas nuevas también.
 - **El administrador es un correo en la configuración del servidor (`Auth__AdminEmail`)**, no en el código. Solo manda en los grupos en los que está: los ajenos no los ve.
 - **Nombre del grupo, enlace, borrarlo y quitar cuentas: solo quien creó el grupo.** Quitarle la cuenta a otro o decir «soy yo» permitía hacerse pasar por un participante. Si quien lo creó ya no está, lo puede llevar cualquiera.
+- **Salir de un grupo desvincula tu cuenta y nada más**: tu nombre, tus partidas y lo que debas se quedan, y con el enlace se puede volver, pero como la misma persona: si no, bastaría con salir y entrar para hacerse pasar por otra. No deja salir a la última persona con cuenta, porque el grupo no lo vería nadie.
+- **Los grupos borrados solo ofrecen «Recuperar» a quien los puede recuperar.**
+- **Guardar sin cambiar nada no avisa a nadie.**
 - **«A cero primero» lo puede elegir cualquiera**: no cambia ninguna cuenta, solo cómo se sugieren los pagos.
 - **Avisa a los implicados de cada cambio, menos a quien lo hace.** Los rebuys, salidas y pausas de una partida en marcha no avisan: quien juega los está viendo y serían decenas en una noche.
 - **Varias correcciones seguidas de la misma partida suenan una vez**: el aviso se actualiza sin volver a sonar.
@@ -57,8 +66,10 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 
 ## Día a día (tras probarla como un jugador)
 
+- **Tocar «stack inicial» o «fichas en juego» enseña las fichas**, solo para mirar. En juego cuenta lo repartido: si en la mesa se cambian fichas por otras del mismo valor, los puntos son los mismos. Los rebuys que no dan un stack entero salen aparte, en puntos, porque no se sabe con qué fichas se dieron.
+
 - **Contar fichas**: al irse alguien en cash, al cerrar y al corregir, cada jugador se cuenta **por fichas de colores**, partiendo de su stack inicial (más un stack por rebuy, si el rebuy da uno entero) y con botones − / +. También se pueden escribir los puntos. Se guarda cuántas fichas de cada color se contaron, para corregir sobre lo mismo; en partidas anteriores se calculan a partir de los puntos. Al cerrar se ve en vivo cuántos puntos quedan por contar, y cuando solo falta uno hay un botón "Poner el resto a X".
-- Si el **rebuy no da puntos enteros** (p. ej. stack de 131 puntos y rebuy a mitad de precio), la app avisa al configurarla: se redondean las fichas y ese redondeo se reparte entre todos al cerrar, para que el tricount siga sumando 0.
+- Si el **rebuy no da puntos enteros** (p. ej. stack de 131 puntos y rebuy a mitad de precio), la app avisa al configurarla: se redondean las fichas y ese redondeo se reparte entre todos al cerrar, para que el grupo siga sumando 0.
 - **Concepto opcional** en deudas y reembolsos ("Pizzas del jueves"). Las partidas ya tenían nombre.
 - **Quien crea la partida tiene el temporizador activo por defecto** (lo pedía el diseño y faltaba).
 - En cash no se muestran posiciones; los que se van muestran "se fue con N puntos (X €)". Al terminar, los resultados van de quien más gana a quien más pierde, con un botón a los saldos.
@@ -76,12 +87,11 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **Los avisos se ofrecen solos**, al abrir la app con algún grupo y al entrar en una partida en marcha. Primero sale una ventana nuestra, que enseña cómo se ve un aviso, y su botón abre la pregunta del navegador: iPhone y Firefox ignoran la pregunta si no viene de un toque, y si alguien la rechaza no se puede repetir. Tras un «Ahora no» se espera 12 horas en las partidas y 3 días al abrir la app. En un iPhone sin instalar, la ventana explica cómo instalarla.
 - **Con el permiso dado, quien juega recibe las ciegas sin tocar nada**: al abrir la partida, su móvil queda en «Solo avisos, sin pitido», para que no piten todos a la vez. Si lo apaga a mano, en esa partida no se vuelve a encender solo. «Probar» manda un aviso a los 8 segundos, para bloquear el móvil y verlo.
 - **El pitido va por el volumen multimedia**: una web no puede elegir el de alarma ni leer o cambiar el volumen; para eso haría falta una app nativa. Por eso se recuerda subirlo al encender el sonido, hay un botón «Oír pitido» para ajustarlo y el pitido se genera más fuerte que antes (amplitud del 90 % en vez del 55 %).
-- **La batería** se lee al activar y al desactivar donde el navegador lo permite (Android/Chrome); en iPhone hay que apuntarla a mano.
 
 ## Web
 
 - **Ionic en modo iOS** en todas las plataformas, para que se vea igual en iPhone y Android, siempre con el tema oscuro de tapete verde.
-- **Textos con Transloco** en `web/public/i18n/es.json`, con `en.json` ya traducido. `npm run check:i18n` comprueba que no falte ninguna clave.
+- **Textos con Transloco** en `web/public/i18n/es.json`, con `en.json` ya traducido. `npm run check:i18n` comprueba que no falte ni sobre ninguna clave. Falta un selector de idioma, y los errores del servidor salen en español.
 - **Cliente de la API generado por NSwag** (`web/src/app/api/api-client.ts`, con `scripts/gen-client.sh`). Los enums viajan como texto.
 - **La partida abierta se pone al día sola** cada 8 s: solo pregunta el número de versión, y la pide entera si ha cambiado. La cuenta atrás avanza en el móvil con la misma fórmula que el servidor.
 - **Modo desarrollo de login**: con `Auth:DevMode=true` (solo en Development; en Production la app se niega a arrancar así) se entra escribiendo un correo, sin Google. Es lo que usan los tests y la prueba local.
@@ -89,7 +99,9 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 ## Sesión y reinicios del servidor
 
 - **Sesión propia de 90 días**: el token de Google dura 1 hora y no se puede renovar con el móvil bloqueado, así que a mitad de una partida larga la app dejaba de funcionar. Ahora solo sirve para entrar: el servidor lo cambia por una cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) que se renueva al usarla. Las claves que la cifran están en la base de datos, para que un reinicio no cierre la sesión a nadie.
-- **Azure F1 duerme y reinicia la app cuando quiere** (visto: el 23 dic a las 22:25 UTC tardó 70 s en volver). Las lecturas se reintentan solas durante algo más de un minuto, con un aviso en pantalla. Los cambios no se reintentan, porque podrían aplicarse dos veces.
+- **La cookie solo vale mientras su fila exista en la tabla `Sessions`**: cuesta una consulta mínima por petición y a cambio cerrar sesión la anula de verdad. Al estrenarlo hay que volver a entrar una vez.
+- Cerrar sesión también apaga los avisos de ese móvil.
+- **Azure F1 duerme y reinicia la app cuando quiere** (visto: el 23 dic a las 22:25 UTC tardó 70 s en volver). Las lecturas se reintentan solas durante algo más de un minuto, con un aviso en pantalla. Los cambios no se reintentan solos: se avisa y lo decide la persona.
 - **La primera carga tardaba 23 s** (medido el 25 dic apagando y encendiendo la app). Azure la duerme tras unas 2 horas sin visitas (sacado de sus registros), y al despertarla unos 10 s son de Azure preparando la máquina, 5 s de la app arrancando y el resto de Azure dándola por buena. Ya despierta, contesta en 0,1 s. Por eso:
   - **No se deja dormir**: se visita a sí misma cada 4 minutos, también sin partidas. Gasta unos 14-20 de los 60 minutos de CPU gratis al día. Sin nada que anunciar mira la base de datos solo cada 2 horas, porque cada consulta despierta a Neon 5 minutos y sus horas gratis del mes también tienen tope.
   - **Todo lo ya visto se abre desde el móvil** en unas décimas, sin preguntar antes al servidor: la app (textos y letra incluidos), el inicio, los grupos y las partidas, que se ponen al día cuando contesta. La copia se borra al cerrar sesión. Si el servidor no responde no saltan carteles de error: solo un aviso discreto si tarda más de 2,5 s. A cambio, tras publicar una versión nueva la primera apertura aún es la anterior y ofrece actualizar.
@@ -104,7 +116,7 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 
 ## Seguridad
 
-- Cada endpoint comprueba que tu cuenta está vinculada a una persona del tricount; si no, 403.
+- Cada endpoint comprueba que tu cuenta está vinculada a una persona del grupo; si no, 403.
 - El servidor **solo envía avisos push a servicios conocidos** (Google FCM, Apple, Mozilla y Windows), para que nadie pueda usarlo para hacer peticiones a direcciones arbitrarias.
 - Límites de tamaño en nombres, importes, niveles, colores de fichas y puestos premiados.
 - Las claves (Neon, Google y VAPID) van en la configuración de Azure y en los secretos de GitHub, nunca en el código. El modo desarrollo del login no puede activarse en producción.
@@ -113,22 +125,12 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 
 - Cada partida lleva un número de versión. Si dos personas guardan a la vez, el servidor repite la segunda operación con los datos nuevos en vez de pisar la primera. La base de datos impide además cerrar una partida dos veces o tener a alguien duplicado en un grupo.
 
-## Sesiones
-
-- **La cookie solo vale mientras su fila exista en la tabla `Sessions`**: cuesta una consulta mínima por petición y a cambio cerrar sesión la anula de verdad. Al estrenarlo hay que volver a entrar una vez.
-- Cerrar sesión también apaga los avisos de ese móvil.
-
 ## Pruebas y dependencias
 
 - **Pruebas en navegador con Playwright** contra la misma imagen de Docker, con imagen propia (la oficial pesa mucho más y no llegaba a bajarse). El aviso real informa, pero no frena la publicación: depende de un servicio externo.
 - **Dependabot al mes y sin saltos de versión mayor**: nueve propuestas de golpe para una app pequeña es ruido. Los fallos de seguridad llegan aparte.
 - **Copias de seguridad a mano**: automatizarlas gratis pasaba por GitHub, y al ser público el repositorio cualquiera podría bajarlas.
 - **ISO**: ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md). No se busca certificar nada.
-
-## Sin comprobar
-
-- ⚠️ El aviso en la pantalla bloqueada de un Android y un iPhone de verdad. Está probado hasta que el navegador lo recibe.
-- ⚠️ El sonido en una partida real de 2 a 4 horas. En una prueba corta en Android fue bien.
 
 ## Azure (cómo quedó)
 

@@ -74,10 +74,6 @@ public static class Payouts
     public static long RebuyChips(Game game) =>
         game.BuyInCents > 0 ? (long)Math.Round((decimal)game.RebuyCents * game.StartingStack / game.BuyInCents) : 0;
 
-    /// <summary>¿El precio del rebuy da un número entero de puntos? Si no, se redondea y el redondeo se reparte al cerrar.</summary>
-    public static bool RebuyChipsAreExact(Game game) =>
-        game.BuyInCents <= 0 || game.RebuyCents * game.StartingStack % game.BuyInCents == 0;
-
     /// <summary>Fichas que deberían quedar en la mesa: todo lo pagado al valor de la ficha.</summary>
     public static long ExpectedChips(Game game) => game.Players.Sum(p => game.StartingStack + p.Rebuys * RebuyChips(game));
 
@@ -95,7 +91,7 @@ public static class Payouts
     {
         if (percents.Count == 0) throw new DomainException("Indica al menos un puesto premiado.");
         if (percents.Count > 50) throw new DomainException("Como mucho 50 puestos premiados.");
-        if (percents.Any(p => p <= 0)) throw new DomainException("Cada porcentaje debe ser mayor que 0.");
+        if (percents.Any(p => p is <= 0 or > 100)) throw new DomainException("Cada porcentaje debe estar entre 1 y 100.");
         if (percents.Sum() != 100) throw new DomainException("Los porcentajes deben sumar 100 %.");
     }
 
@@ -117,7 +113,7 @@ public static class Payouts
         return Split(pot, weights);
     }
 
-    /// <summary>Reparte un total en proporción a unos pesos, en céntimos enteros, por el método del mayor Fractiono.</summary>
+    /// <summary>Reparte un total en proporción a unos pesos, en céntimos enteros, por el método del mayor resto.</summary>
     public static long[] Split(long total, IReadOnlyList<long> weights)
     {
         var sum = weights.Sum();

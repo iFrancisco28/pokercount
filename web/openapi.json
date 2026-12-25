@@ -657,6 +657,31 @@
         }
       }
     },
+    "/api/tricounts/{id}/leave": {
+      "post": {
+        "tags": [
+          "Tricounts"
+        ],
+        "operationId": "LeaveTricount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/tricounts/{id}/me": {
       "post": {
         "tags": [
@@ -1288,6 +1313,41 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GameDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tricounts/{id}/games/ranking": {
+      "get": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "GetRanking",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RankingDto"
+                  }
                 }
               }
             }
@@ -2196,6 +2256,9 @@
           },
           "isDeleted": {
             "type": "boolean"
+          },
+          "canManage": {
+            "type": "boolean"
           }
         }
       },
@@ -2515,6 +2578,11 @@
           "description": {
             "type": "string",
             "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
           }
         }
       },
@@ -2763,6 +2831,38 @@
           "Paused",
           "Finished"
         ]
+      },
+      "RankingDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isGuest": {
+            "type": "boolean"
+          },
+          "games": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "won": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "netCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bestCents": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "GameDto": {
         "type": "object",
@@ -3020,6 +3120,11 @@
           "date": {
             "type": "string",
             "format": "date-time",
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "guid",
             "nullable": true
           }
         }
