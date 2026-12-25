@@ -4,6 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Arrancar antes: las rutas se preparan al compilar y no en cada arranque, y no se gasta CPU en medir el código para optimizarlo. -->
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
 
   <ItemGroup>

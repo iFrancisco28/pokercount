@@ -31,6 +31,7 @@ services.AddDbContext<AppDbContext>((sp, o) => o
         npg => npg.EnableRetryOnFailure(3))
     .AddInterceptors(sp.GetRequiredService<AuditInterceptor>()));
 
+services.AddSingleton<DatabaseSetup>();
 services.AddScoped<Access>();
 services.AddScoped<GameService>();
 services.AddSingleton<TimerSignal>();
@@ -40,7 +41,7 @@ services.AddSingleton<IPushSender>(sp => new WebPushSender(sp.GetRequiredService
 if (config.GetValue("Timer:Enabled", true)) services.AddHostedService<TimerScheduler>();
 
 services.AddEndpointsApiExplorer();
-services.AddOpenApiDocument(o =>
+if (builder.Environment.IsDevelopment()) services.AddOpenApiDocument(o =>
 {
     o.Title = "PokerCount API";
     o.DocumentName = "v1";
@@ -82,15 +83,12 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
     await Results.Problem(title: title, statusCode: status).ExecuteAsync(ctx);
 }});
 
-if (config.GetValue("Db:Migrate", true))
-{
-    using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
-}
+app.Lifetime.ApplicationStarted.Register(() => _ = app.Services.GetRequiredService<DatabaseSetup>().Ready);
 
 app.UseSecurityHeaders();
 app.RejectOtherSites();
 app.UseStaticFiles();
+app.WaitForDatabase();
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
@@ -117,7 +115,8 @@ api.MapDeviceEndpoints();
 // La web de Angular vive en wwwroot, comprimida al publicar. Cualquier ruta que no sea de la API devuelve index.html.
 app.MapStaticAssets();
 app.MapFallbackToFile("index.html").AllowAnonymous();
-app.MapFallback("/api/{**path}", () => Results.NotFound()).AllowAnonymous();
+// Con HttpContext a propósito: con una función sin parámetros, el generador de rutas pierde el "/api" y daría 404 en toda la web.
+app.MapFallback("/api/{**path}", (HttpContext ctx) => { ctx.Response.StatusCode = StatusCodes.Status404NotFound; return Task.CompletedTask; }).AllowAnonymous();
 
 app.Run();
 
