@@ -18,7 +18,9 @@ import { Avatar, dealColors } from '../core/avatar';
 import { Cards } from '../core/cards';
 import { PersonPicker } from '../core/person-picker';
 import { onVisible } from '../core/live';
+import { LastSeen } from '../core/last-seen';
 import { LoadError } from '../core/load-error';
+import { Skeleton } from '../core/skeleton';
 import { Ui } from '../core/ui.service';
 
 const TABS = ['balances', 'games', 'movements', 'group'] as const;
@@ -38,7 +40,7 @@ interface MovementForm {
 @Component({
   selector: 'app-tricount',
   imports: [
-    FormsModule, RouterLink, DatePipe, TranslocoPipe, MoneyPipe, Avatar, Cards, PersonPicker, LoadError, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
+    FormsModule, RouterLink, DatePipe, TranslocoPipe, MoneyPipe, Avatar, Cards, PersonPicker, LoadError, Skeleton, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
     IonSegment, IonSegmentButton, IonLabel, IonList, IonListHeader, IonItem, IonNote, IonButton, IonIcon,
     IonRefresher, IonRefresherContent, IonModal, IonSelect,
     IonSelectOption, IonInput, IonToggle,
@@ -103,6 +105,7 @@ export class TricountPage {
   private ui = inject(Ui);
   private router = inject(Router);
   private sheets = inject(ActionSheetController);
+  private seen = inject(LastSeen);
   readonly tabs = TABS;
   private i18n = inject(TranslocoService);
 
@@ -111,6 +114,8 @@ export class TricountPage {
   movements = signal<MovementDto[]>([]);
   games = signal<GameSummaryDto[]>([]);
   showDeleted = signal(false);
+  /** Listas que ya se tienen (del servidor o de la última vez): sin eso, una lista vacía parecería de verdad. */
+  known = signal({ games: false, movements: false });
   /** Lo último que se pidió no ha llegado. */
   failed = signal(false);
 
@@ -136,12 +141,42 @@ export class TricountPage {
   }
 
   async load(event?: CustomEvent) {
-    const t = await this.ui.run(this.api.getTricount(this.id()));
-    if (t) this.tricount.set(t);
+    if (!this.tricount()) this.showLastSeen();
+    const t = await this.ui.read(this.api.getTricount(this.id()), !!this.tricount());
+    if (t) this.setTricount(t);
     // Si no se ha podido cargar el tricount, pedir también la pestaña solo repetiría el error.
     this.failed.set(!t);
     if (t) await this.loadTab();
     (event?.target as any)?.complete?.();
+  }
+
+  private showLastSeen() {
+    const id = this.id();
+    const t = this.seen.get<TricountDto>('t/' + id);
+    if (!t) return;
+    const games = this.seen.get<GameSummaryDto[]>('games/' + id);
+    const movements = this.seen.get<MovementDto[]>('movements/' + id);
+    this.games.set(games?.data ?? []);
+    this.movements.set(movements?.data ?? []);
+    this.known.set({ games: !!games, movements: !!movements });
+    this.tricount.set(t.data);
+  }
+
+  private setTricount(t: TricountDto) {
+    this.tricount.set(t);
+    this.seen.put('t/' + t.id, t);
+  }
+
+  private setGames(games: GameSummaryDto[]) {
+    this.games.set(games);
+    this.known.update((k) => ({ ...k, games: true }));
+    if (!this.showDeleted()) this.seen.put('games/' + this.id(), games);
+  }
+
+  private setMovements(movements: MovementDto[]) {
+    this.movements.set(movements);
+    this.known.update((k) => ({ ...k, movements: true }));
+    if (!this.showDeleted()) this.seen.put('movements/' + this.id(), movements);
   }
 
   /** Al volver a la app se pone al día lo que hayan tocado los demás, sin molestar si no hay red o se está escribiendo algo. */
@@ -149,9 +184,9 @@ export class TricountPage {
     if (!this.tricount() || this.form()) return;
     try {
       const [t, games] = await Promise.all([firstValueFrom(this.api.getTricount(this.id())), firstValueFrom(this.api.listGames(this.id(), this.showDeleted()))]);
-      this.tricount.set(t);
-      this.games.set(games);
-      if (this.tab() === 'movements') this.movements.set(await firstValueFrom(this.api.listMovements(this.id(), this.showDeleted())));
+      this.setTricount(t);
+      this.setGames(games);
+      if (this.tab() === 'movements') this.setMovements(await firstValueFrom(this.api.listMovements(this.id(), this.showDeleted())));
     } catch {
       /* se queda lo que había */
     }
@@ -169,15 +204,18 @@ export class TricountPage {
     const show = <T>(value: T | undefined, set: (v: T) => void) => (value === undefined ? (ok = false) : set(value));
     switch (this.tab()) {
       case 'movements':
-        show(await this.ui.run(this.api.listMovements(id, this.showDeleted())), (v) => this.movements.set(v));
+        show(await this.ui.read(this.api.listMovements(id, this.showDeleted()), this.known().movements), (v) => this.setMovements(v));
         break;
       case 'games':
       case 'balances':
-        show(await this.ui.run(this.api.listGames(id, this.showDeleted())), (v) => this.games.set(v));
+        show(await this.ui.read(this.api.listGames(id, this.showDeleted()), this.known().games), (v) => this.setGames(v));
         break;
     }
     this.failed.set(!ok);
   }
+
+  /** Lo que enseña esta pestaña ya se tiene, aunque sea de la última vez. */
+  hasData = computed(() => !!this.tricount() && (this.tab() === 'group' || this.known()[this.tab() === 'movements' ? 'movements' : 'games']));
 
   /** Ancho de la barra de saldo, relativo al saldo más grande (en valor absoluto). */
   barWidth(cents: number) {

@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, identity, throwError } from 'rxjs';
 import { AuthService, LOGIN_URL } from './auth.service';
-import { Connection } from './connection';
+import { Connection, isServerAway } from './connection';
 
 /** Espera a que el servidor despierte en las lecturas y manda al login si la sesión ya no vale. */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -38,10 +38,10 @@ export async function errorMessage(err: unknown): Promise<string> {
     }
   }
   if (body?.title) return body.title;
+  if (isServerAway(e)) return 'El servidor está arrancando. Prueba otra vez en unos segundos.';
   if (e?.status === 403) return 'No tienes acceso.';
   if (e?.status === 404) return 'No existe.';
   if (e?.status === 401) return 'Tu sesión ha caducado. Entra otra vez.';
-  if ([0, 502, 503, 504].includes(e?.status)) return 'El servidor está arrancando. Prueba otra vez en unos segundos.';
   if (e?.status >= 500) return 'El servidor ha fallado. Prueba otra vez en un momento.';
   return e?.message ?? 'Error inesperado.';
 }

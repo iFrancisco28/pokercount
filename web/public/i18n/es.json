@@ -383,9 +383,10 @@
     "more": "Una {{color}} más"
   },
   "connection": {
-    "waking": "El servidor se está despertando. Puede tardar un minuto.",
+    "waking": "Conectando con el servidor…",
     "failed": "No se han podido cargar los datos.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "stale": "No se ha podido actualizar. Ves lo de la última vez."
   },
   "field": {
     "Name": "Nombre",

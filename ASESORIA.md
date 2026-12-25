@@ -38,7 +38,7 @@ La base era buena. Lo que fallaba era justo lo que solo se ve jugando: los aviso
 
 ## Cómo se comprueba ahora
 
-- 81 pruebas del servidor contra una base de datos real y 35 de la web.
+- 81 pruebas del servidor contra una base de datos real y 38 de la web.
 - 22 en navegador, como lo haría una persona, en Android y iPhone simulados; incluyen accesibilidad en todas las pantallas.
 - Un aviso real que sale del servidor, pasa por el servicio de Mozilla y llega al navegador.
 
