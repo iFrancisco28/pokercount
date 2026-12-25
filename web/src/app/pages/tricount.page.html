@@ -44,25 +44,13 @@
 
         @if (t.suggestedTransfers.length) {
           <h2 class="pc-title">{{ 'balances.suggested' | transloco }}</h2>
-          @if (t.suggestedTransfers.length > 1 || priority()) {
-            <ion-list inset class="priority">
-              <ion-item lines="none">
-                <ion-select [label]="'balances.priority' | transloco" interface="action-sheet" [cancelText]="'common.cancel' | transloco"
-                  [interfaceOptions]="{ header: 'balances.priority' | transloco, subHeader: 'balances.priorityHint' | transloco }"
-                  [value]="priority()?.id ?? ''" (ionChange)="setPriority($event.detail.value)">
-                  <ion-select-option value="">{{ 'balances.nobody' | transloco }}</ion-select-option>
-                  @for (p of people(); track p.id) { @if (p.balanceCents !== 0 || p.id === priority()?.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> } }
-                </ion-select>
-              </ion-item>
-            </ion-list>
-          }
           @for (s of t.suggestedTransfers; track $index) {
             <div class="transfer">
               <div class="pair"><app-avatar [name]="name(s.fromPersonId)" [size]="44" /><app-avatar [name]="name(s.toPersonId)" [size]="44" /></div>
               <div class="names">
                 <div>{{ 'balances.pays' | transloco: { from: name(s.fromPersonId), to: name(s.toPersonId) } }}</div>
                 <div class="pc-amount">{{ s.amountCents | money }}</div>
-                @if (s.amountCents < 50) { <div class="by-hand">{{ 'balances.byHand' | transloco }}</div> }
+                @if (s.amountCents < 50 && (s.fromPersonId === priority()?.id || s.toPersonId === priority()?.id)) { <div class="by-hand">{{ 'balances.byHand' | transloco }}</div> }
               </div>
               <button type="button" class="done" (click)="markDone(s)">{{ 'balances.markDone' | transloco }}</button>
             </div>
@@ -80,6 +68,18 @@
             </div>
           }
         </div>
+        @if (t.suggestedTransfers.length > 1 || priority()) {
+          <ion-list inset class="priority">
+            <ion-item lines="none">
+              <ion-select [label]="'balances.priority' | transloco" interface="action-sheet" [cancelText]="'common.cancel' | transloco"
+                [interfaceOptions]="{ header: 'balances.priority' | transloco, subHeader: 'balances.priorityHint' | transloco }"
+                [value]="priority()?.id ?? ''" (ionChange)="setPriority($event.detail.value)">
+                <ion-select-option value="">{{ 'balances.nobody' | transloco }}</ion-select-option>
+                @for (p of people(); track p.id) { @if (p.balanceCents !== 0 || p.id === priority()?.id) { <ion-select-option [value]="p.id">{{ p.name }}</ion-select-option> } }
+              </ion-select>
+            </ion-item>
+          </ion-list>
+        }
         @if (!t.suggestedTransfers.length) { <p class="settled">{{ 'balances.allSettled' | transloco }}</p> }
       }
 
@@ -100,7 +100,7 @@
                   <p>{{ m.date | date: 'd MMM' }} · {{ 'movements.type.' + m.type | transloco }}</p>
                 </ion-label>
                 @if (m.isDeleted) {
-                  <ion-button slot="end" fill="outline" size="small" (click)="restoreMovement(m); $event.stopPropagation()">{{ 'common.restore' | transloco }}</ion-button>
+                  <ion-button slot="end" fill="outline" size="small" (click)="restoreMovement(m); $event.stopPropagation()" [disabled]="!m.canEdit">{{ 'common.restore' | transloco }}</ion-button>
                 } @else if (mine && m.type === 'Reimbursement') {
                   <span slot="end" class="part"><span class="pc-amount">{{ abs(mine) | money }}</span><small>{{ (mine > 0 ? 'movements.paid' : 'movements.received') | transloco }}</small></span>
                 } @else if (mine) {
@@ -127,13 +127,13 @@
           <ion-list inset>
             @for (g of games(); track g.id) {
               <ion-item [routerLink]="g.isDeleted ? null : ['/games', g.id]" [detail]="false" [class.gone]="g.isDeleted">
-                <span slot="start" class="day"><b>{{ g.startedAt | date: 'd' }}</b>{{ g.startedAt | date: 'MMM' }}</span>
+                <span slot="start" class="day"><b>{{ g.date | date: 'd' }}</b>{{ g.date | date: 'MMM' }}</span>
                 <ion-label>
                   <h2 class="concept">{{ g.name }}</h2>
                   <p>{{ 'games.players' | transloco: { n: g.playerCount } }} · {{ 'games.modeShort.' + g.payoutMode | transloco }}</p>
                 </ion-label>
                 @if (g.isDeleted) {
-                  <ion-button slot="end" fill="outline" size="small" (click)="restoreGame(g)">{{ 'common.restore' | transloco }}</ion-button>
+                  <ion-button slot="end" fill="outline" size="small" (click)="restoreGame(g)" [disabled]="!g.canEdit">{{ 'common.restore' | transloco }}</ion-button>
                 } @else {
                   <span slot="end" class="part">
                     <span class="pc-amount">{{ g.potCents | money }}</span>
@@ -160,20 +160,20 @@
         <ion-list inset>
           <ion-list-header>{{ 'tabs.people' | transloco }}</ion-list-header>
           @for (p of members(); track p.id) {
-            <ion-item button [detail]="false" (click)="personMenu(p)">
+            <ion-item [button]="hasMenu(p)" [detail]="false" (click)="personMenu(p)">
               <app-avatar slot="start" [name]="p.name" [size]="42" />
               <ion-label>
                 {{ p.name }}
                 <p>{{ (p.isMe ? 'people.you' : p.isLinked ? 'people.linked' : 'people.notLinked') | transloco }}</p>
               </ion-label>
-              <ion-icon aria-hidden="true" slot="end" name="ellipsis-horizontal" />
+              @if (hasMenu(p)) { <ion-icon aria-hidden="true" slot="end" name="ellipsis-horizontal" /> }
             </ion-item>
           }
           <ion-item button [detail]="false" lines="none" (click)="addPerson()">
             <ion-icon aria-hidden="true" slot="start" name="add" color="primary" /><ion-label color="primary">{{ 'people.add' | transloco }}</ion-label>
           </ion-item>
         </ion-list>
-        <p class="ion-padding-horizontal"><ion-note>{{ 'people.hint' | transloco }}</ion-note></p>
+        <p class="ion-padding-horizontal"><ion-note>{{ (t.canManage ? 'people.hint' : 'people.managedHint') | transloco }}</ion-note></p>
         @if (guests().length) {
           <ion-list inset>
             <ion-item button [detail]="false" [lines]="showGuests() ? 'full' : 'none'" (click)="showGuests.set(!showGuests())" [attr.aria-expanded]="showGuests()">
@@ -182,11 +182,11 @@
             </ion-item>
             @if (showGuests()) {
               @for (p of guests(); track p.id) {
-                <ion-item button [detail]="false" (click)="personMenu(p)">
+                <ion-item [button]="hasMenu(p)" [detail]="false" (click)="personMenu(p)">
                   <app-avatar slot="start" [name]="p.name" [size]="42" />
                   <ion-label>{{ p.name }}</ion-label>
                   @if (p.balanceCents !== 0) { <ion-note slot="end">{{ p.balanceCents | money }}</ion-note> }
-                  <ion-icon aria-hidden="true" slot="end" name="ellipsis-horizontal" />
+                  @if (hasMenu(p)) { <ion-icon aria-hidden="true" slot="end" name="ellipsis-horizontal" /> }
                 </ion-item>
               }
             }
@@ -198,7 +198,7 @@
             @for (p of deletedPeople(); track p.id) {
               <ion-item>
                 <ion-label>{{ p.name }}</ion-label>
-                <ion-button slot="end" fill="outline" (click)="restorePerson(p)">{{ 'common.restore' | transloco }}</ion-button>
+                <ion-button slot="end" fill="outline" (click)="restorePerson(p)" [disabled]="!p.canEdit">{{ 'common.restore' | transloco }}</ion-button>
               </ion-item>
             }
           </ion-list>
@@ -207,12 +207,14 @@
           <ion-item [routerLink]="['/t', t.id, 'profiles']" detail>
             <ion-label>{{ 'settings.profiles' | transloco }} <p>{{ 'settings.profilesHint' | transloco }}</p></ion-label>
           </ion-item>
-          <ion-item [routerLink]="['/t', t.id, 'log']" detail>
+          <ion-item [routerLink]="['/t', t.id, 'log']" detail [lines]="t.canManage ? 'inset' : 'none'">
             <ion-label>{{ 'log.title' | transloco }} <p>{{ 'log.short' | transloco }}</p></ion-label>
           </ion-item>
+          @if (t.canManage) {
           <ion-item button [detail]="false" (click)="rename()"><ion-label>{{ 'settings.rename' | transloco }}</ion-label></ion-item>
           <ion-item button [detail]="false" (click)="regenerate()"><ion-label class="ion-text-wrap">{{ 'settings.regenerate' | transloco }}<p>{{ 'settings.regenerateHint' | transloco }}</p></ion-label></ion-item>
           <ion-item button [detail]="false" lines="none" (click)="deleteTricount()"><ion-label color="danger">{{ 'settings.delete' | transloco }}</ion-label></ion-item>
+          }
         </ion-list>
       }
     }

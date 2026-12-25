@@ -102,6 +102,8 @@ export class PushInviteService {
 
   /** Al abrir la app: si se acepta, este móvil queda listo para las partidas que vengan. */
   async offerAtHome() {
+    // Con el permiso ya dado, se asegura de que el servidor tiene la dirección de este móvil: puede haber cambiado, o haber entrado otra cuenta.
+    if (this.timer.push.state() === 'working') return void this.timer.connectPush();
     if (!(await this.offer('home'))) return;
     if (await this.timer.connectPush()) await this.ui.toast(this.i18n.translate('invite.ready'), 'success', 5000);
   }

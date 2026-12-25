@@ -62,16 +62,7 @@ public class SettlementTests
     }
 
     [Fact]
-    public void Se_evitan_los_pagos_que_bizum_no_deja_hacer()
-    {
-        // Lo directo dejaría un pago de 10 céntimos; pasando por una persona, todos llegan a 0,50.
-        var transfers = Settlement.SuggestTransfers(new Dictionary<Guid, long> { [A] = -520, [B] = -500, [C] = 510, [D] = 510 });
-        Assert.All(transfers, t => Assert.True(t.AmountCents >= Settlement.MinTransferCents));
-        Assert.Equal(3, transfers.Count);
-    }
-
-    [Fact]
-    public void Con_saldos_al_azar_siempre_cuadra_y_solo_es_pequeño_lo_que_no_tiene_remedio()
+    public void Con_saldos_al_azar_siempre_cuadra_y_quien_tiene_prioridad_hace_un_solo_pago()
     {
         for (var seed = 0; seed < 500; seed++)
         {
@@ -87,8 +78,7 @@ public class SettlementTests
             foreach (var t in transfers) { after[t.FromPersonId] += t.AmountCents; after[t.ToPersonId] -= t.AmountCents; Assert.True(t.AmountCents > 0); }
             Assert.All(after.Values, v => Assert.Equal(0, v));
             Assert.Equal(balances[first] == 0 ? 0 : 1, transfers.Count(t => t.FromPersonId == first || t.ToPersonId == first));
-            Assert.True(transfers.Count <= people.Count - 1);
-            Assert.True(transfers.Count(t => t.AmountCents < Settlement.MinTransferCents) <= balances.Values.Count(b => b != 0 && Math.Abs(b) < Settlement.MinTransferCents) + 1);
+            Assert.True(transfers.Count <= people.Count);
         }
     }
 

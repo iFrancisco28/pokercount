@@ -138,6 +138,9 @@ namespace Poker.Api.Data.Migrations
                     b.Property<Guid>("CreatedByPersonId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("Date")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("FinishedAt")
                         .HasColumnType("timestamp with time zone");
 

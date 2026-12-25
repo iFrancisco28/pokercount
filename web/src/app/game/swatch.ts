@@ -7,3 +7,10 @@ const SWATCH: Record<string, string> = {
 export function swatchOf(color: string) {
   return SWATCH[color.trim().toLowerCase()] ?? color;
 }
+
+const MARKS: Record<string, string> = { blanco: '#1a1a1a', blanca: '#1a1a1a', white: '#1a1a1a', negro: '#a3a3a3', negra: '#a3a3a3', black: '#a3a3a3' };
+
+/** Las rayas de la ficha: blancas, salvo en la blanca (negras) y la negra (grises), que si no se confunden. Null = las normales. */
+export function marksOf(color: string): string | null {
+  return MARKS[color.trim().toLowerCase()] ?? null;
+}

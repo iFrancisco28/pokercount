@@ -13,7 +13,7 @@ import { add, checkmarkCircleOutline, chevronDown, chevronUp, ellipsisHorizontal
 import {
   ApiClient, GameSummaryDto, MovementDto, MovementType, PersonDto, TransferDto, TricountDto,
 } from '../api/api-client';
-import { MoneyPipe, balanceColor, money, toCents } from '../core/format';
+import { MoneyPipe, balanceColor, localDate, money, noonOf, toCents } from '../core/format';
 import { Avatar, dealColors } from '../core/avatar';
 import { Cards } from '../core/cards';
 import { PersonPicker } from '../core/person-picker';
@@ -275,6 +275,7 @@ export class TricountPage {
       this.router.navigate(['/games', m.gameId]);
       return;
     }
+    if (!m.canEdit) return void this.ui.toast(this.i18n.translate('movements.notYours'), 'medium', 4000);
     const sorted = [...m.lines].sort((a, b) => a.amountCents - b.amountCents);
     const [from, to] = m.type === MovementType.Debt ? [sorted[0], sorted[1]] : [sorted[1], sorted[0]];
     this.form.set({
@@ -294,7 +295,7 @@ export class TricountPage {
     if (!(cents > 0)) return this.ui.toast(this.i18n.translate('movements.badAmount'), 'warning');
     const req = {
       type: f.type, fromPersonId: f.from, toPersonId: f.to, amountCents: cents,
-      date: new Date(f.date + 'T12:00:00').toISOString(), recordedByPersonId: f.recordedBy || undefined,
+      date: noonOf(f.date), recordedByPersonId: f.recordedBy || undefined,
       description: f.description.trim() || undefined,
     };
     const r = await this.ui.run(f.id ? this.api.updateMovement(this.id(), f.id, req) : this.api.createMovement(this.id(), req));
@@ -342,7 +343,14 @@ export class TricountPage {
   }
 
   // ---------- Personas ----------
+  /** Cada uno, lo suyo; quien lleva el grupo, a cualquiera. */
+  hasMenu(p: PersonDto) {
+    return p.canEdit || !!this.tricount()?.canManage;
+  }
+
   async personMenu(p: PersonDto) {
+    if (!this.hasMenu(p)) return;
+    const manage = !!this.tricount()?.canManage;
     const t = (k: string) => this.i18n.translate(k);
     const button = (key: string, handler: () => void, role?: string) => ({ text: t(key), role, handler });
     const sheet = await this.sheets.create({
@@ -350,8 +358,8 @@ export class TricountPage {
       buttons: [
         ...(p.isGuest ? [button('people.toMember', () => this.setGuest(p, false))] : []),
         button('people.rename', () => this.renamePerson(p)),
-        ...(!p.isMe && !p.isLinked ? [button('people.thisIsMe', () => this.chooseMe(p))] : []),
-        ...(!p.isMe && p.isLinked ? [button('people.unlink', () => this.unlinkPerson(p))] : []),
+        ...(manage && !p.isMe && !p.isLinked ? [button('people.thisIsMe', () => this.chooseMe(p))] : []),
+        ...(manage && !p.isMe && p.isLinked ? [button('people.unlink', () => this.unlinkPerson(p))] : []),
         ...(!p.isGuest && !p.isLinked ? [button('people.toGuest', () => this.setGuest(p, true))] : []),
         ...(!p.isMe ? [button('people.delete', () => this.deletePerson(p), 'destructive')] : []),
         { text: t('common.cancel'), role: 'cancel' },
@@ -432,9 +440,4 @@ export class TricountPage {
     const r = await this.ui.run(this.api.deleteTricount(this.id()), this.i18n.translate('common.deletedRecoverable'));
     if (r !== undefined) this.router.navigate(['/'], { replaceUrl: true });
   }
-}
-
-/** "2026-12-15" en la zona horaria del móvil (toISOString daría la fecha UTC). */
-function localDate(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

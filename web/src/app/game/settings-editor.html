@@ -23,6 +23,9 @@
   <ion-item>
     <ion-input [label]="'game.name' | transloco" labelPlacement="stacked" [value]="s.name" (ionInput)="patch({ name: $any($event.detail.value) })" />
   </ion-item>
+  <ion-item>
+    <ion-input [label]="'game.date' | transloco" labelPlacement="stacked" type="date" [max]="today" [value]="s.date" (ionInput)="setDate($any($event.detail.value))" />
+  </ion-item>
 </ion-list>
 }
 
@@ -99,7 +102,7 @@
     @for (c of s.chips; track $index) {
       <ion-row class="ion-align-items-center">
         <ion-col size="5" style="display:flex;align-items:center">
-          <span class="pc-chip" [style.--chip]="swatch(c.color)"></span>
+          <span class="pc-chip" [style.--chip]="swatch(c.color)" [style.--mark]="marks(c.color)"></span>
           <ion-input class="small" style="text-align:left" [value]="c.color" (ionInput)="setChip($index, { color: $any($event.detail.value) })" />
         </ion-col>
         <ion-col size="3"><ion-input class="small" type="number" inputmode="numeric" [value]="c.value" (ionInput)="setChip($index, { value: +$any($event.detail.value) })" /></ion-col>

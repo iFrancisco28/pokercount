@@ -140,6 +140,8 @@ Con la CLI de Azure (`az login`) y la de GitHub (`gh auth login`), desde la carp
 
 Te pide la cadena de conexión de Neon (sin mostrarla) y el Client ID de Google, y te enseña la suscripción antes de crear nada. El script crea solo un plan **F1** (y se para si no lo es), la web app, las claves VAPID de los avisos push y el acceso de GitHub Actions por OIDC, sin guardar claves de Azure. Desde ese momento, cada push a `main` despliega solo.
 
+Para que alguien pueda cambiarlo todo en sus grupos, pon su correo en el ajuste `Auth__AdminEmail` de la web app en Azure (nunca en el código). Sin él, cada uno cambia solo lo que creó o donde participa.
+
 Después, pásala a Azure en Windows, también gratis: arranca en unos segundos en lugar de 20-45.
 
 ```powershell

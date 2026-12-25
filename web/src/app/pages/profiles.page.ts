@@ -16,6 +16,8 @@ interface Editing {
   kind: ProfileKind;
   name: string;
   settings: GameSettings;
+  /** Los de otros se miran y se duplican, pero no se cambian. */
+  canEdit: boolean;
 }
 
 const SECTION: Record<ProfileKind, Section[]> = { Table: ['chips', 'blinds'], Prizes: ['prizes'] };
@@ -63,10 +65,11 @@ const SECTION: Record<ProfileKind, Section[]> = { Table: ['chips', 'blinds'], Pr
               <ion-toolbar>
                 <ion-buttons slot="start"><ion-button (click)="editing.set(null)">{{ 'common.cancel' | transloco }}</ion-button></ion-buttons>
                 <ion-title>{{ 'profiles.kind.' + e.kind | transloco }}</ion-title>
-                <ion-buttons slot="end"><ion-button strong (click)="save()" [disabled]="!e.name.trim()">{{ 'common.save' | transloco }}</ion-button></ion-buttons>
+                @if (e.canEdit) { <ion-buttons slot="end"><ion-button strong (click)="save()" [disabled]="!e.name.trim()">{{ 'common.save' | transloco }}</ion-button></ion-buttons> }
               </ion-toolbar>
             </ion-header>
             <ion-content>
+              @if (!e.canEdit) { <p class="ion-padding-horizontal"><ion-note>{{ 'profiles.notYours' | transloco }}</ion-note></p> }
               <ion-list inset>
                 <ion-item>
                   <ion-input [label]="'profiles.name' | transloco" labelPlacement="stacked" [value]="e.name" (ionInput)="setName($any($event.detail.value))" />
@@ -77,7 +80,7 @@ const SECTION: Record<ProfileKind, Section[]> = { Table: ['chips', 'blinds'], Pr
               @if (e.id) {
                 <div class="ion-padding-horizontal">
                   <ion-button expand="block" fill="outline" (click)="duplicate(e.id)"><ion-icon aria-hidden="true" slot="start" name="copy-outline" />{{ 'profiles.duplicate' | transloco }}</ion-button>
-                  <ion-button expand="block" fill="clear" color="danger" (click)="remove(e.id)"><ion-icon aria-hidden="true" slot="start" name="trash-outline" />{{ 'profiles.delete' | transloco }}</ion-button>
+                  @if (e.canEdit) { <ion-button expand="block" fill="clear" color="danger" (click)="remove(e.id)"><ion-icon aria-hidden="true" slot="start" name="trash-outline" />{{ 'profiles.delete' | transloco }}</ion-button> }
                 </div>
               }
             </ion-content>
@@ -131,7 +134,7 @@ export class ProfilesPage {
   }
 
   create(kind: ProfileKind) {
-    this.editing.set({ kind, name: '', settings: defaultSettings() });
+    this.editing.set({ kind, name: '', settings: defaultSettings(), canEdit: true });
   }
 
   edit(p: ProfileDto, copy = false) {
@@ -144,7 +147,7 @@ export class ProfilesPage {
       s.payoutMode = p.payoutMode;
       if (p.prizePercents.length) s.prizePercents = [...p.prizePercents];
     }
-    this.editing.set({ id: copy ? undefined : p.id, kind: p.kind, name: copy ? `${p.name} (2)` : p.name, settings: s });
+    this.editing.set({ id: copy ? undefined : p.id, kind: p.kind, name: copy ? `${p.name} (2)` : p.name, settings: s, canEdit: copy || p.canEdit });
   }
 
   duplicate(id: string) {

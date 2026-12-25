@@ -1,13 +1,13 @@
 import { Component, computed, input } from '@angular/core';
 import { BlindLevel, ChipColor } from '../api/api-client';
-import { swatchOf } from './swatch';
+import { marksOf, swatchOf } from './swatch';
 
 /** Las fichas de cada jugador, dibujadas: cuántas de cada color y lo que vale cada una. */
 @Component({
   selector: 'app-chip-row',
   template: `
     @for (c of chips(); track $index) {
-      <span class="mini"><span class="pc-chip" [style.--chip]="swatch(c.color)"></span><b>{{ c.countPerPlayer }}</b><small>{{ c.value }}</small></span>
+      <span class="mini"><span class="pc-chip" [style.--chip]="swatch(c.color)" [style.--mark]="marks(c.color)"></span><b>{{ c.countPerPlayer }}</b><small>{{ c.value }}</small></span>
     }
   `,
   styles: `
@@ -20,6 +20,7 @@ import { swatchOf } from './swatch';
 export class ChipRow {
   readonly chips = input.required<ChipColor[]>();
   swatch = swatchOf;
+  marks = marksOf;
 }
 
 /** Alto de cada nivel, en %; 0 es un descanso. En escala logarítmica, para que se vean también los primeros. */

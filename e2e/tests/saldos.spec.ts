@@ -27,11 +27,15 @@ test('priorizar a alguien: queda a cero con un solo pago', async ({ page }) => {
   await expect(page.locator('.mine-amount')).toContainText('0,00');
 });
 
-test('un pago que Bizum no deja hacer se dice', async ({ page }) => {
+test('las deudas de céntimos se ven tal cual; solo se avisa si es de quien tiene prioridad', async ({ page }) => {
   const me = `centimos-${Date.now()}@test.local`;
   const t = await newTricount(me);
   await api(me, `/api/tricounts/${t.id}/movements`, { type: 'Debt', fromPersonId: t.people[0].id, toPersonId: t.people[1].id, amountCents: 30 });
   await login(page, me);
   await page.goto(`/t/${t.id}`);
+  await expect(page.locator('.transfer')).toContainText('0,30');
+  await expect(page.getByText(/Bizum no deja menos/)).toBeHidden();
+  await api(me, `/api/tricounts/${t.id}/priority`, { personId: t.people[0].id }, 'PUT');
+  await page.reload();
   await expect(page.getByText(/Bizum no deja menos/)).toBeVisible();
 });

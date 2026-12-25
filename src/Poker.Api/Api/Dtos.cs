@@ -7,10 +7,10 @@ namespace Poker.Api.Api;
 public record TricountSummaryDto(Guid Id, string Name, Guid? MyPersonId, string? MyName, long MyBalanceCents, int PeopleCount, bool IsDeleted);
 public record CreateTricountRequest(string Name, string MyName);
 public record RenameRequest(string Name);
-public record PersonDto(Guid Id, string Name, bool IsLinked, bool IsMe, long BalanceCents, bool IsDeleted, bool IsGuest);
+public record PersonDto(Guid Id, string Name, bool IsLinked, bool IsMe, long BalanceCents, bool IsDeleted, bool IsGuest, bool CanEdit);
 public record TransferDto(Guid FromPersonId, Guid ToPersonId, long AmountCents);
 public record TricountDto(Guid Id, string Name, string InviteCode, Guid? MyPersonId, List<PersonDto> People, List<TransferDto> SuggestedTransfers,
-    Guid? PriorityPersonId);
+    Guid? PriorityPersonId, bool CanManage);
 /// <param name="PersonId">Null para que no la tenga nadie.</param>
 public record PriorityRequest(Guid? PersonId);
 /// <param name="IsGuest">Null al editar para no cambiarlo.</param>
@@ -25,7 +25,7 @@ public record JoinRequest(Guid? PersonId, string? NewName);
 // ---------- Movimientos ----------
 public record MovementLineDto(Guid PersonId, long AmountCents);
 public record MovementDto(Guid Id, MovementType Type, string? Description, Guid? GameId, string? GameName, DateTimeOffset Date, DateTimeOffset CreatedAt,
-    Guid? RecordedByPersonId, bool IsDeleted, List<MovementLineDto> Lines);
+    Guid? RecordedByPersonId, bool IsDeleted, List<MovementLineDto> Lines, bool CanEdit);
 /// <summary>Deuda: From debe a To. Reembolso: From paga a To.</summary>
 public record MovementRequest(MovementType Type, Guid FromPersonId, Guid ToPersonId, long AmountCents, DateTimeOffset? Date, Guid? RecordedByPersonId, string? Description = null);
 
@@ -35,18 +35,19 @@ public record AuditEntryDto(long Id, DateTimeOffset At, Guid? PersonId, string? 
     AuditAction Action, string? Before, string? After);
 
 // ---------- Perfiles ----------
-public record ProfileDto(Guid Id, ProfileKind Kind, string Name, List<ChipColor> Chips, List<BlindLevel> Levels, PayoutMode PayoutMode, List<int> PrizePercents);
+public record ProfileDto(Guid Id, ProfileKind Kind, string Name, List<ChipColor> Chips, List<BlindLevel> Levels, PayoutMode PayoutMode, List<int> PrizePercents, bool CanEdit);
 public record ProfileRequest(ProfileKind Kind, string Name, List<ChipColor>? Chips, List<BlindLevel>? Levels, PayoutMode? PayoutMode, List<int>? PrizePercents);
 public record GenerateBlindsRequest(long StartBig, double Factor, int Minutes, int Count, bool WithAnte, int BreakEvery, int BreakMinutes);
 
 // ---------- Partidas ----------
-public record GameSummaryDto(Guid Id, string Name, GameStatus Status, PayoutMode PayoutMode, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt,
-    int PlayerCount, long PotCents, bool IsDeleted);
+public record GameSummaryDto(Guid Id, string Name, GameStatus Status, PayoutMode PayoutMode, DateTimeOffset Date, DateTimeOffset? FinishedAt,
+    int PlayerCount, long PotCents, bool IsDeleted, bool CanEdit);
 public record CreateGameRequest(string Name, List<Guid> PlayerPersonIds, PayoutMode PayoutMode, long BuyInCents, long RebuyCents,
-    List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents);
+    List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents, DateTimeOffset? Date = null);
+/// <param name="Date">El día de la partida. Null para no cambiarlo.</param>
 /// <param name="Revision">La que tenía la partida al abrir los ajustes: si ha cambiado, no se pisa.</param>
 public record GameSettingsRequest(string Name, PayoutMode PayoutMode, long BuyInCents, long RebuyCents,
-    List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents, int? Revision = null);
+    List<ChipColor> Chips, List<BlindLevel> Levels, List<int>? PrizePercents, int? Revision = null, DateTimeOffset? Date = null);
 public record RevisionDto(int Revision);
 public record GamePlayerDto(Guid PersonId, string Name, int Rebuys, long? FinalChips, List<int> FinalChipCounts, int? OutOrder, int? Position, long PaidInCents,
     long? PayoutCents, long? NetCents);
@@ -55,8 +56,8 @@ public record ClockDto(int LevelIndex, double ElapsedSeconds, double? RemainingS
 public record GameDto(Guid Id, Guid TricountId, string Name, GameStatus Status, PayoutMode PayoutMode, long BuyInCents, long RebuyCents,
     List<ChipColor> Chips, List<BlindLevel> Levels, List<int> PrizePercents, long StartingStack, long PotCents, long ExpectedChips,
     double ChipValueCents, long RebuyChips, bool AcceptChipMismatch,
-    DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, Guid? MovementId, List<GamePlayerDto> Players, ClockDto Clock,
-    int ActiveTimerDevices, bool IsDeleted, int Revision);
+    DateTimeOffset StartedAt, DateTimeOffset Date, DateTimeOffset? FinishedAt, Guid? MovementId, List<GamePlayerDto> Players, ClockDto Clock,
+    int ActiveTimerDevices, bool IsDeleted, int Revision, bool CanEdit);
 public record AddPlayerRequest(Guid PersonId);
 public record EditPlayerRequest(int Rebuys, long? FinalChips, int? OutOrder, List<int>? ChipCounts = null);
 public record RebuyRequest(int Delta);

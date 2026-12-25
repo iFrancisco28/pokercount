@@ -1,3 +1,4 @@
+using Poker.Api.Timer;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -15,6 +16,10 @@ public class ApiFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17-alpine").Build();
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
+    /// <summary>Quien puede tocarlo todo en sus grupos.</summary>
+    public const string AdminEmail = "admin@test.local";
+    /// <summary>Apunta los avisos en vez de mandarlos.</summary>
+    public FakePush Push { get; } = new();
     public string ConnectionString => _db.GetConnectionString();
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
@@ -28,6 +33,8 @@ public class ApiFixture : IAsyncLifetime
             b.UseSetting("ConnectionStrings:Db", _db.GetConnectionString());
             b.UseSetting("Auth:DevMode", "true");
             b.UseSetting("Timer:Enabled", "false");
+            b.UseSetting("Auth:AdminEmail", AdminEmail);
+            b.ConfigureServices(s => s.AddSingleton<IPushSender>(Push));
         });
         await Factory.Services.GetRequiredService<DatabaseSetup>().Ready; // aplica las migraciones
     }
@@ -80,5 +87,16 @@ public static class HttpExtensions
         var body = await response.Content.ReadAsStringAsync();
         Assert.True((int)response.StatusCode == status, $"Esperaba {status} y llegó {(int)response.StatusCode}: {body}");
         return body;
+    }
+}
+
+public class FakePush : IPushSender
+{
+    public System.Collections.Concurrent.ConcurrentQueue<(string To, PushMessage Message)> Sent { get; } = [];
+    public string? PublicKey => "test";
+    public Task<PushResult> Send(Poker.Api.Domain.Device device, PushMessage message, CancellationToken ct)
+    {
+        Sent.Enqueue((device.AccountEmail, message));
+        return Task.FromResult(PushResult.Sent);
     }
 }

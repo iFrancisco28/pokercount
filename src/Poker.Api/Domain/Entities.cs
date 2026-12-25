@@ -124,6 +124,8 @@ public class Game : ITricountScoped, ISoftDeletable
     public List<BlindLevel> Levels { get; set; } = [];
     public List<int> PrizePercents { get; set; } = [];
     public DateTimeOffset StartedAt { get; set; } = DateTimeOffset.UtcNow;
+    /// <summary>El día que se pone a mano, si no es el que se empezó (una noche que se apunta más tarde). Aparte de StartedAt, que mueve el reloj.</summary>
+    public DateTimeOffset? Date { get; set; }
     public List<PausePeriod> Pauses { get; set; } = [];
     public DateTimeOffset? FinishedAt { get; set; }
     /// <summary>En cash: se cerró aceptando un recuento de fichas que no cuadra (se reparte en proporción).</summary>
@@ -135,6 +137,7 @@ public class Game : ITricountScoped, ISoftDeletable
     public bool IsDeleted { get; set; }
     public List<GamePlayer> Players { get; set; } = [];
 
+    public DateTimeOffset PlayedOn => Date ?? StartedAt;
     public long StartingStack => Chips.Sum(c => c.Value * c.CountPerPlayer);
 }
 

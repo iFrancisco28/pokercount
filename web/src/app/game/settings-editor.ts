@@ -9,10 +9,10 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import { addCircleOutline, chevronUp, closeCircleOutline, createOutline, flashOutline, saveOutline, warningOutline } from 'ionicons/icons';
 import { ApiClient, BlindLevel, ChipColor, PayoutMode, ProfileDto, ProfileKind } from '../api/api-client';
-import { money, toCents } from '../core/format';
+import { localDate, money, toCents } from '../core/format';
 import { Ui } from '../core/ui.service';
 import { BlindStairs, ChipRow } from './summaries';
-import { swatchOf } from './swatch';
+import { marksOf, swatchOf } from './swatch';
 import { levelsText } from './describe-change';
 import { blindsFor, fits } from './blinds';
 
@@ -22,6 +22,8 @@ const NEW = 'new';
 /** Todo lo que se puede personalizar de una partida. Los importes van en texto (euros) mientras se editan. */
 export interface GameSettings {
   name: string;
+  /** "2026-12-15" */
+  date: string;
   payoutMode: PayoutMode;
   buyIn: string;
   rebuy: string;
@@ -30,10 +32,13 @@ export interface GameSettings {
   prizePercents: number[];
 }
 
+const nameFor = (day: string) => `Partida ${Number(day.slice(8))}/${Number(day.slice(5, 7))}`;
+
 export function defaultSettings(): GameSettings {
   const d = new Date();
   return {
-    name: `Partida ${d.getDate()}/${d.getMonth() + 1}`,
+    name: nameFor(localDate(d)),
+    date: localDate(d),
     payoutMode: PayoutMode.Cash,
     buyIn: '10',
     rebuy: '10',
@@ -209,7 +214,17 @@ export class SettingsEditor {
     return this.profiles().filter((p) => p.kind === kind);
   }
 
+  today = localDate(new Date());
+
+  /** El nombre que se puso solo ("Partida 25/12") acompaña a la fecha; el escrito a mano, no. */
+  setDate(date: string) {
+    if (!date) return;
+    const s = this.settings();
+    this.patch({ date, name: s.name === nameFor(s.date) ? nameFor(date) : s.name });
+  }
+
   swatch = swatchOf;
+  marks = marksOf;
 
   /** Mientras el rebuy cueste lo mismo que el buy-in, lo sigue. */
   setBuyIn(buyIn: string) {

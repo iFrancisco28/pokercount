@@ -46,32 +46,34 @@ public static class TricountEndpoints
 
         g.MapPut("/{id:guid}", async (Guid id, RenameRequest req, AppDbContext db, Access access) =>
         {
-            await access.Member(id);
+            await access.Manager(id);
             var t = await db.Tricounts.FirstAsync(t => t.Id == id);
             t.Name = Clean(req.Name, 100, "nombre del grupo");
             await db.SaveChangesAsync();
             return await Detail(db, access, id);
         }).WithName("RenameTricount");
 
-        g.MapDelete("/{id:guid}", async (Guid id, AppDbContext db, Access access) =>
+        g.MapDelete("/{id:guid}", async (Guid id, AppDbContext db, Access access, ChangeNotifier notify) =>
         {
-            await access.Member(id);
+            await access.Manager(id);
             (await db.Tricounts.FirstAsync(t => t.Id == id)).IsDeleted = true;
             await db.SaveChangesAsync();
+            await notify.Group(id, "borrado", "Se puede recuperar desde la lista de grupos.");
             return Results.NoContent();
         }).WithName("DeleteTricount");
 
-        g.MapPost("/{id:guid}/restore", async (Guid id, AppDbContext db, Access access) =>
+        g.MapPost("/{id:guid}/restore", async (Guid id, AppDbContext db, Access access, ChangeNotifier notify) =>
         {
-            await access.Member(id, includeDeletedTricount: true);
+            await access.Manager(id, includeDeletedTricount: true);
             (await db.Tricounts.IgnoreQueryFilters().FirstAsync(t => t.Id == id)).IsDeleted = false;
             await db.SaveChangesAsync();
+            await notify.Group(id, "recuperado", "Vuelve a estar en tu lista.");
             return await Detail(db, access, id);
         }).WithName("RestoreTricount");
 
         g.MapPost("/{id:guid}/invite", async (Guid id, AppDbContext db, Access access) =>
         {
-            await access.Member(id);
+            await access.Manager(id);
             (await db.Tricounts.FirstAsync(t => t.Id == id)).InviteCode = NewInviteCode();
             await db.SaveChangesAsync();
             return await Detail(db, access, id);
@@ -103,8 +105,9 @@ public static class TricountEndpoints
 
         g.MapPut("/{id:guid}/people/{personId:guid}", async (Guid id, Guid personId, PersonRequest req, AppDbContext db, Access access) =>
         {
-            await access.Member(id);
+            var rights = await access.Rights(id);
             var person = await access.PersonIn(id, personId);
+            EnsureEditable(rights, person);
             person.Name = Clean(req.Name, 60, "nombre");
             if (req.IsGuest == true && person.AccountEmail is not null) throw new DomainException("Entra con su cuenta: quítasela antes de dejarla como invitada.");
             person.IsGuest = req.IsGuest ?? person.IsGuest;
@@ -114,8 +117,9 @@ public static class TricountEndpoints
 
         g.MapDelete("/{id:guid}/people/{personId:guid}", async (Guid id, Guid personId, AppDbContext db, Access access) =>
         {
-            await access.Member(id);
+            var rights = await access.Rights(id);
             var person = await access.PersonIn(id, personId);
+            EnsureEditable(rights, person);
             var balance = await ActiveLines(db).Where(l => l.PersonId == personId).SumAsync(l => l.AmountCents);
             if (balance != 0) throw new DomainException("Solo se puede borrar a alguien con el saldo a cero.");
             if (await db.GamePlayers.AnyAsync(p => p.PersonId == personId && db.Games.Any(g => g.Id == p.GameId && g.Status != GameStatus.Finished)))
@@ -128,9 +132,10 @@ public static class TricountEndpoints
 
         g.MapPost("/{id:guid}/people/{personId:guid}/restore", async (Guid id, Guid personId, AppDbContext db, Access access) =>
         {
-            await access.Member(id);
+            var rights = await access.Rights(id);
             var person = await db.People.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Id == personId && p.TricountId == id)
                          ?? throw new NotFoundException("No existe esa persona.");
+            EnsureEditable(rights, person);
             person.IsDeleted = false;
             await db.SaveChangesAsync();
             return await Detail(db, access, id);
@@ -139,7 +144,7 @@ public static class TricountEndpoints
         // Quitar la cuenta de una persona: alguien eligió la que no era, o ya no tiene que entrar. Sus deudas y partidas se quedan.
         g.MapPost("/{id:guid}/people/{personId:guid}/unlink", async (Guid id, Guid personId, AppDbContext db, Access access) =>
         {
-            var me = await access.Member(id);
+            var me = await access.Manager(id);
             var person = await access.PersonIn(id, personId);
             if (person.Id == me.Id) throw new DomainException("Esa persona eres tú. Para salir del grupo, elige antes otra persona o borra tu cuenta.");
             person.AccountEmail = null;
@@ -150,7 +155,7 @@ public static class TricountEndpoints
         // Cambiar quién eres en este tricount.
         g.MapPost("/{id:guid}/me", async (Guid id, ChooseMeRequest req, AppDbContext db, Access access) =>
         {
-            var me = await access.Member(id);
+            var me = await access.Manager(id);
             var target = await access.PersonIn(id, req.PersonId);
             if (target.Id == me.Id) return await Detail(db, access, id);
             if (target.AccountEmail is not null) throw new DomainException("Esa persona ya está vinculada a otra cuenta.");
@@ -207,7 +212,8 @@ public static class TricountEndpoints
 
     internal static async Task<TricountDto> Detail(AppDbContext db, Access access, Guid id)
     {
-        var me = await access.Member(id);
+        var rights = await access.Rights(id);
+        var me = rights.Me;
         var t = await db.Tricounts.FirstAsync(t => t.Id == id);
         var people = await db.People.IgnoreQueryFilters().Where(p => p.TricountId == id).OrderBy(p => p.Name).ToListAsync();
         var lines = await ActiveLines(db).Where(l => l.TricountId == id).ToListAsync();
@@ -215,8 +221,13 @@ public static class TricountEndpoints
         var transfers = Settlement.SuggestTransfers(balances, t.PriorityPersonId)
             .Select(x => new TransferDto(x.FromPersonId, x.ToPersonId, x.AmountCents)).ToList();
         return new TricountDto(t.Id, t.Name, t.InviteCode, me.Id,
-            people.Select(p => new PersonDto(p.Id, p.Name, p.AccountEmail is not null, p.Id == me.Id, balances[p.Id], p.IsDeleted, p.IsGuest)).ToList(),
-            transfers, t.PriorityPersonId);
+            people.Select(p => new PersonDto(p.Id, p.Name, p.AccountEmail is not null, p.Id == me.Id, balances[p.Id], p.IsDeleted, p.IsGuest, rights.CanEdit(p))).ToList(),
+            transfers, t.PriorityPersonId, rights.Manages);
+    }
+
+    private static void EnsureEditable(Rights rights, Person p)
+    {
+        if (!rights.CanEdit(p)) throw new ForbiddenException("A esta persona solo la puede cambiar ella misma o quien creó el grupo.");
     }
 
     internal static string Clean(string? value, int max, string what)

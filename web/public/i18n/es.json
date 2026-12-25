@@ -108,7 +108,8 @@
     "conceptHint": "Cena del sábado, gasolina...",
     "delete": "Borrar movimiento",
     "paid": "pagado",
-    "received": "cobrado"
+    "received": "cobrado",
+    "notYours": "Solo lo pueden cambiar quien lo apuntó y las personas que salen en él."
   },
   "people": {
     "add": "Añadir persona",
@@ -131,7 +132,8 @@
     "guests": "Invitados ({{n}})",
     "guestHint": "Juegan sin ser del grupo: salen en sus partidas y en los saldos hasta que están en paz.",
     "toMember": "Hacer del grupo",
-    "toGuest": "Dejar como invitado"
+    "toGuest": "Dejar como invitado",
+    "managedHint": "Se añaden solo con el nombre; cada uno se vincula al abrir el enlace. Si elegiste a quien no eras, díselo a quien creó el grupo."
   },
   "games": {
     "new": "Nueva partida",
@@ -278,7 +280,9 @@
     "whoPlays": "¿Quién juega?",
     "pointsN": "{{n}} puntos",
     "badFit": "Estas ciegas no van bien con las fichas",
-    "fitBlinds": "Toca para ajustarlas: se podrán pagar y se empezará con unas 100 ciegas grandes"
+    "fitBlinds": "Toca para ajustarlas: se podrán pagar y se empezará con unas 100 ciegas grandes",
+    "readOnly": "Solo la pueden cambiar quien la creó y quienes la juegan.",
+    "date": "Fecha"
   },
   "timer": {
     "onThisPhone": "Temporizador en este móvil",
@@ -342,7 +346,8 @@
     "delete": "Borrar perfil",
     "deleteQ": "¿Borrar «{{name}}»? Las partidas que lo usaron no cambian.",
     "deleted": "Perfil borrado",
-    "newOne": "Nuevo perfil"
+    "newOne": "Nuevo perfil",
+    "notYours": "Este perfil es de otra persona: duplícalo para cambiarlo a tu gusto."
   },
   "log": {
     "hint": "Todo cambio queda aquí y no se puede editar ni borrar.",
@@ -392,7 +397,8 @@
     "startingStack": "Stack inicial",
     "zero": "Poner a 0",
     "less": "Una {{color}} menos",
-    "more": "Una {{color}} más"
+    "more": "Una {{color}} más",
+    "rest": "Poner el resto: {{n}} puntos · {{v}}"
   },
   "connection": {
     "waking": "Conectando con el servidor…",
@@ -441,17 +447,17 @@
     "sampleTitle": "Ciegas 100/200",
     "sampleBody": "Nivel 4 de 10 · Después: 150/300",
     "now": "ahora",
-    "title": "Las ciegas nuevas, sin desbloquear el móvil",
-    "text": "Te llega un aviso cada vez que suben. Solo durante tus partidas, sin publicidad, y lo quitas cuando quieras.",
+    "title": "Las ciegas y tus cuentas, sin desbloquear el móvil",
+    "text": "Te llega un aviso cuando suben las ciegas en tus partidas y cuando alguien apunta o cambia algo tuyo. Sin publicidad, y lo quitas cuando quieras.",
     "accept": "Activar avisos",
     "browserAsks": "El navegador te preguntará ahora: pulsa Permitir.",
     "later": "Ahora no",
-    "installTitle": "Instala PokerCount y te avisa de las ciegas",
+    "installTitle": "Instala PokerCount para recibir los avisos",
     "step1": "Abre esta web en Safari y toca Compartir.",
     "step2": "Elige «Añadir a pantalla de inicio».",
     "step3": "Ábrela desde el icono nuevo y activa los avisos.",
     "understood": "Entendido",
-    "ready": "Listo: verás las ciegas en tus próximas partidas.",
+    "ready": "Listo: te llegarán las ciegas y los cambios en tus cuentas.",
     "readyGame": "Listo: aquí verás cada subida de ciegas."
   }
 }

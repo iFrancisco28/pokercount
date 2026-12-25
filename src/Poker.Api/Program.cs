@@ -34,6 +34,7 @@ services.AddDbContext<AppDbContext>((sp, o) => o
 services.AddSingleton<DatabaseSetup>();
 services.AddScoped<Access>();
 services.AddScoped<GameService>();
+services.AddScoped<ChangeNotifier>();
 services.AddSingleton<TimerSignal>();
 services.AddSingleton<KeepAwake>();
 services.AddSingleton(config.GetSection("Push").Get<PushOptions>() ?? new PushOptions());
