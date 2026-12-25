@@ -7,7 +7,7 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **Todo se compila y se prueba dentro de Docker** (`scripts/test-in-docker.sh`, `scripts/web.sh`, `scripts/gen-client.sh`). En tu PC está activado *Smart App Control* de Windows, que bloquea al azar las DLL recién compiladas (los tests de .NET) y otros programas sin firma. Pediste no tener que tocarlo, así que nada depende de ejecutar en Windows lo que se compila. Visual Studio puede seguir editando y compilando, pero los tests pueden fallar con "Una directiva de Control de aplicaciones bloqueó este archivo"; si pasa, usa el script.
 - **.NET 10** (LTS) y **Angular 22 + Ionic 9**. Ya existe .NET 11, pero es de soporte corto y acaba a la vez que .NET 10 (noviembre de 2028), así que se queda la LTS.
 - La app se llama **PokerCount** (el código interno sigue en `Poker.Api`).
-- **Git local** en la rama `main` con commits pequeños. Aún **no hay repositorio en GitHub**: crearlo y subirlo es publicar, y necesita tu sesión de GitHub (ver README → "Subir a GitHub").
+- **Repositorio público en GitHub** (`iFrancisco28/pokercount`): cada cambio va en una rama, pasa las pruebas y, al unirlo a `main`, se publica solo en Azure.
 
 ## Servidor
 
@@ -53,13 +53,15 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 
 - **Programador en el servidor** (`TimerScheduler`): duerme hasta el siguiente cambio de nivel de las partidas con algún móvil activo (como mucho 4 min mientras quede algún cambio de nivel, para que el servidor gratuito no se duerma) y se despierta antes si algo cambia (pausa, ciegas, aviso de vida). No guarda estado en memoria: tras un reinicio lo recalcula todo desde la base de datos. Para no repetir avisos guarda en la partida el último nivel avisado.
 - **Un móvil cuenta como activo** desde que enciende el temporizador hasta que lo apaga, aunque lleve rato callado: con el móvil bloqueado, el navegador congela la página y no puede dar señales.
-- **La pista de audio** sigue tu especificación: WAV de 8 bits, mono, a **8 kHz hasta 1 hora y 4 kHz si es más larga**, reproducido con un `<audio>` de HTML5 desde un Blob URL, con `navigator.audioSession.type = 'playback'` y Media Session (título con el nivel y las ciegas, y controles de reproducir y pausar en la pantalla de bloqueo; saltar está desactivado para no descuadrar los pitidos). Sin Web Audio, sin `setTimeout` para los pitidos y sin Wake Lock. Como mucho 4 h 15 min por pista (unos 61 MB); al acabarse se construye otra. El pitido dura 2,2 s, son dos tonos suaves (do-mi) y sube y baja sin golpes. Cuando la pista se acaba, o cambia la versión del reloj (pausa, ciegas, salto de nivel), se pide el estado y se construye otra.
-- **El permiso de avisos se pide en el mismo toque** que enciende el temporizador (los navegadores lo exigen) y no lo bloquea: sin avisos, el sonido funciona igual. «Probar» manda uno a los 8 segundos, para bloquear el móvil y verlo.
+- **La pista de audio** sigue tu especificación: WAV de 8 bits, mono, a **8 kHz hasta 1 hora y 4 kHz si es más larga**, reproducido con un `<audio>` de HTML5 desde un Blob URL, con `navigator.audioSession.type = 'playback'` y Media Session. El reproductor que enseña el móvil no se puede ocultar desde una web: lleva un título neutro y su botón de pausa no hace nada, para que nadie deje la mesa sin pitidos sin querer.
+- **Los avisos se ofrecen solos**, al abrir la app con algún grupo y al entrar en una partida en marcha. Primero sale una ventana nuestra, que enseña cómo se ve un aviso, y su botón abre la pregunta del navegador: iPhone y Firefox ignoran la pregunta si no viene de un toque, y si alguien la rechaza no se puede repetir. Tras un «Ahora no» se espera 12 horas en las partidas y 3 días al abrir la app. En un iPhone sin instalar, la ventana explica cómo instalarla.
+- **Con el permiso dado, quien juega recibe las ciegas sin tocar nada**: al abrir la partida, su móvil queda en «Solo avisos, sin pitido», para que no piten todos a la vez. Si lo apaga a mano, en esa partida no se vuelve a encender solo. «Probar» manda un aviso a los 8 segundos, para bloquear el móvil y verlo.
+- **El pitido va por el volumen multimedia**: una web no puede elegir el de alarma ni leer o cambiar el volumen; para eso haría falta una app nativa. Por eso se recuerda subirlo al encender el sonido, hay un botón «Oír pitido» para ajustarlo y el pitido se genera más fuerte que antes (amplitud del 90 % en vez del 55 %).
 - **La batería** se lee al activar y al desactivar donde el navegador lo permite (Android/Chrome); en iPhone hay que apuntarla a mano.
 
 ## Web
 
-- **Ionic en modo iOS** en todas las plataformas, para que se vea igual en iPhone y Android, con tema oscuro o claro según el sistema y verde tapete como color principal.
+- **Ionic en modo iOS** en todas las plataformas, para que se vea igual en iPhone y Android, siempre con el tema oscuro de tapete verde.
 - **Textos con Transloco** en `web/public/i18n/es.json`, con `en.json` ya traducido. `npm run check:i18n` comprueba que no falte ninguna clave.
 - **Cliente de la API generado por NSwag** (`web/src/app/api/api-client.ts`, con `scripts/gen-client.sh`). Los enums viajan como texto.
 - **La partida abierta se pone al día sola** cada 8 s: solo pregunta el número de versión, y la pide entera si ha cambiado. La cuenta atrás avanza en el móvil con la misma fórmula que el servidor.

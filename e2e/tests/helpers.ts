@@ -13,8 +13,10 @@ export async function api<T = any>(email: string, path: string, body?: unknown, 
 }
 
 /** Entra en modo desarrollo, sin pasar por el formulario. */
-export async function login(page: Page, email: string) {
+export async function login(page: Page, email: string, { invite = false } = {}) {
   await page.goto('/privacidad');
+  // La ventana que ofrece los avisos tiene su propia prueba; en las demás taparía la pantalla.
+  if (!invite) await page.evaluate(() => localStorage.setItem('poker.pushAsked', String(Date.now())));
   await page.evaluate((e) => localStorage.setItem('poker.user', JSON.stringify({ kind: 'dev', email: e, name: 'Fran' })), email);
   await page.goto('/');
   await expect(page.getByText('Hola, Fran')).toBeVisible();

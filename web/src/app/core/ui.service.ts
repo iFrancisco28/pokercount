@@ -11,8 +11,10 @@ export class Ui {
   private alerts = inject(AlertController);
   private modals = inject(ModalController);
 
-  async toast(message: string, color: 'success' | 'danger' | 'warning' | 'medium' = 'medium', duration = 2500) {
-    const t = await this.toasts.create({ message, color, duration, position: 'top' });
+  async toast(message: string, color: 'success' | 'danger' | 'warning' | 'medium' = 'medium', duration = 2500, action?: { text: string; run: () => void }) {
+    // El botón no cierra el mensaje: así se puede pulsar varias veces.
+    const buttons = action ? [{ text: action.text, handler: () => (action.run(), false) }] : undefined;
+    const t = await this.toasts.create({ message, color, duration, position: 'top', buttons });
     await t.present();
   }
 

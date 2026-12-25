@@ -271,7 +271,7 @@
     "onThisPhone": "Timer on this phone",
     "tapToResume": "The track is stopped. Tap here to make it play again.",
     "noneActive": "Turn it on to hear level changes and see the blinds with the phone locked. Nobody has it on yet.",
-    "activeCount": "{{n}} phone(s) with the timer on.",
+    "activeCount": "{{n}} phones get the blinds of this game.",
     "battery": "Battery: {{start}}% at start, {{now}}% now.",
     "hint": "Turn it on to hear level changes and see the blinds with the phone locked.",
     "error": "The timer could not be turned on.",
@@ -297,7 +297,14 @@
     "pushEnable": "Turn on",
     "pushTesting": "Lock your phone now: the alert arrives in {{n}} seconds.",
     "pushSent": "Alert sent. If you did not see it, check in your phone settings that browser notifications are allowed and shown on the lock screen.",
-    "pushFailed": "The alert could not be sent. Try again."
+    "pushFailed": "The alert could not be sent. Try again.",
+    "volumeToast": "Turn up the media volume (the music one): the beep uses it.",
+    "beepTry": "Hear beep",
+    "volume": "Turn up the media volume",
+    "volumeDetail": "The beep uses the music volume, not the alarm or call one. It sounds even with the phone on silent.",
+    "silent": "Notices only, no beep",
+    "silentDetail": "One beeping phone per table is enough.",
+    "addSound": "Add sound"
   },
   "profiles": {
     "load": "Load profile",
@@ -410,5 +417,22 @@
     "logoutAllHint": "If you lost one or signed in on someone else’s.",
     "logoutAllQ": "You will have to sign in again on every phone, this one included. Blind alerts stop on all of them.",
     "logoutAllYes": "Sign out all"
+  },
+  "invite": {
+    "sampleTitle": "Blinds 100/200",
+    "sampleBody": "Level 4 of 10 · Next: 150/300",
+    "now": "now",
+    "title": "See the new blinds without unlocking your phone",
+    "text": "You get a notice every time they go up. Only during your games, no ads, and you can turn it off anytime.",
+    "accept": "Turn on notices",
+    "browserAsks": "Your browser will ask now: tap Allow.",
+    "later": "Not now",
+    "installTitle": "Install PokerCount to get blinds notices",
+    "step1": "Open this site in Safari and tap Share.",
+    "step2": "Choose “Add to Home Screen”.",
+    "step3": "Open it from the new icon and turn on notices.",
+    "understood": "Got it",
+    "ready": "Done: you will see the blinds in your next games.",
+    "readyGame": "Done: you will see every blinds change here."
   }
 }

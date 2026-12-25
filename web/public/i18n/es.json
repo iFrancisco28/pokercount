@@ -271,7 +271,7 @@
     "onThisPhone": "Temporizador en este móvil",
     "tapToResume": "La pista está parada. Toca aquí para que vuelva a sonar.",
     "noneActive": "Actívalo para oír los cambios de nivel y ver las ciegas con el móvil bloqueado. Ahora no lo tiene nadie.",
-    "activeCount": "{{n}} móvil(es) con el temporizador activo.",
+    "activeCount": "{{n}} móviles reciben las ciegas de esta partida.",
     "battery": "Batería: {{start}} % al empezar, {{now}} % ahora.",
     "hint": "Actívalo para oír los cambios de nivel y ver las ciegas con el móvil bloqueado.",
     "error": "No se pudo activar el temporizador.",
@@ -297,7 +297,14 @@
     "pushEnable": "Activar",
     "pushTesting": "Bloquea el móvil ahora: el aviso llega en {{n}} segundos.",
     "pushSent": "Aviso enviado. Si no te ha salido, mira en los ajustes del móvil que las notificaciones del navegador estén permitidas y se vean en la pantalla bloqueada.",
-    "pushFailed": "No se ha podido enviar el aviso. Prueba otra vez."
+    "pushFailed": "No se ha podido enviar el aviso. Prueba otra vez.",
+    "volumeToast": "Sube el volumen multimedia (el de la música): el pitido suena por ahí.",
+    "beepTry": "Oír pitido",
+    "volume": "Sube el volumen multimedia",
+    "volumeDetail": "El pitido usa el de la música, no el de alarma ni el de llamada. Suena aunque el móvil esté en silencio.",
+    "silent": "Solo avisos, sin pitido",
+    "silentDetail": "Basta con que pite un móvil en la mesa.",
+    "addSound": "Poner sonido"
   },
   "profiles": {
     "load": "Cargar perfil",
@@ -410,5 +417,22 @@
     "logoutAllHint": "Si has perdido uno o entraste en el de otra persona.",
     "logoutAllQ": "Tendrás que volver a entrar en cada móvil, también en este. Los avisos de ciegas se apagan en todos.",
     "logoutAllYes": "Cerrar todas"
+  },
+  "invite": {
+    "sampleTitle": "Ciegas 100/200",
+    "sampleBody": "Nivel 4 de 10 · Después: 150/300",
+    "now": "ahora",
+    "title": "Las ciegas nuevas, sin desbloquear el móvil",
+    "text": "Te llega un aviso cada vez que suben. Solo durante tus partidas, sin publicidad, y lo quitas cuando quieras.",
+    "accept": "Activar avisos",
+    "browserAsks": "El navegador te preguntará ahora: pulsa Permitir.",
+    "later": "Ahora no",
+    "installTitle": "Instala PokerCount y te avisa de las ciegas",
+    "step1": "Abre esta web en Safari y toca Compartir.",
+    "step2": "Elige «Añadir a pantalla de inicio».",
+    "step3": "Ábrela desde el icono nuevo y activa los avisos.",
+    "understood": "Entendido",
+    "ready": "Listo: verás las ciegas en tus próximas partidas.",
+    "readyGame": "Listo: aquí verás cada subida de ciegas."
   }
 }

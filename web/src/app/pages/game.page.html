@@ -84,7 +84,20 @@
             {{ 'timer.onThisPhone' | transloco }}
           </ion-toggle>
         </ion-item>
-        @if (isMineActive() && !timer.playing()) {
+        @if (isMineActive() && timer.silent()) {
+          <ion-item>
+            <ion-icon aria-hidden="true" slot="start" name="volume-mute-outline" />
+            <ion-label class="ion-text-wrap">{{ 'timer.silent' | transloco }}<p>{{ 'timer.silentDetail' | transloco }}</p></ion-label>
+            <ion-button slot="end" size="small" fill="outline" (click)="toggleTimer(true)">{{ 'timer.addSound' | transloco }}</ion-button>
+          </ion-item>
+        } @else if (isMineActive()) {
+          <ion-item>
+            <ion-icon aria-hidden="true" slot="start" name="musical-notes-outline" />
+            <ion-label class="ion-text-wrap">{{ 'timer.volume' | transloco }}<p>{{ 'timer.volumeDetail' | transloco }}</p></ion-label>
+            <ion-button slot="end" size="small" fill="outline" (click)="timer.testBeep()">{{ 'timer.beepTry' | transloco }}</ion-button>
+          </ion-item>
+        }
+        @if (isMineActive() && !timer.silent() && !timer.playing()) {
           <ion-item color="warning" button (click)="resumeTrack()">
             <ion-icon aria-hidden="true" slot="start" name="warning-outline" /><ion-label class="ion-text-wrap">{{ 'timer.tapToResume' | transloco }}</ion-label>
           </ion-item>

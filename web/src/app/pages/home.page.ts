@@ -15,6 +15,7 @@ import { Cards } from '../core/cards';
 import { onVisible } from '../core/live';
 import { LoadError } from '../core/load-error';
 import { Ui } from '../core/ui.service';
+import { PushInviteService } from '../timer/push-invite';
 
 @Component({
   selector: 'app-home',
@@ -121,6 +122,7 @@ export class HomePage {
   private ui = inject(Ui);
   private router = inject(Router);
   private i18n = inject(TranslocoService);
+  private invite = inject(PushInviteService);
 
   tricounts = signal<TricountSummaryDto[]>([]);
   deleted = signal<TricountSummaryDto[]>([]);
@@ -135,8 +137,10 @@ export class HomePage {
     onVisible(() => this.loaded() && this.api.listTricounts(false).subscribe({ next: (l) => this.tricounts.set(l), error: () => undefined }));
   }
 
-  ionViewWillEnter() {
-    this.load();
+  async ionViewWillEnter() {
+    await this.load();
+    // Con algún grupo: quien aún no tiene ninguno no sabe para qué querría avisos.
+    if (this.tricounts().length && this.router.url === '/') void this.invite.offerAtHome();
   }
 
   async load(event?: CustomEvent) {
