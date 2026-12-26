@@ -64,15 +64,16 @@
   --ion-color-light-contrast: #f3f6f4;
 }
 
-/* Fondo de tapete con viñeta y un brillo suave arriba */
+/*
+  Tapete iluminado en el centro. Arriba y abajo acaba en el mismo verde que la cabecera y que las barras del móvil
+  (theme-color en index.html y manifest.webmanifest): si no son iguales, se ven franjas.
+*/
 ion-content {
-  --background: radial-gradient(120% 60% at 50% -10%, rgba(233, 185, 73, 0.10), transparent 60%),
-    radial-gradient(140% 100% at 50% 0%, var(--pc-felt-light) 0%, var(--pc-felt) 38%, var(--pc-felt-dark) 100%);
+  --background: radial-gradient(130% 50% at 50% 50%, var(--pc-felt-light) 0%, var(--pc-felt) 45%, var(--pc-felt-dark) 100%);
 }
 
 ion-header ion-toolbar {
-  --background: linear-gradient(180deg, rgba(7, 36, 24, 0.96), rgba(7, 36, 24, 0.82));
-  backdrop-filter: blur(10px);
+  --background: var(--pc-felt-dark);
 }
 
 ion-title {
@@ -109,6 +110,8 @@ ion-list-header { min-height: 52px; align-items: center; }
 ion-list-header ion-label { margin: 0; }
 
 ion-item { --min-height: 56px; font-size: 1.02rem; }
+/* Ionic encoge los textos de varias líneas: el título de una fila mide lo mismo lleve o no explicación debajo */
+ion-item ion-label.ion-text-wrap { font-size: inherit; line-height: 1.35; }
 
 .pc-panel {
   margin: 0 16px 20px;
@@ -140,6 +143,9 @@ ion-button.button-outline { --border-width: 1.5px; }
 ion-segment {
   --background: rgba(255, 255, 255, 0.06);
 }
+
+/* Las pestañas ocupan todo el ancho: así «Movimientos» no va apretado */
+ion-header ion-segment { width: calc(100% - 16px); max-width: 520px; }
 
 ion-segment-button {
   --indicator-color: var(--pc-gold);

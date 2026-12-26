@@ -2,7 +2,7 @@
 
 App web (instalable en iPhone y Android) con dos ventanas:
 
-1. **Deudas y reembolsos del grupo**: personas, deudas, saldos, reembolsos sugeridos, clasificación y un registro de cambios donde nada se borra de verdad.
+1. **Cuentas del grupo**: deudas y reembolsos sencillos, gastos repartidos (a partes iguales, por porciones, por importes o por porcentajes) con categoría, foto y otras monedas, saldos, pagos sugeridos, resumen de gastos, clasificación y un registro de cambios donde nada se borra de verdad.
 2. **Partidas de poker muy personalizables**: jugadores, buy-in y rebuys, fichas, ciegas por niveles, tres modos de reparto y un temporizador que suena con el móvil bloqueado. Al cerrar la partida se inserta sola en las cuentas del grupo.
 
 Está en marcha en https://pokercount-fran.azurewebsites.net. Por qué es como es: [DECISIONES.md](DECISIONES.md). Seguridad y privacidad: [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
@@ -85,13 +85,33 @@ En GitHub Actions se ejecuta todo en cada pull request, y sin pasar no se public
 
 ## Copias de seguridad
 
-Pide la cadena de conexión de Neon (no la muestra ni la guarda) y deja la copia en *Documentos\PokerCount copias*. Las copias llevan datos personales: no las subas a ningún repositorio.
+**Automática, cada día y gratis.** Se pone en marcha una sola vez:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\copias-automaticas.ps1
+```
+
+Crea en tu GitHub un repositorio **privado**, `pokercount-copias`, que cada madrugada copia la base de datos, comprueba que la copia se puede restaurar y la guarda 90 días. Pide la cadena de conexión de Neon (Connect → `postgresql://...`) sin enseñarla y la guarda cifrada en ese repositorio. Si un día falla, GitHub manda un correo. Si cambias la contraseña de Neon, vuelve a lanzarlo.
+
+La copia diaria lleva todas las cuentas, pero no las fotos de los tiques: no cabrían en el espacio gratis. La de a mano sí las lleva.
+
+**A mano**, por ejemplo antes de tocar algo delicado. Queda en *Documentos\PokerCount copias*:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\copia.ps1
 ```
 
-Con `-Restaurar <archivo>` la carga en una base vacía; si la base ya tiene tablas, se niega.
+**Para recuperar:**
+
+| Qué ha pasado | Qué hacer |
+|---|---|
+| Alguien borró una partida, un movimiento o un grupo | «Recuperar», en la propia app. |
+| Se estropeó algo hace menos de 6 horas | Neon → *Restore*, a la hora de antes. |
+| Más tarde, o se ha perdido la base entera | Descarga la copia (repositorio `pokercount-copias` → *Actions* → el día → *Artifacts*), descomprímela y cárgala en una base **nueva** con `copia.ps1 -Restaurar <archivo>`. Después, cambia la conexión en Azure. |
+
+Desde que hay gastos repartidos **no se puede volver a publicar una versión anterior a ellos**: no los entiende y la lista de movimientos de ese grupo daría error (los saldos no). Si algo falla, se arregla hacia delante.
+
+`-Restaurar` se niega si la base ya tiene tablas, para no pisar nada. Las copias llevan datos personales: nunca a un repositorio público.
 
 ## Cambiar la API
 
@@ -163,6 +183,7 @@ Antes, en *Cost Management + Billing*, mira si tu suscripción tiene límite de 
 ## Qué queda por comprobar
 
 - El aviso en la pantalla bloqueada de un Android y de un iPhone de verdad (en iPhone, con la app instalada: Compartir → Añadir a pantalla de inicio).
+- La foto del tique hecha con la cámara de un móvil de verdad (probada en navegador con una imagen grande).
 - El pitido durante una partida real de 2 a 4 horas. Suena por el volumen multimedia, el de la música.
 
 En las dos cosas, desde una partida en marcha: enciende **Temporizador en este móvil**, bloquéalo y espera al cambio de nivel.

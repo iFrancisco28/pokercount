@@ -50,6 +50,22 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **La lista de grupos va por el último cambio**, de quien sea: suele ser el que se viene a mirar. Sale del registro de cambios, así que mirar no cuenta y no hay que guardar nada más.
 - **Clasificación**: suma lo ganado o perdido en las partidas cerradas, invitados incluidos. No cuenta deudas ni reembolsos, que no son del juego.
 
+## Gastos repartidos (como Tricount)
+
+- **La deuda y el reembolso sencillos se quedan como estaban.** El gasto es otro botón encima, no un formulario más largo para todo.
+- **Un gasto acaba siendo lo mismo que una deuda**: líneas por persona que suman 0. Saldos, pagos sugeridos y partidas no han cambiado ni una línea de código. Aparte se guarda lo que se escribió (quién pagó, porciones, moneda) para poder corregirlo.
+- **Los céntimos sueltos** los reparte el servidor por el método del mayor resto, como los premios. La web hace la misma cuenta para enseñarla, pero manda la del servidor.
+- **Por importes o porcentajes, las casillas vacías se reparten lo que falta**: casi siempre se sabe lo de uno o dos y el resto va a medias.
+- **Tocar un gasto lo enseña; para cambiarlo, Editar.** Así puede mirarlo también quien no puede tocarlo.
+- **Un solo pagador por gasto**, igual que Tricount. Si pagaron dos, son dos gastos.
+- **Otras monedas**: los saldos van siempre en euros. El cambio es el del Banco Central Europeo y se puede corregir por el del banco. Se guarda con el gasto: que mañana cambie el dólar no mueve lo que se debe.
+- **Foto**: se reduce en el móvil hasta 115 KB, así cabe en la base gratuita. Hay un tope de 300 por grupo y 1.500 en total. No va en la copia diaria.
+- **Sin conexión se puede apuntar** y se envía solo al volver; cada envío lleva su identificador para no salir dos veces. Solo si el móvil dice que no hay red: con mala cobertura todo sigue como antes. Cambiar o borrar sí necesita conexión.
+- **El resumen solo cuenta gastos**, no partidas ni deudas sueltas, que no dicen en qué se fue el dinero. Los ingresos van aparte.
+- **Archivar** aparta el grupo de tu lista y de la de nadie más. Lo que se debe en él sigue sumando en tu total.
+- **«Pedir»** abre el menú de compartir con un mensaje escrito. La app no mueve dinero ni escribe a nadie por su cuenta.
+- **Lo que no se ha hecho**: la tarjeta y los pagos de bunq (son de un banco), importar de Splitwise y los gastos que se repiten solos. Para esto último está «Volver a apuntarlo», que no apunta nada sin que nadie lo vea.
+
 ## Permisos y avisos de cambios
 
 - **Cada uno cambia o borra lo que creó o donde participa; el administrador, todo.** Lo comprueba el servidor; la web además esconde los botones. Ver, ve todo cualquiera del grupo, y apuntar cosas nuevas también.
@@ -101,6 +117,7 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **Sesión propia de 90 días**: el token de Google dura 1 hora y no se puede renovar con el móvil bloqueado, así que a mitad de una partida larga la app dejaba de funcionar. Ahora solo sirve para entrar: el servidor lo cambia por una cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) que se renueva al usarla. Las claves que la cifran están en la base de datos, para que un reinicio no cierre la sesión a nadie.
 - **La cookie solo vale mientras su fila exista en la tabla `Sessions`**: cuesta una consulta mínima por petición y a cambio cerrar sesión la anula de verdad. Al estrenarlo hay que volver a entrar una vez.
 - Cerrar sesión también apaga los avisos de ese móvil.
+- **Novedades (la campana del inicio)**: un aviso del móvil puede no llegar o cerrarse sin leerlo, así que el servidor guarda lo mismo que manda, tenga o no avisos esa persona. Solo lo que otros cambian de lo tuyo; lo demás está en el registro de cambios. Al abrirlas dejan de contar. Se borran a los 60 días, al salir del grupo o al borrar la cuenta. Empieza vacía: no se rellena con cambios anteriores.
 - **Azure F1 duerme y reinicia la app cuando quiere** (visto: el 23 dic a las 22:25 UTC tardó 70 s en volver). Las lecturas se reintentan solas durante algo más de un minuto, con un aviso en pantalla. Los cambios no se reintentan solos: se avisa y lo decide la persona.
 - **La primera carga tardaba 23 s** (medido el 25 dic apagando y encendiendo la app). Azure la duerme tras unas 2 horas sin visitas (sacado de sus registros), y al despertarla unos 10 s son de Azure preparando la máquina, 5 s de la app arrancando y el resto de Azure dándola por buena. Ya despierta, contesta en 0,1 s. Por eso:
   - **No se deja dormir**: se visita a sí misma cada 4 minutos, también sin partidas. Gasta unos 14-20 de los 60 minutos de CPU gratis al día. Sin nada que anunciar mira la base de datos solo cada 2 horas, porque cada consulta despierta a Neon 5 minutos y sus horas gratis del mes también tienen tope.
@@ -113,6 +130,10 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
   - **Se ejecuta desde el paquete** (`WEBSITE_RUN_FROM_PACKAGE`): al publicar se cambia todo de golpe. Antes Azure iba pisando archivos con la app en marcha y daba errores durante un minuto.
   - En Windows atiende IIS y no Kestrel: el tope de 128 KB por petición está puesto en los dos.
 - Si aun así no cargan los datos, se dice y hay un botón "Reintentar", en lugar de una lista vacía que parece real.
+
+## Diseño
+
+- **Un solo verde en los bordes** (`#072418`): la cabecera, el final del tapete, el fondo de la web y el color que el móvil pone en sus barras. Antes eran cuatro distintos y se veían franjas arriba y abajo. La luz del tapete queda en el centro. Lo vigila una prueba que mira los píxeles del borde.
 
 ## Seguridad
 
@@ -129,7 +150,7 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 
 - **Pruebas en navegador con Playwright** contra la misma imagen de Docker, con imagen propia (la oficial pesa mucho más y no llegaba a bajarse). El aviso real informa, pero no frena la publicación: depende de un servicio externo.
 - **Dependabot al mes y sin saltos de versión mayor**: nueve propuestas de golpe para una app pequeña es ruido. Los fallos de seguridad llegan aparte.
-- **Copias de seguridad a mano**: automatizarlas gratis pasaba por GitHub, y al ser público el repositorio cualquiera podría bajarlas.
+- **Copia diaria en un repositorio privado aparte** (`scripts/copias-automaticas.ps1`). Neon gratis solo deja volver 6 horas atrás, y una copia dentro de la misma base se perdería con ella. No va en este repositorio porque es público y cualquiera podría bajarlas. Cada copia se restaura de prueba antes de darla por buena: una copia sin probar no es una copia. No va cifrada con contraseña propia: perderla dejaría las copias inservibles.
 - **ISO**: ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md). No se busca certificar nada.
 
 ## Azure (cómo quedó)

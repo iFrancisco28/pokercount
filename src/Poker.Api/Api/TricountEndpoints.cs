@@ -37,7 +37,7 @@ public static class TricountEndpoints
             return tricounts.OrderByDescending(t => t.LastChange).ThenBy(t => t.Name).Select(t =>
             {
                 var me = mine.First(p => p.TricountId == t.Id);
-                return new TricountSummaryDto(t.Id, t.Name, me.Id, me.Name, balances.GetValueOrDefault(me.Id), t.People, t.IsDeleted, managed.Contains(t.Id));
+                return new TricountSummaryDto(t.Id, t.Name, me.Id, me.Name, balances.GetValueOrDefault(me.Id), t.People, t.IsDeleted, managed.Contains(t.Id), me.IsArchived);
             }).ToList();
         }).WithName("ListTricounts");
 
@@ -90,6 +90,14 @@ public static class TricountEndpoints
             await db.SaveChangesAsync();
             return await Detail(db, access, id);
         }).WithName("RegenerateInvite");
+
+        // Apartarlo de tu lista: los demás lo siguen viendo igual.
+        g.MapPut("/{id:guid}/archive", async (Guid id, ArchiveRequest req, AppDbContext db, Access access) =>
+        {
+            (await access.Member(id)).IsArchived = req.Archived;
+            await db.SaveChangesAsync();
+            return Results.NoContent();
+        }).WithName("ArchiveTricount").Produces(204);
 
         // A quién se deja a cero primero al repartir los pagos.
         g.MapPut("/{id:guid}/priority", async (Guid id, PriorityRequest req, AppDbContext db, Access access) =>
@@ -169,7 +177,7 @@ public static class TricountEndpoints
             var email = person.AccountEmail;
             person.AccountEmail = null;
             await db.SaveChangesAsync();
-            if (email is not null) await StopTimers(db, id, email);
+            if (email is not null) await Disconnect(db, id, email);
             return await Detail(db, access, id);
         }).WithName("UnlinkPerson");
 
@@ -181,7 +189,7 @@ public static class TricountEndpoints
                 throw new DomainException("Nadie más entra en este grupo: si te vas, no lo podría ver nadie. Si ya no lo quieres, bórralo.");
             me.AccountEmail = null;
             await db.SaveChangesAsync();
-            await StopTimers(db, id, access.Email);
+            await Disconnect(db, id, access.Email);
             return Results.NoContent();
         }).WithName("LeaveTricount");
 
@@ -194,6 +202,7 @@ public static class TricountEndpoints
             if (target.AccountEmail is not null) throw new DomainException("Esa persona ya está vinculada a otra cuenta.");
             me.AccountEmail = null;
             target.AccountEmail = access.Email;
+            (target.IsArchived, me.IsArchived) = (me.IsArchived, false);
             target.IsGuest = false;
             await db.SaveChangesAsync();
             return await Detail(db, access, id);
@@ -228,6 +237,7 @@ public static class TricountEndpoints
                 if (t.CreatedByAccount != email && await LeftAs(db, t.Id, email) is { } before && before.Id != pid)
                     throw new DomainException($"En este grupo eras {before.Name}: elige esa persona. Si no eras tú, díselo a quien creó el grupo.");
                 person.AccountEmail = email;
+                person.IsArchived = false;
                 person.IsGuest = false;
             }
             else
@@ -280,10 +290,17 @@ public static class TricountEndpoints
         if (await db.People.IgnoreQueryFilters().CountAsync(p => p.TricountId == id) >= MaxPeople) throw new DomainException($"Como mucho {MaxPeople} personas por grupo.");
     }
 
-    /// <summary>Quien ya no ve el grupo (o todos, si se borra) deja de recibir las ciegas de sus partidas.</summary>
+    /// <summary>Quien sale del grupo (o todos, si se borra) deja de recibir las ciegas de sus partidas.</summary>
     private static Task StopTimers(AppDbContext db, Guid tricountId, string? email = null) =>
         db.Devices.Where(d => (email == null || d.AccountEmail == email) && db.Games.Any(x => x.Id == d.ActiveTimerGameId && x.TricountId == tricountId))
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.ActiveTimerGameId, (Guid?)null));
+
+    /// <summary>Quien sale del grupo deja de ver sus novedades y de recibir sus ciegas.</summary>
+    private static async Task Disconnect(AppDbContext db, Guid tricountId, string email)
+    {
+        await StopTimers(db, tricountId, email);
+        await db.Notices.Where(n => n.TricountId == tricountId && n.AccountEmail == email).ExecuteDeleteAsync();
+    }
 
     private static void EnsureEditable(Rights rights, Person p)
     {

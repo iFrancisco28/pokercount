@@ -1,21 +1,24 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
   ActionSheetController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonModal, IonNote, IonRefresher,
-  IonRefresherContent, IonSegment, IonSegmentButton, IonSelect, IonSelectOption, IonTitle, IonToggle, IonToolbar,
+  IonRefresherContent, IonSearchbar, IonSegment, IonSegmentButton, IonSelect, IonSelectOption, IonTitle, IonToggle, IonToolbar,
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { addIcons } from 'ionicons';
-import { add, checkmarkCircleOutline, chevronDown, chevronUp, ellipsisHorizontal, shareOutline, trashOutline, playOutline } from 'ionicons/icons';
+import { add, checkmarkCircleOutline, chevronDown, chevronForward, chevronUp, ellipsisHorizontal, shareOutline, trashOutline, playOutline } from 'ionicons/icons';
 import {
   ApiClient, GameSummaryDto, MovementDto, MovementType, PersonDto, TransferDto, TricountDto,
 } from '../api/api-client';
 import { MoneyPipe, euroInput, localDate, money, noonOf, toCents } from '../core/format';
 import { Avatar, dealColors } from '../core/avatar';
 import { Cards } from '../core/cards';
+import { addCategoryIcons } from '../core/category-icons';
+import { iconOf, matches, partOf, spending, totalText } from '../core/expense';
+import { Outbox, Pending, idOf } from '../core/outbox';
 import { PersonPicker } from '../core/person-picker';
 import { onVisible } from '../core/live';
 import { LastSeen } from '../core/last-seen';
@@ -23,6 +26,8 @@ import { LoadError } from '../core/load-error';
 import { Skeleton } from '../core/skeleton';
 import { newId } from '../core/new-id';
 import { Ui } from '../core/ui.service';
+import { ExpenseDetail } from './expense-detail';
+import { ExpenseForm } from './expense-form';
 
 const TABS = ['balances', 'games', 'movements', 'group'] as const;
 type Tab = (typeof TABS)[number];
@@ -45,7 +50,7 @@ interface MovementForm {
   imports: [
     FormsModule, RouterLink, DatePipe, TranslocoPipe, MoneyPipe, Avatar, Cards, PersonPicker, LoadError, Skeleton, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
     IonSegment, IonSegmentButton, IonLabel, IonList, IonListHeader, IonItem, IonNote, IonButton, IonIcon,
-    IonRefresher, IonRefresherContent, IonModal, IonSelect,
+    IonRefresher, IonRefresherContent, IonModal, IonSelect, IonSearchbar, ExpenseForm, ExpenseDetail,
     IonSelectOption, IonInput, IonToggle,
   ],
   templateUrl: './tricount.page.html',
@@ -72,6 +77,8 @@ interface MovementForm {
     .names .pc-amount { font-size: 1.45rem; font-weight: 800; line-height: 1.2; }
     .by-hand { font-size: .85rem; font-weight: 500; color: #6b5a2a; }
     .priority { margin-top: 0; }
+    .todo { flex: none; display: grid; gap: 2px; }
+    .ask { min-height: 44px; border: 0; background: none; color: #0f5233; font: 650 1rem var(--pc-display); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
     .done { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #0f5233; color: var(--pc-ivory); font: 650 1rem var(--pc-display); cursor: pointer; }
     .done:active { background: #0a3c25; }
     .live { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 16px 16px 0; padding: 16px 16px 16px 20px; border-radius: 26px; text-decoration: none; color: inherit;
@@ -85,15 +92,21 @@ interface MovementForm {
     @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 18px 16px 12px; }
     .actions.one { grid-template-columns: 1fr; }
+    .money .wide { grid-column: span 2; }
     .actions ion-button { height: 52px; margin: 0 0 4px; }
     .amount { display: grid; justify-items: center; padding: 26px 16px 0; }
     .figure { display: flex; align-items: baseline; gap: 6px; font-size: 1.9rem; font-weight: 700; color: var(--pc-gold); }
     .figure input { min-width: 1.4ch; max-width: 70vw; padding: 0; border: 0; border-bottom: 2px solid rgba(233,185,73,.45); outline: 0; background: none; text-align: center; color: var(--pc-ivory); font: 800 3.6rem/1.15 var(--pc-display); }
     .figure input:focus { border-color: var(--pc-gold); } .figure input::placeholder { color: #7f9c8b; }
     .rest { margin-top: 26px; }
+    .spent { display: flex; align-items: center; gap: 28px; margin: 4px 16px 0; padding: 14px 16px 14px 20px; border-radius: var(--pc-radius); background: var(--pc-card); border: 1px solid var(--pc-card-border); color: inherit; text-decoration: none; }
+    .spent small { display: block; color: var(--pc-muted); font-size: .88rem; } .spent b { font-size: 1.3rem; } .spent ion-icon { margin-left: auto; color: var(--pc-muted); font-size: 1.3rem; }
+    ion-searchbar { --background: var(--pc-card); --border-radius: 14px; --box-shadow: none; --placeholder-color: var(--pc-muted); --placeholder-opacity: 1; --icon-color: var(--pc-muted); padding: 14px 16px 0; }
+    .month { display: block; margin: 20px 20px 10px; font-size: 1.1rem; } .month::first-letter { text-transform: uppercase; }
     .concept { font-weight: 650; font-size: 1.1rem; }
     .kind { width: 42px; height: 42px; margin-inline-end: 14px; border-radius: 12px; display: grid; place-items: center; font-size: 1.25rem; font-weight: 750; }
     .kind.Game { background: var(--pc-ivory); color: var(--pc-ink); }
+    .kind.Expense { background: #5a4310; color: #ffdf94; } .kind.Income { background: #14532f; color: #b8f5d0; }
     .kind.Debt { background: #5c1f22; color: #ffc9c9; }
     .kind.Reimbursement { background: #14532f; color: #b8f5d0; }
     .day { width: 46px; margin-inline-end: 14px; padding: 5px 0 6px; border-radius: 12px; background: var(--pc-ivory); color: var(--pc-ink); text-align: center; font-size: .78rem; font-weight: 600; line-height: 1.1; }
@@ -111,6 +124,7 @@ export class TricountPage {
   private router = inject(Router);
   private sheets = inject(ActionSheetController);
   private seen = inject(LastSeen);
+  private outbox = inject(Outbox);
   readonly tabs = TABS;
   private i18n = inject(TranslocoService);
 
@@ -128,6 +142,32 @@ export class TricountPage {
   /** Se está guardando: un segundo toque no apunta otra vez. */
   busy = signal(false);
   abs = Math.abs;
+  iconOf = iconOf;
+
+  /** El gasto que se mira y el que se escribe (con quienes pueden salir en él, para que no cambien a medias). */
+  viewing = signal<MovementDto | null>(null);
+  expense = signal<{ source: MovementDto | null; copy: boolean; people: PersonDto[] } | null>(null);
+  /** Apuntado sin conexión y aún sin enviar. */
+  waiting = computed(() => this.outbox.items().filter((p) => p.tricountId === this.id()));
+  pendingId = idOf;
+  spent = computed(() => spending(this.movements(), this.tricount()?.myPersonId));
+
+  query = signal('');
+  /** Lo que se busca (o todo), por meses. */
+  months = computed(() => {
+    const t = (key: string) => this.i18n.translate(key);
+    const query = this.query().trim();
+    const found = !query ? this.movements() : this.movements().filter((m) => matches(query, [
+      m.gameName, m.description, m.expense?.category && t('category.' + m.expense.category), t('movements.type.' + m.type), this.movementTitle(m), ...m.lines.map((l) => this.name(l.personId)),
+    ]));
+    const months: { key: string; date: string; list: MovementDto[] }[] = [];
+    for (const m of found) {
+      const key = localDate(new Date(m.date)).slice(0, 7);
+      if (months.at(-1)?.key === key) months.at(-1)!.list.push(m);
+      else months.push({ key, date: m.date, list: [m] });
+    }
+    return months;
+  });
 
   /** Quienes cuentan en los saldos: los del grupo y los invitados que aún no están en paz. */
   people = computed(() => (this.tricount()?.people ?? []).filter((p) => !p.isDeleted && (!p.isGuest || p.balanceCents !== 0)));
@@ -148,9 +188,13 @@ export class TricountPage {
   inviteLink = computed(() => `${location.origin}/join/${this.tricount()?.inviteCode}`);
 
   constructor() {
-    addIcons({ add, checkmarkCircleOutline, chevronDown, chevronUp, ellipsisHorizontal, shareOutline, trashOutline, playOutline });
+    addIcons({ add, checkmarkCircleOutline, chevronDown, chevronForward, chevronUp, ellipsisHorizontal, shareOutline, trashOutline, playOutline });
+    addCategoryIcons();
     effect(() => dealColors(this.tricount()?.people ?? []));
     onVisible(() => this.refresh());
+    const online = () => this.waiting().length && this.load();
+    window.addEventListener('online', online);
+    inject(DestroyRef).onDestroy(() => window.removeEventListener('online', online));
   }
 
   ionViewWillEnter() {
@@ -159,6 +203,7 @@ export class TricountPage {
 
   async load(event?: CustomEvent) {
     if (!this.tricount()) this.showLastSeen();
+    if (this.waiting().length && navigator.onLine) await this.outbox.flush();
     const t = await this.ui.read(this.api.getTricount(this.id()), !!this.tricount());
     if (t) this.setTricount(t);
     // Si no se ha podido cargar el tricount, pedir también la pestaña solo repetiría el error.
@@ -198,7 +243,7 @@ export class TricountPage {
 
   /** Al volver a la app se pone al día lo que hayan tocado los demás, sin molestar si no hay red o se está escribiendo algo. */
   private async refresh() {
-    if (!this.tricount() || this.form()) return;
+    if (!this.tricount() || this.form() || this.expense() || this.viewing()) return;
     try {
       const [t, games] = await Promise.all([firstValueFrom(this.api.getTricount(this.id())), firstValueFrom(this.api.listGames(this.id(), this.showDeleted()))]);
       this.setTricount(t);
@@ -271,6 +316,32 @@ export class TricountPage {
     this.busy.set(false);
   }
 
+  /** Un mensaje para mandárselo por donde se quiera. La app no mueve dinero ni avisa a nadie por su cuenta. */
+  async ask(s: TransferDto) {
+    const text = this.i18n.translate('balances.askText', { name: this.name(s.fromPersonId), amount: money(s.amountCents), group: this.tricount()?.name });
+    if (navigator.share) return void (await navigator.share({ text }).catch(() => undefined));
+    await navigator.clipboard.writeText(text);
+    await this.ui.toast(this.i18n.translate('balances.askCopied'), 'success');
+  }
+
+  // ---------- Gastos repartidos ----------
+  newExpense() {
+    this.expense.set({ source: null, copy: false, people: this.people() });
+  }
+
+  openExpense(m: MovementDto, copy = false) {
+    const inIt = new Set([m.expense!.paidByPersonId, ...m.expense!.shares.map((s) => s.personId)]);
+    const shown = new Set(this.people().map((p) => p.id));
+    // Al repetirlo, quien ya no está en el grupo no entra.
+    const others = (this.tricount()?.people ?? []).filter((p) => inIt.has(p.id) && !shown.has(p.id) && !(copy && p.isDeleted));
+    this.viewing.set(null);
+    this.expense.set({ source: m, copy, people: [...this.people(), ...others] });
+  }
+
+  dropPending(p: Pending) {
+    this.outbox.remove(idOf(p));
+  }
+
   // ---------- Movimientos ----------
   newMovement(type: 'Debt' | 'Reimbursement') {
     const me = this.tricount()?.myPersonId ?? '';
@@ -282,6 +353,7 @@ export class TricountPage {
       this.router.navigate(['/games', m.gameId]);
       return;
     }
+    if (m.expense) return this.viewing.set(m);
     if (!m.canEdit) return void this.ui.toast(this.i18n.translate('movements.notYours'), 'medium', 4000);
     const sorted = [...m.lines].sort((a, b) => a.amountCents - b.amountCents);
     const [from, to] = m.type === MovementType.Debt ? [sorted[0], sorted[1]] : [sorted[1], sorted[0]];
@@ -305,6 +377,10 @@ export class TricountPage {
       date: noonOf(f.date), recordedByPersonId: f.recordedBy || undefined,
       description: f.description.trim() || undefined,
     };
+    if (!f.id && this.outbox.keep({ tricountId: this.id(), title: req.description ?? this.i18n.translate('movements.type.' + f.type), amountCents: cents, movement: req })) {
+      this.ui.toast(this.i18n.translate('pending.saved'), 'medium', 4000);
+      return this.form.set(null);
+    }
     this.busy.set(true);
     const r = await this.ui.run(f.id ? this.api.updateMovement(this.id(), f.id, req) : this.api.createMovement(this.id(), req));
     this.busy.set(false);
@@ -318,6 +394,7 @@ export class TricountPage {
     if (!(await this.ui.confirm(this.i18n.translate('common.delete'), this.i18n.translate('movements.deleteQ'), this.i18n.translate('common.delete')))) return;
     await this.ui.run(this.api.deleteMovement(this.id(), id), this.i18n.translate('common.deletedRecoverable'));
     this.form.set(null);
+    this.expense.set(null);
     this.load();
   }
 
@@ -328,11 +405,12 @@ export class TricountPage {
 
   /** Lo que cambia mi saldo con este movimiento. */
   myPart(m: MovementDto) {
-    return m.lines.find((l) => l.personId === this.tricount()?.myPersonId)?.amountCents ?? 0;
+    return partOf(m, this.tricount()?.myPersonId);
   }
 
   movementTitle(m: MovementDto): string {
     if (m.type === MovementType.Game) return this.i18n.translate('movements.game', { name: m.gameName ?? '' });
+    if (m.expense) return this.i18n.translate(m.type === MovementType.Income ? 'expense.gotLine' : 'expense.paidLine', { name: this.name(m.expense.paidByPersonId), amount: totalText(m.expense) });
     const sorted = [...m.lines].sort((a, b) => a.amountCents - b.amountCents);
     const amount = money(Math.abs(sorted[0].amountCents));
     return m.type === MovementType.Debt
@@ -442,6 +520,11 @@ export class TricountPage {
     if (!(await this.ui.confirm(this.i18n.translate('settings.regenerate'), this.i18n.translate('settings.regenerateQ')))) return;
     const t = await this.ui.run(this.api.regenerateInvite(this.id()));
     if (t) this.setTricount(t);
+  }
+
+  async archive() {
+    if ((await this.ui.run(this.api.archiveTricount(this.id(), { archived: true }), this.i18n.translate('settings.archived'))) === undefined) return;
+    this.router.navigate(['/'], { replaceUrl: true });
   }
 
   async leave() {

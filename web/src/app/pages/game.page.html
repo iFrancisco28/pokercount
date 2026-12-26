@@ -114,17 +114,7 @@
           </ion-item>
         }
         @if (isMineActive()) {
-          @let push = timer.push.state();
-          <ion-item>
-            <ion-icon aria-hidden="true" slot="start" [name]="push === 'on' || push === 'working' ? 'notifications-outline' : 'notifications-off-outline'" [color]="push === 'on' ? 'success' : push === 'working' ? 'medium' : 'warning'" />
-            <ion-label class="ion-text-wrap">
-              {{ 'timer.push.' + push | transloco }}
-              <p>{{ 'timer.pushDetail.' + push | transloco }}</p>
-            </ion-label>
-            @if (push === 'on' || push === 'ask' || push === 'failed') {
-              <ion-button slot="end" size="small" [fill]="push === 'on' ? 'outline' : 'solid'" (click)="tryPush()">{{ (push === 'on' ? 'timer.pushTry' : 'timer.pushEnable') | transloco }}</ion-button>
-            }
-          </ion-item>
+          <app-push-status />
         }
         @if (timer.lastError(); as err) {
           <ion-item><ion-text color="danger" class="ion-text-wrap"><small>{{ err }}</small></ion-text></ion-item>

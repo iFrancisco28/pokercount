@@ -24,7 +24,7 @@ Certificarse en la 27001 o la 9001 solo tendría sentido si esto fuera una empre
 |---|---|
 | 8.4 Acceso al código fuente | Repositorio público de solo lectura; `main` protegida: solo por pull request y con las pruebas en verde. |
 | 8.8 Vulnerabilidades técnicas | Dependabot, CodeQL en cada cambio y cada semana, `npm audit` y auditoría de NuGet que impiden publicar con fallos graves conocidos. |
-| 8.13 Copias de seguridad | `scripts/copia.ps1`, con comprobación de lectura; restauración probada con datos de prueba. **Es manual**: hay que acordarse. |
+| 8.13 Copias de seguridad | Diaria y automática en un repositorio privado, 90 días, restaurada de prueba cada vez (`scripts/copias-automaticas.ps1`, que hay que poner en marcha una vez). También a mano, con `scripts/copia.ps1`. |
 | 8.15 Registro de eventos | Cada cambio queda con quién, cuándo, antes y después. Sin correos a la vista de los demás. |
 | 8.24 Criptografía | HTTPS obligatorio (TLS 1.2 o superior) y HSTS; sesión cifrada; avisos cifrados de extremo a extremo (RFC 8291). Nada inventado: solo bibliotecas mantenidas. |
 | 8.25 Ciclo de vida seguro | Rama → pull request → pruebas y análisis → publicación automática. |
@@ -45,11 +45,13 @@ Certificarse en la 27001 o la 9001 solo tendría sentido si esto fuera una empre
 - **Permisos**: quien no está en un grupo no ve nada de él. Quien está lo ve todo y puede apuntar cosas nuevas, pero solo cambia o borra lo que creó o donde participa. El grupo lo lleva quien lo creó, y el administrador, que se elige en la configuración del servidor, puede cambiarlo todo en los grupos en los que está. Se comprueba en el servidor en cada petición, y cada cambio queda en un registro que no se puede borrar.
 - **Invitar**: el enlace lleva un código al azar de 96 bits, y se puede cambiar para que el antiguo deje de servir.
 - **Validación**: el servidor valida longitudes, rangos, importes, fechas, fichas, rebuys, número de jugadores, niveles y colores, aunque la web ya lo haga. Las peticiones de más de 128 KB se rechazan.
+- **Fotos de tiques**: solo JPEG, comprobado por su contenido; siempre se sirven como imagen y solo a quien está en el grupo. Se vuelven a dibujar en el móvil antes de enviarse, así que no llevan el lugar ni los datos de la cámara.
+- **Hoja de cálculo**: un texto que parezca una fórmula se guarda como texto.
 - **Abuso**: tope de peticiones por cuenta (o por dirección IP sin sesión), y de grupos, personas y perfiles.
-- **Avisos**: el servidor solo contacta con los servicios de avisos de Google, Apple, Mozilla y Microsoft.
+- **Salidas**: el servidor solo contacta con los servicios de avisos de Google, Apple, Mozilla y Microsoft, y con el Banco Central Europeo para los cambios de moneda. A este no se le manda ningún dato.
 - **Dependencias con fallos**: críticas o altas, en 7 días; medias, en 30; el resto, en la actualización mensual.
 
-De los 70 requisitos del nivel 1, buena parte no aplica (contraseñas propias, subida de archivos, servidor OAuth, WebSocket, XML). Los que sí aplican se han contrastado con el código. Al hacerlo se corrigieron la sesión, que antes seguía siendo válida tras cerrarla si alguien había copiado la cookie; el nombre protegido de esa cookie; y las peticiones desde otras webs.
+De los 70 requisitos del nivel 1, buena parte no aplica (contraseñas propias, servidor OAuth, WebSocket). Los que sí aplican se han contrastado con el código. Al hacerlo se corrigieron la sesión, que antes seguía siendo válida tras cerrarla si alguien había copiado la cookie; el nombre protegido de esa cookie; y las peticiones desde otras webs.
 
 ## RGPD
 
@@ -71,7 +73,7 @@ De los 70 requisitos del nivel 1, buena parte no aplica (contraseñas propias, s
 ## Lo que se acepta tal cual
 
 - **Alojamiento gratuito**: puede tardar en despertar y no hay garantía de servicio.
-- **Copias manuales**: automatizarlas gratis obligaría a guardarlas en un sitio público.
+- **Las copias no llevan contraseña propia**: las protege la cuenta de GitHub, que conviene tener con verificación en dos pasos. Una cuenta borrada sigue en ellas hasta 90 días.
 - **Sin auditoría externa**: cuesta dinero y no compensa.
 
 ## Para leer más

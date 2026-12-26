@@ -35,6 +35,8 @@ services.AddSingleton<DatabaseSetup>();
 services.AddScoped<Access>();
 services.AddScoped<GameService>();
 services.AddScoped<ChangeNotifier>();
+services.AddHttpClient();
+services.AddSingleton<ExchangeRates>();
 services.AddSingleton<TimerSignal>();
 services.AddSingleton<KeepAwake>();
 services.AddSingleton(config.GetSection("Push").Get<PushOptions>() ?? new PushOptions());
@@ -109,9 +111,11 @@ api.MapAuthEndpoints();
 api.MapAccountEndpoints();
 api.MapTricountEndpoints();
 api.MapMovementEndpoints();
+api.MapExpenseEndpoints();
 api.MapProfileEndpoints();
 api.MapGameEndpoints();
 api.MapDeviceEndpoints();
+api.MapNoticeEndpoints();
 
 // La web de Angular vive en wwwroot, comprimida al publicar. Cualquier ruta que no sea de la API devuelve index.html.
 app.MapStaticAssets();

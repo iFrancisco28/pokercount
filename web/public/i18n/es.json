@@ -50,7 +50,10 @@
     "theyOweYou": "te deben en total",
     "youOwe": "debes en total",
     "allEven": "estás en paz con todos",
-    "onePerson": "1 persona"
+    "onePerson": "1 persona",
+    "showArchived": "Ver archivados ({{n}})",
+    "hideArchived": "Ocultar archivados",
+    "unarchive": "Desarchivar"
   },
   "join": {
     "title": "Invitación",
@@ -78,7 +81,10 @@
     "priority": "A cero primero",
     "priorityHint": "Se queda en paz con un solo pago, aunque los demás tengan que hacer alguno más. Lo ve igual todo el grupo.",
     "nobody": "Nadie en especial",
-    "byHand": "Bizum no deja menos de 0,50 €: mejor en mano"
+    "byHand": "Bizum no deja menos de 0,50 €: mejor en mano",
+    "ask": "Pedir",
+    "askText": "{{name}}, quedan {{amount}} por pagarme de «{{group}}». ¡Gracias!",
+    "askCopied": "Mensaje copiado"
   },
   "movements": {
     "newDebt": "Deuda",
@@ -94,7 +100,9 @@
     "type": {
       "Debt": "Deuda",
       "Reimbursement": "Reembolso",
-      "Game": "Partida"
+      "Game": "Partida",
+      "Expense": "Gasto",
+      "Income": "Ingreso"
     },
     "typeLabel": "Tipo",
     "whoOwes": "Quién debe",
@@ -109,7 +117,9 @@
     "delete": "Borrar movimiento",
     "paid": "pagado",
     "received": "cobrado",
-    "notYours": "Solo lo pueden cambiar quien lo apuntó y las personas que salen en él."
+    "notYours": "Solo lo pueden cambiar quien lo apuntó y las personas que salen en él.",
+    "search": "Buscar por concepto, persona...",
+    "noMatch": "No hay nada con eso."
   },
   "people": {
     "add": "Añadir persona",
@@ -279,8 +289,8 @@
     "hint": "Actívalo para oír los cambios de nivel y ver las ciegas con el móvil bloqueado.",
     "error": "No se pudo activar el temporizador.",
     "push": {
-      "on": "Avisos con las ciegas: activados",
-      "ask": "Avisos con las ciegas: sin activar",
+      "on": "Avisos en este móvil: activados",
+      "ask": "Avisos en este móvil: sin activar",
       "denied": "Avisos bloqueados",
       "install": "Avisos: falta instalar la web",
       "unsupported": "Este navegador no puede avisar",
@@ -288,10 +298,10 @@
       "working": "Conectando los avisos…"
     },
     "pushDetail": {
-      "on": "En cada cambio de nivel verás las ciegas nuevas en la pantalla bloqueada.",
-      "ask": "Actívalos para ver las ciegas nuevas sin desbloquear el móvil.",
-      "denied": "Toca el icono a la izquierda de la dirección → Permisos → Notificaciones → Permitir, y recarga.",
-      "install": "En iPhone: Compartir → Añadir a pantalla de inicio. Ábrela desde ese icono y activa el temporizador.",
+      "on": "Te llegan las ciegas nuevas y los cambios en lo tuyo, también con el móvil bloqueado.",
+      "ask": "Actívalos para enterarte de las ciegas y de los cambios sin abrir la app.",
+      "denied": "En los ajustes del móvil: Aplicaciones → PokerCount (o Chrome) → Notificaciones → Permitir. Después cierra y abre la app.",
+      "install": "En iPhone: Compartir → Añadir a pantalla de inicio. Ábrela desde ese icono y activa los avisos.",
       "unsupported": "En Android usa Chrome; en iPhone, Safari con la web instalada.",
       "failed": "Comprueba la conexión y vuelve a probar.",
       "working": "Tarda unos segundos la primera vez."
@@ -372,7 +382,10 @@
     "leaveYes": "Salir",
     "leaveQ": "Dejarás de verlo y de recibir sus avisos. Tu nombre, tus partidas y lo que debas se quedan. Con el enlace de invitación puedes volver.",
     "leaveManagerQ": "Dejarás de verlo y de recibir sus avisos. Tu nombre, tus partidas y lo que debas se quedan, y el grupo lo podrán llevar los demás. Con el enlace de invitación puedes volver.",
-    "leaveAlone": "Nadie más entra en este grupo: si te vas, no lo vería nadie. Si ya no lo quieres, bórralo."
+    "leaveAlone": "Nadie más entra en este grupo: si te vas, no lo vería nadie. Si ya no lo quieres, bórralo.",
+    "archive": "Archivar grupo",
+    "archiveHint": "Lo aparta de tu lista. Los demás lo siguen viendo igual.",
+    "archived": "Archivado. Lo tienes al final de tus grupos."
   },
   "count": {
     "byChips": "Por fichas",
@@ -413,7 +426,12 @@
     "Linked": "Con cuenta",
     "RecordedByPersonId": "Anotado por",
     "PriorityPersonId": "A cero primero",
-    "IsGuest": "Invitado"
+    "IsGuest": "Invitado",
+    "PaidByPersonId": "Pagó",
+    "TotalCents": "Total",
+    "Shares": "Reparto",
+    "Category": "Categoría",
+    "OriginalCents": "En su moneda"
   },
   "account": {
     "title": "Tu cuenta",
@@ -462,5 +480,95 @@
     "oneGame": "1 partida · ganadas: {{won}}",
     "best": "Su mejor noche: +{{v}}",
     "empty": "Aún no hay partidas terminadas."
+  },
+  "notices": {
+    "title": "Novedades",
+    "titleNew": "Novedades: {{n}} sin ver",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "new": "Nuevo",
+    "empty": "Aún no hay nada. Aquí verás cuando otra persona apunte, cambie o borre algo tuyo, aunque no te llegue el aviso al móvil."
+  },
+  "expense": {
+    "add": "Añadir gasto",
+    "new": "Nuevo gasto",
+    "newIncome": "Nuevo ingreso",
+    "edit": "Editar",
+    "currency": "Moneda",
+    "category": "Categoría",
+    "whoPaid": "Quién pagó",
+    "whoGot": "Quién lo cobró",
+    "forWhom": "Entre quién",
+    "all": "Todos",
+    "none": "Ninguno",
+    "split": "Cómo se reparte",
+    "mode": {
+      "Equal": "Igual",
+      "Parts": "Porciones",
+      "Amounts": "Importes",
+      "Percent": "%"
+    },
+    "less": "Una porción menos para {{name}}",
+    "more": "Una porción más para {{name}}",
+    "partsOf": "Porciones de {{name}}",
+    "amountOf": "Importe de {{name}}",
+    "percentOf": "Porcentaje de {{name}}",
+    "missing": "Faltan {{amount}} por repartir",
+    "excess": "Sobran {{amount}}",
+    "nobody": "Elige entre quién se reparte",
+    "badSplit": "Revisa lo que has escrito",
+    "noRate": "Escribe a cuántos euros va",
+    "each": "{{amount}} cada uno, entre {{n}}",
+    "rateHint": "Cambio del Banco Central Europeo. Puedes cambiarlo por el de tu banco.",
+    "rateByHand": "Escribe a cuántos euros va.",
+    "photo": "Foto del tique",
+    "addPhoto": "Añadir foto del tique",
+    "dropPhoto": "Quitar la foto",
+    "badPhoto": "No se puede leer esa foto.",
+    "repeat": "Volver a apuntarlo",
+    "recordedBy": "Lo apuntó {{name}}",
+    "paidLine": "{{name}} pagó {{amount}}",
+    "gotLine": "{{name}} cobró {{amount}}"
+  },
+  "category": {
+    "none": "Sin categoría",
+    "food": "Comida",
+    "drinks": "Copas",
+    "groceries": "Compra",
+    "transport": "Transporte",
+    "home": "Casa",
+    "trip": "Viaje",
+    "fun": "Ocio",
+    "poker": "Poker",
+    "gift": "Regalo",
+    "health": "Salud",
+    "other": "Otros"
+  },
+  "spending": {
+    "title": "Resumen de gastos",
+    "total": "Gastos del grupo",
+    "mine": "Te tocan",
+    "paidByMe": "Has pagado",
+    "income": "Ingresos",
+    "byCategory": "Por categoría",
+    "byPerson": "Lo que le toca a cada uno",
+    "byMonth": "Por meses",
+    "all": "Todo",
+    "period": "Periodo",
+    "empty": "Aquí se verá en qué se va el dinero cuando apuntéis gastos.",
+    "csv": "Descargar para Excel"
+  },
+  "pending": {
+    "waiting": "Se enviará al volver la conexión",
+    "saved": "Sin conexión: se queda en el móvil y se enviará solo.",
+    "savedNoPhoto": "Sin conexión: el gasto se enviará solo, pero la foto tendrás que ponerla luego."
+  },
+  "csv": {
+    "date": "Fecha",
+    "type": "Tipo",
+    "concept": "Concepto",
+    "category": "Categoría",
+    "paidBy": "Pagó",
+    "total": "Total"
   }
 }

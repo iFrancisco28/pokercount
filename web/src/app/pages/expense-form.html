@@ -1,0 +1,97 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-button (click)="cancelled.emit()">{{ 'common.cancel' | transloco }}</ion-button></ion-buttons>
+    <ion-title>{{ (editing() ? 'movements.edit' : type() === 'Income' ? 'expense.newIncome' : 'expense.new') | transloco }}</ion-title>
+    <ion-buttons slot="end"><ion-button strong (click)="save()" [disabled]="busy() || !valid()">{{ 'common.save' | transloco }}</ion-button></ion-buttons>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment class="types" [value]="type()" (ionChange)="type.set($any($event.detail.value))" [attr.aria-label]="'movements.typeLabel' | transloco">
+      <ion-segment-button value="Expense"><ion-label>{{ 'movements.type.Expense' | transloco }}</ion-label></ion-segment-button>
+      <ion-segment-button value="Income"><ion-label>{{ 'movements.type.Income' | transloco }}</ion-label></ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+<ion-content>
+  <div class="amount">
+    <label class="text-muted" for="expense-amount">{{ 'movements.amount' | transloco }}</label>
+    <div class="figure">
+      <input id="expense-amount" inputmode="decimal" placeholder="0" autocomplete="off" [style.width.ch]="(amount().length || 1) + 0.4" [value]="amount()" (input)="amount.set($any($event.target).value)" />
+      <select [attr.aria-label]="'expense.currency' | transloco" (change)="setCurrency($any($event.target).value)">
+        <option value="EUR" [selected]="currency() === 'EUR'">€</option>
+        @for (c of money; track c.code) { <option [value]="c.code" [selected]="currency() === c.code">{{ currency() === c.code ? c.code : c.code + ' · ' + c.name }}</option> }
+      </select>
+    </div>
+  </div>
+  @if (currency() !== 'EUR') {
+    <div class="rate">
+      <label for="expense-rate">1 {{ currency() }} =</label>
+      <input id="expense-rate" class="box" inputmode="decimal" size="9" autocomplete="off" [value]="rate()" (input)="rate.set($any($event.target).value)" /> €
+      @if (euros()) { <span class="pc-amount">= {{ euros() | money }}</span> }
+      <small>{{ (ratesDate() && rate() ? 'expense.rateHint' : 'expense.rateByHand') | transloco }}</small>
+    </div>
+  }
+
+  <ion-list inset class="rest">
+    <ion-item>
+      <ion-input [label]="'movements.concept' | transloco" labelPlacement="stacked" [placeholder]="'movements.conceptHint' | transloco" maxlength="80"
+        [value]="description()" (ionInput)="description.set($any($event.detail.value) ?? '')" />
+    </ion-item>
+    <ion-item lines="none">
+      <ion-input [label]="'movements.date' | transloco" labelPlacement="stacked" type="date" [value]="date()" (ionInput)="date.set($any($event.detail.value) ?? '')" />
+    </ion-item>
+  </ion-list>
+  <div class="cats" role="group" [attr.aria-label]="'expense.category' | transloco">
+    @for (c of categories; track c[0]) {
+      <button type="button" [class.on]="category() === c[0]" [attr.aria-pressed]="category() === c[0]" (click)="category.set(category() === c[0] ? undefined : c[0])">
+        <ion-icon aria-hidden="true" [name]="c[1]" />{{ 'category.' + c[0] | transloco }}
+      </button>
+    }
+  </div>
+
+  <h2 class="pc-title">{{ (type() === 'Income' ? 'expense.whoGot' : 'expense.whoPaid') | transloco }}</h2>
+  <app-person-picker [people]="people()" [label]="(type() === 'Income' ? 'expense.whoGot' : 'expense.whoPaid') | transloco" [chosen]="payer()" (chosenChange)="payer.set($event)" />
+
+  <h2 class="pc-title">{{ 'expense.forWhom' | transloco }}<button type="button" class="all" (click)="toggleAll()">{{ (everyone() ? 'expense.none' : 'expense.all') | transloco }}</button></h2>
+  <ion-segment class="modes" [value]="mode()" (ionChange)="setMode($any($event.detail.value))" [attr.aria-label]="'expense.split' | transloco">
+    @for (m of modes; track m) { <ion-segment-button [value]="m"><ion-label>{{ 'expense.mode.' + m | transloco }}</ion-label></ion-segment-button> }
+  </ion-segment>
+  <div class="pc-panel">
+    @for (r of rows(); track r.personId) {
+      @let person = byId().get(r.personId)!;
+      <div class="share" [class.on]="r.on">
+        <button type="button" class="who" role="checkbox" [attr.aria-checked]="r.on" (click)="toggle(r.personId)">
+          <i class="tick">@if (r.on) { <ion-icon aria-hidden="true" name="checkmark" /> }</i>
+          <app-avatar [name]="person.name" [size]="36" />
+          <span>{{ person.name }}@if (mode() !== 'Equal' && (mode() !== 'Amounts' || currency() !== 'EUR')) { <small>{{ result().cents.get(r.personId) | money }}</small> }</span>
+        </button>
+        @if (mode() === 'Parts') {
+          <div class="stepper">
+            <button type="button" class="step" (click)="step(r, -1)" [disabled]="!r.on" [attr.aria-label]="'expense.less' | transloco: { name: person.name }">−</button>
+            <input class="box parts" inputmode="decimal" autocomplete="off" [placeholder]="hint(r)" [value]="r.value" (input)="write(r.personId, $any($event.target).value)" [attr.aria-label]="'expense.partsOf' | transloco: { name: person.name }" />
+            <button type="button" class="step" (click)="step(r, 1)" [attr.aria-label]="'expense.more' | transloco: { name: person.name }">+</button>
+          </div>
+        } @else if (mode() !== 'Equal') {
+          <input class="box" inputmode="decimal" autocomplete="off" [placeholder]="hint(r)" [value]="r.value" (input)="write(r.personId, $any($event.target).value)"
+            [attr.aria-label]="(mode() === 'Percent' ? 'expense.percentOf' : 'expense.amountOf') | transloco: { name: person.name }" />
+        }
+        @if (mode() === 'Equal') { <span class="gets pc-amount" [class.zero]="!result().cents.get(r.personId)">{{ result().cents.get(r.personId) | money }}</span> }
+      </div>
+    }
+  </div>
+  @if (summary(); as s) { <p class="sum" [class.bad]="s.bad" role="status">{{ s.text }}</p> }
+
+  <div class="photo">
+    @if (picture(); as src) {
+      <img [src]="src" [alt]="'expense.photo' | transloco" />
+      <ion-button fill="clear" color="danger" (click)="dropPhoto()">{{ 'expense.dropPhoto' | transloco }}</ion-button>
+    } @else {
+      <ion-button expand="block" fill="outline" (click)="file.click()"><ion-icon aria-hidden="true" slot="start" name="camera-outline" />{{ 'expense.addPhoto' | transloco }}</ion-button>
+    }
+    <input #file type="file" accept="image/*" hidden (change)="pick($event)" />
+  </div>
+  <div class="end">
+    @if (editing(); as id) {
+      <ion-button expand="block" fill="clear" color="danger" (click)="removed.emit(id)"><ion-icon aria-hidden="true" slot="start" name="trash-outline" />{{ 'movements.delete' | transloco }}</ion-button>
+    }
+  </div>
+</ion-content>
