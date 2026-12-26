@@ -6,7 +6,7 @@ import {
 } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
-import { add, linkOutline, notifications, notificationsOutline, personCircleOutline, trashOutline } from 'ionicons/icons';
+import { add, archiveOutline, linkOutline, notifications, notificationsOutline, personCircleOutline, trashOutline } from 'ionicons/icons';
 import { ApiClient, TricountSummaryDto } from '../api/api-client';
 import { AuthService } from '../core/auth.service';
 import { MoneyPipe } from '../core/format';
@@ -16,6 +16,7 @@ import { onVisible } from '../core/live';
 import { LastSeen } from '../core/last-seen';
 import { LoadError } from '../core/load-error';
 import { Notices } from '../core/notices';
+import { Outbox } from '../core/outbox';
 import { Skeleton } from '../core/skeleton';
 import { Ui } from '../core/ui.service';
 import { PushInviteService } from '../timer/push-invite';
@@ -65,7 +66,7 @@ import { PushInviteService } from '../timer/push-invite';
 
       @if (tricounts().length > 0) { <h2 class="pc-title">{{ 'home.title' | transloco }}</h2> }
       <div class="grid">
-        @for (t of tricounts(); track t.id) {
+        @for (t of active(); track t.id) {
           <a class="tile" [routerLink]="['/t', t.id]">
             <div class="tile-top">
               <app-avatar [name]="t.name" [size]="56" [house]="true" />
@@ -85,6 +86,21 @@ import { PushInviteService } from '../timer/push-invite';
         <ion-button fill="clear" expand="block" (click)="joinWithLink()"><ion-icon aria-hidden="true" slot="start" name="link-outline" />{{ 'home.join' | transloco }}</ion-button>
       }
 
+      @if (archived().length) {
+        <ion-button class="old" fill="clear" size="small" expand="block" (click)="showArchived.set(!showArchived())" [attr.aria-expanded]="showArchived()">
+          <ion-icon aria-hidden="true" slot="start" name="archive-outline" />{{ (showArchived() ? 'home.hideArchived' : 'home.showArchived') | transloco: { n: archived().length } }}
+        </ion-button>
+        @if (showArchived()) {
+          <ion-list inset>
+            @for (t of archived(); track t.id) {
+              <ion-item [routerLink]="['/t', t.id]" [detail]="false">
+                <ion-label>{{ t.name }}<p>{{ t.myBalanceCents | money }}</p></ion-label>
+                <ion-button slot="end" fill="outline" (click)="unarchive(t); $event.stopPropagation(); $event.preventDefault()">{{ 'home.unarchive' | transloco }}</ion-button>
+              </ion-item>
+            }
+          </ion-list>
+        }
+      }
       <ion-button class="old" fill="clear" size="small" expand="block" (click)="toggleDeleted()">
         <ion-icon aria-hidden="true" slot="start" name="trash-outline" />{{ (showDeleted() ? 'home.hideDeleted' : 'home.showDeleted') | transloco }}
       </ion-button>
@@ -142,16 +158,21 @@ export class HomePage {
   private i18n = inject(TranslocoService);
   private invite = inject(PushInviteService);
   private seen = inject(LastSeen);
+  private outbox = inject(Outbox);
 
   tricounts = signal<TricountSummaryDto[]>(this.seen.get<TricountSummaryDto[]>('home')?.data ?? []);
   deleted = signal<TricountSummaryDto[]>([]);
   showDeleted = signal(false);
+  /** Los archivados solo se apartan de la lista: lo que se debe en ellos sigue contando arriba. */
+  active = computed(() => this.tricounts().filter((t) => !t.isArchived));
+  archived = computed(() => this.tricounts().filter((t) => t.isArchived));
+  showArchived = signal(false);
   loaded = signal(false);
   failed = signal(false);
   total = computed(() => this.tricounts().reduce((sum, t) => sum + t.myBalanceCents, 0));
 
   constructor() {
-    addIcons({ add, linkOutline, notifications, notificationsOutline, personCircleOutline, trashOutline });
+    addIcons({ add, archiveOutline, linkOutline, notifications, notificationsOutline, personCircleOutline, trashOutline });
     onVisible(() => {
       if (!this.loaded()) return;
       this.api.listTricounts(false).subscribe({ next: (l) => this.show(l), error: () => undefined });
@@ -167,6 +188,7 @@ export class HomePage {
 
   async load(event?: CustomEvent) {
     void this.notices.refresh();
+    if (this.outbox.items().length && navigator.onLine) await this.outbox.flush();
     const list = await this.ui.read(this.api.listTricounts(false), this.tricounts().length > 0);
     if (list) this.show(list);
     this.failed.set(!list);
@@ -196,6 +218,10 @@ export class HomePage {
     if (!link) return;
     const code = link.includes('/join/') ? link.split('/join/')[1].split(/[?#]/)[0] : link;
     this.router.navigate(['/join', code]);
+  }
+
+  async unarchive(t: TricountSummaryDto) {
+    if ((await this.ui.run(this.api.archiveTricount(t.id, { archived: false }))) !== undefined) this.load();
   }
 
   async toggleDeleted() {

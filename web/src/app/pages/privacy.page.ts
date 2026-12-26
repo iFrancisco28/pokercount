@@ -16,18 +16,19 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar 
     <ion-content class="ion-padding">
       <main tabindex="0">
       <h1>Política de privacidad de PokerCount</h1>
-      <p><i>Última actualización: 24 de diciembre de 2026.</i></p>
+      <p><i>Última actualización: 26 de diciembre de 2026.</i></p>
 
       <p>PokerCount es una aplicación personal y sin ánimo de lucro para llevar las cuentas y las partidas de poker de un grupo de amigos. No mueve dinero: solo apunta quién debe a quién.</p>
 
       <h2>Qué datos guardamos</h2>
       <ul>
         <li><b>De tu cuenta de Google:</b> tu correo, para saber qué persona eres en cada grupo. Tu nombre solo se usa para saludarte y va en la cookie de tu sesión. No vemos tu contraseña ni nada más de tu cuenta.</li>
-        <li><b>Lo que escribís en la app:</b> nombres de las personas, deudas, reembolsos, partidas y sus ajustes.</li>
+        <li><b>Lo que escribís en la app:</b> nombres de las personas, deudas, reembolsos, gastos, partidas y sus ajustes.</li>
+        <li><b>Fotos de tiques:</b> solo si las añades a un gasto. Se reducen en tu móvil antes de enviarse, sin los datos de la cámara ni el lugar, y las ve tu grupo. Quitarla la borra del todo.</li>
         <li><b>Registro de cambios:</b> quién cambió qué y cuándo. Los miembros del grupo ven el nombre de la persona, nunca su correo.</li>
         <li><b>Avisos:</b> si los activas, la dirección que tu navegador da para poder mandártelos.</li>
         <li><b>Novedades:</b> lo que otros han cambiado de lo tuyo, para enseñártelo dentro de la app. Se borran a los 60 días o al salir del grupo.</li>
-        <li><b>En tu móvil:</b> una copia de los grupos y partidas que has visto, para abrir la app al momento. Se borra al cerrar sesión.</li>
+        <li><b>En tu móvil:</b> una copia de los grupos y partidas que has visto, para abrir la app al momento. Se borra al cerrar sesión. Lo que apuntes sin conexión espera ahí hasta que se pueda enviar.</li>
       </ul>
 
       <h2>Para qué</h2>

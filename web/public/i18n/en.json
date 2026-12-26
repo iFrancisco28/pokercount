@@ -50,7 +50,10 @@
     "theyOweYou": "owed to you in total",
     "youOwe": "you owe in total",
     "allEven": "you're even with everyone",
-    "onePerson": "1 person"
+    "onePerson": "1 person",
+    "showArchived": "Show archived ({{n}})",
+    "hideArchived": "Hide archived",
+    "unarchive": "Unarchive"
   },
   "join": {
     "title": "Invitation",
@@ -78,7 +81,10 @@
     "priority": "Settle first",
     "priorityHint": "They settle with a single payment, even if the others have to make a few more. The whole group sees the same.",
     "nobody": "Nobody in particular",
-    "byHand": "Bizum does not allow less than €0.50: better in cash"
+    "byHand": "Bizum does not allow less than €0.50: better in cash",
+    "ask": "Request",
+    "askText": "{{name}}, you still owe me {{amount}} from “{{group}}”. Thanks!",
+    "askCopied": "Message copied"
   },
   "movements": {
     "newDebt": "Debt",
@@ -94,7 +100,9 @@
     "type": {
       "Debt": "Debt",
       "Reimbursement": "Reimbursement",
-      "Game": "Game"
+      "Game": "Game",
+      "Expense": "Expense",
+      "Income": "Income"
     },
     "typeLabel": "Type",
     "whoOwes": "Who owes",
@@ -109,7 +117,9 @@
     "delete": "Delete movement",
     "paid": "paid",
     "received": "received",
-    "notYours": "Only whoever recorded it and the people in it can change it."
+    "notYours": "Only whoever recorded it and the people in it can change it.",
+    "search": "Search by description, person...",
+    "noMatch": "Nothing matches that."
   },
   "people": {
     "add": "Add person",
@@ -372,7 +382,10 @@
     "leaveYes": "Leave",
     "leaveQ": "You will stop seeing it and getting its notifications. Your name, games and debts stay. You can come back with the invite link.",
     "leaveManagerQ": "You will stop seeing it and getting its notifications. Your name, games and debts stay, and the others will be able to manage the group. You can come back with the invite link.",
-    "leaveAlone": "Nobody else has access to this group: if you leave, no one could see it. If you no longer want it, delete it."
+    "leaveAlone": "Nobody else has access to this group: if you leave, no one could see it. If you no longer want it, delete it.",
+    "archive": "Archive group",
+    "archiveHint": "Hides it from your list. Everyone else still sees it as usual.",
+    "archived": "Archived. You will find it at the end of your groups."
   },
   "count": {
     "byChips": "By chips",
@@ -413,7 +426,12 @@
     "Linked": "Linked",
     "RecordedByPersonId": "Recorded by",
     "PriorityPersonId": "Settle first",
-    "IsGuest": "Guest"
+    "IsGuest": "Guest",
+    "PaidByPersonId": "Paid by",
+    "TotalCents": "Total",
+    "Shares": "Split",
+    "Category": "Category",
+    "OriginalCents": "In its currency"
   },
   "account": {
     "title": "Your account",
@@ -470,5 +488,87 @@
     "yesterday": "Yesterday",
     "new": "New",
     "empty": "Nothing yet. When someone adds, changes or deletes something of yours you'll see it here, even if the notification doesn't reach your phone."
+  },
+  "expense": {
+    "add": "Add expense",
+    "new": "New expense",
+    "newIncome": "New income",
+    "edit": "Edit",
+    "currency": "Currency",
+    "category": "Category",
+    "whoPaid": "Who paid",
+    "whoGot": "Who received it",
+    "forWhom": "Split between",
+    "all": "Everyone",
+    "none": "Nobody",
+    "split": "How to split it",
+    "mode": {
+      "Equal": "Equally",
+      "Parts": "Shares",
+      "Amounts": "Amounts",
+      "Percent": "%"
+    },
+    "less": "One share less for {{name}}",
+    "more": "One share more for {{name}}",
+    "partsOf": "Shares for {{name}}",
+    "amountOf": "Amount for {{name}}",
+    "percentOf": "Percentage for {{name}}",
+    "missing": "{{amount}} left to split",
+    "excess": "{{amount}} too much",
+    "nobody": "Choose who shares it",
+    "badSplit": "Check what you typed",
+    "noRate": "Type how many euros it is worth",
+    "each": "{{amount}} each, between {{n}}",
+    "rateHint": "European Central Bank rate. You can change it to your bank’s.",
+    "rateByHand": "Type how many euros it is worth.",
+    "photo": "Receipt photo",
+    "addPhoto": "Add a receipt photo",
+    "dropPhoto": "Remove the photo",
+    "badPhoto": "That photo cannot be read.",
+    "repeat": "Add it again",
+    "recordedBy": "Added by {{name}}",
+    "paidLine": "{{name}} paid {{amount}}",
+    "gotLine": "{{name}} received {{amount}}"
+  },
+  "category": {
+    "none": "No category",
+    "food": "Food",
+    "drinks": "Drinks",
+    "groceries": "Groceries",
+    "transport": "Transport",
+    "home": "Home",
+    "trip": "Trip",
+    "fun": "Fun",
+    "poker": "Poker",
+    "gift": "Gift",
+    "health": "Health",
+    "other": "Other"
+  },
+  "spending": {
+    "title": "Spending summary",
+    "total": "Group spending",
+    "mine": "Your share",
+    "paidByMe": "You paid",
+    "income": "Income",
+    "byCategory": "By category",
+    "byPerson": "Each person’s share",
+    "byMonth": "By month",
+    "all": "All",
+    "period": "Period",
+    "empty": "Once you add expenses, you will see here where the money goes.",
+    "csv": "Download for Excel"
+  },
+  "pending": {
+    "waiting": "Will be sent when you are back online",
+    "saved": "Offline: kept on this phone and sent automatically later.",
+    "savedNoPhoto": "Offline: the expense will be sent automatically, but you will have to add the photo later."
+  },
+  "csv": {
+    "date": "Date",
+    "type": "Type",
+    "concept": "Description",
+    "category": "Category",
+    "paidBy": "Paid by",
+    "total": "Total"
   }
 }

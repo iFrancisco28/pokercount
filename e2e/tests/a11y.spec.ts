@@ -33,10 +33,22 @@ test('todas las pantallas pasan la revisión automática', async ({ page }) => {
       await page.locator('ion-button', { hasText: 'Reembolso' }).click();
       await check('nuevo movimiento');
       await page.getByRole('button', { name: 'Cancelar' }).click();
+      await expect(page.locator('ion-modal ion-content')).toHaveCount(0);
+      await page.locator('ion-button', { hasText: 'Añadir gasto' }).click();
+      await page.getByLabel('Importe', { exact: true }).fill('30');
+      for (const mode of ['Porciones', 'Importes']) {
+        await page.locator('app-expense-form ion-segment-button', { hasText: mode }).click();
+        await check('gasto por ' + mode);
+      }
+      await page.getByRole('button', { name: 'Guardar' }).click();
+      await page.locator('ion-item', { hasText: 'Fran pagó 30,00' }).click();
+      await check('detalle de un gasto');
+      await page.getByRole('button', { name: 'Cerrar' }).click();
+      await expect(page.locator('app-expense-detail')).toHaveCount(0);
     }
   }
   for (const [name, url] of [
-    ['nueva partida', `/t/${g.tricountId}/new-game`], ['perfiles', `/t/${g.tricountId}/profiles`], ['registro', `/t/${g.tricountId}/log`],
+    ['gastos', `/t/${g.tricountId}/gastos`], ['nueva partida', `/t/${g.tricountId}/new-game`], ['perfiles', `/t/${g.tricountId}/profiles`], ['registro', `/t/${g.tricountId}/log`],
     ['partida', `/games/${g.id}`], ['cuenta', '/cuenta'], ['novedades', '/novedades'], ['privacidad', '/privacidad'],
   ]) {
     await page.goto(url);

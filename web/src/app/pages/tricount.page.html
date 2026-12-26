@@ -52,7 +52,10 @@
                 <div class="pc-amount">{{ s.amountCents | money }}</div>
                 @if (s.amountCents < 50 && (s.fromPersonId === priority()?.id || s.toPersonId === priority()?.id)) { <div class="by-hand">{{ 'balances.byHand' | transloco }}</div> }
               </div>
-              <button type="button" class="done" [disabled]="busy()" (click)="markDone(s)">{{ 'balances.markDone' | transloco }}</button>
+              <div class="todo">
+                <button type="button" class="done" [disabled]="busy()" (click)="markDone(s)">{{ 'balances.markDone' | transloco }}</button>
+                @if (s.toPersonId === t.myPersonId) { <button type="button" class="ask" (click)="ask(s)">{{ 'balances.ask' | transloco }}</button> }
+              </div>
             </div>
           }
         }
@@ -84,31 +87,61 @@
       }
 
       @case ('movements') {
-        <div class="actions">
-          <ion-button expand="block" (click)="newMovement('Debt')">{{ 'movements.newDebt' | transloco }}</ion-button>
+        <div class="actions money">
+          <ion-button expand="block" class="wide" (click)="newExpense()">{{ 'expense.add' | transloco }}</ion-button>
+          <ion-button expand="block" fill="outline" (click)="newMovement('Debt')">{{ 'movements.newDebt' | transloco }}</ion-button>
           <ion-button expand="block" fill="outline" (click)="newMovement('Reimbursement')">{{ 'movements.newReimbursement' | transloco }}</ion-button>
         </div>
-        @if (movements().length) {
+        @if (waiting().length) {
           <ion-list inset>
-            @for (m of movements(); track m.id) {
-              @let mine = myPart(m);
-              <ion-item (click)="m.isDeleted ? null : editMovement(m)" [detail]="false" button [class.gone]="m.isDeleted">
-                <span slot="start" class="kind" [class]="m.type" aria-hidden="true">{{ m.type === 'Game' ? '♠' : m.type === 'Debt' ? '€' : '✓' }}</span>
-                <ion-label class="ion-text-wrap">
-                  <h2 class="concept">{{ m.type === 'Game' ? m.gameName : m.description || movementTitle(m) }}</h2>
-                  @if (m.description && m.type !== 'Game') { <p>{{ movementTitle(m) }}</p> }
-                  <p>{{ m.date | date: 'd MMM' }} · {{ 'movements.type.' + m.type | transloco }}</p>
-                </ion-label>
-                @if (m.isDeleted) {
-                  <ion-button slot="end" fill="outline" size="small" (click)="restoreMovement(m); $event.stopPropagation()" [disabled]="!m.canEdit">{{ 'common.restore' | transloco }}</ion-button>
-                } @else if (mine && m.type === 'Reimbursement') {
-                  <span slot="end" class="part"><span class="pc-amount">{{ abs(mine) | money }}</span><small>{{ (mine > 0 ? 'movements.paid' : 'movements.received') | transloco }}</small></span>
-                } @else if (mine) {
-                  <span slot="end" class="part"><span class="pc-amount" [class.pos]="mine > 0" [class.neg]="mine < 0">{{ mine > 0 ? '+' : '' }}{{ mine | money }}</span><small>{{ 'common.me' | transloco }}</small></span>
-                }
+            @for (p of waiting(); track pendingId(p)) {
+              <ion-item>
+                <ion-label class="ion-text-wrap"><h2 class="concept">{{ p.title }} · {{ p.amountCents | money }}</h2><p>{{ p.error || ('pending.waiting' | transloco) }}</p></ion-label>
+                <ion-button slot="end" fill="clear" color="danger" (click)="dropPending(p)" [attr.aria-label]="'common.delete' | transloco"><ion-icon aria-hidden="true" slot="icon-only" name="trash-outline" /></ion-button>
               </ion-item>
             }
           </ion-list>
+        }
+        @if (spent(); as s) {
+          @if (s.count) {
+            <a class="spent" [routerLink]="['/t', t.id, 'gastos']">
+              <span><small>{{ 'spending.total' | transloco }}</small><b class="pc-amount">{{ s.total | money }}</b></span>
+              <span><small>{{ 'spending.mine' | transloco }}</small><b class="pc-amount">{{ s.mine | money }}</b></span>
+              <ion-icon aria-hidden="true" name="chevron-forward" />
+            </a>
+          }
+        }
+        @if (movements().length > 7 || query()) {
+          <ion-searchbar [placeholder]="'movements.search' | transloco" [value]="query()" (ionInput)="query.set($any($event.detail.value) ?? '')" />
+        }
+        @if (movements().length) {
+          @for (month of months(); track month.key) {
+            <h2 class="pc-title month">{{ month.date | date: 'LLLL y' }}</h2>
+            <ion-list inset>
+              @for (m of month.list; track m.id) {
+                @let mine = myPart(m);
+                <ion-item (click)="m.isDeleted ? null : editMovement(m)" [detail]="false" button [class.gone]="m.isDeleted">
+                  <span slot="start" class="kind" [class]="m.type" aria-hidden="true">
+                    @if (m.expense) { <ion-icon [name]="iconOf(m)" /> } @else { {{ m.type === 'Game' ? '♠' : m.type === 'Debt' ? '€' : '✓' }} }
+                  </span>
+                  <ion-label class="ion-text-wrap">
+                    <h2 class="concept">{{ m.type === 'Game' ? m.gameName : m.description || movementTitle(m) }}</h2>
+                    @if (m.description && m.type !== 'Game') { <p>{{ movementTitle(m) }}</p> }
+                    <p>{{ m.date | date: 'd MMM' }} · {{ 'movements.type.' + m.type | transloco }}</p>
+                  </ion-label>
+                  @if (m.isDeleted) {
+                    <ion-button slot="end" fill="outline" size="small" (click)="restoreMovement(m); $event.stopPropagation()" [disabled]="!m.canEdit">{{ 'common.restore' | transloco }}</ion-button>
+                  } @else if (mine && m.type === 'Reimbursement') {
+                    <span slot="end" class="part"><span class="pc-amount">{{ abs(mine) | money }}</span><small>{{ (mine > 0 ? 'movements.paid' : 'movements.received') | transloco }}</small></span>
+                  } @else if (mine) {
+                    <span slot="end" class="part"><span class="pc-amount" [class.pos]="mine > 0" [class.neg]="mine < 0">{{ mine > 0 ? '+' : '' }}{{ mine | money }}</span><small>{{ 'common.me' | transloco }}</small></span>
+                  }
+                </ion-item>
+              }
+            </ion-list>
+          } @empty {
+            <p class="settled">{{ 'movements.noMatch' | transloco }}</p>
+          }
         } @else if (!known().movements) {
           @if (!failed()) { <app-skeleton /> }
         } @else {
@@ -215,6 +248,7 @@
           <ion-item button [detail]="false" (click)="rename()"><ion-label>{{ 'settings.rename' | transloco }}</ion-label></ion-item>
           <ion-item button [detail]="false" (click)="regenerate()"><ion-label class="ion-text-wrap">{{ 'settings.regenerate' | transloco }}<p>{{ 'settings.regenerateHint' | transloco }}</p></ion-label></ion-item>
           }
+          <ion-item button [detail]="false" (click)="archive()"><ion-label class="ion-text-wrap">{{ 'settings.archive' | transloco }}<p>{{ 'settings.archiveHint' | transloco }}</p></ion-label></ion-item>
           <ion-item button [detail]="false" [lines]="t.canManage ? 'inset' : 'none'" (click)="leave()"><ion-label>{{ 'settings.leave' | transloco }}</ion-label></ion-item>
           @if (t.canManage) { <ion-item button [detail]="false" lines="none" (click)="deleteTricount()"><ion-label color="danger">{{ 'settings.delete' | transloco }}</ion-label></ion-item> }
         </ion-list>
@@ -270,6 +304,23 @@
             </div>
           }
         </ion-content>
+      }
+    </ng-template>
+  </ion-modal>
+
+  <!-- ================= GASTO REPARTIDO ================= -->
+  <ion-modal [isOpen]="!!viewing()" (didDismiss)="viewing.set(null)">
+    <ng-template>
+      @if (viewing(); as m) {
+        <app-expense-detail [m]="m" [tricountId]="id()" [names]="names()" (closed)="viewing.set(null)" (edit)="openExpense(m)" (repeat)="openExpense(m, true)" />
+      }
+    </ng-template>
+  </ion-modal>
+  <ion-modal [isOpen]="!!expense()" (didDismiss)="expense.set(null)">
+    <ng-template>
+      @if (expense(); as x) {
+        <app-expense-form [tricountId]="id()" [people]="x.people" [me]="tricount()?.myPersonId ?? ''" [source]="x.source" [copy]="x.copy"
+          (cancelled)="expense.set(null)" (saved)="expense.set(null); load()" (removed)="deleteMovement($event)" />
       }
     </ng-template>
   </ion-modal>
