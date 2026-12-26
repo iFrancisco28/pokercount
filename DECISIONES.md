@@ -50,6 +50,22 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **La lista de grupos va por el último cambio**, de quien sea: suele ser el que se viene a mirar. Sale del registro de cambios, así que mirar no cuenta y no hay que guardar nada más.
 - **Clasificación**: suma lo ganado o perdido en las partidas cerradas, invitados incluidos. No cuenta deudas ni reembolsos, que no son del juego.
 
+## Gastos repartidos (como Tricount)
+
+- **La deuda y el reembolso sencillos se quedan como estaban.** El gasto es otro botón encima, no un formulario más largo para todo.
+- **Un gasto acaba siendo lo mismo que una deuda**: líneas por persona que suman 0. Saldos, pagos sugeridos y partidas no han cambiado ni una línea de código. Aparte se guarda lo que se escribió (quién pagó, porciones, moneda) para poder corregirlo.
+- **Los céntimos sueltos** los reparte el servidor por el método del mayor resto, como los premios. La web hace la misma cuenta para enseñarla, pero manda la del servidor.
+- **Por importes o porcentajes, las casillas vacías se reparten lo que falta**: casi siempre se sabe lo de uno o dos y el resto va a medias.
+- **Tocar un gasto lo enseña; para cambiarlo, Editar.** Así puede mirarlo también quien no puede tocarlo.
+- **Un solo pagador por gasto**, igual que Tricount. Si pagaron dos, son dos gastos.
+- **Otras monedas**: los saldos van siempre en euros. El cambio es el del Banco Central Europeo y se puede corregir por el del banco. Se guarda con el gasto: que mañana cambie el dólar no mueve lo que se debe.
+- **Foto**: se reduce en el móvil hasta 115 KB, así cabe en la base gratuita. Hay un tope de 300 por grupo y 1.500 en total. No va en la copia diaria.
+- **Sin conexión se puede apuntar** y se envía solo al volver; cada envío lleva su identificador para no salir dos veces. Solo si el móvil dice que no hay red: con mala cobertura todo sigue como antes. Cambiar o borrar sí necesita conexión.
+- **El resumen solo cuenta gastos**, no partidas ni deudas sueltas, que no dicen en qué se fue el dinero. Los ingresos van aparte.
+- **Archivar** aparta el grupo de tu lista y de la de nadie más. Lo que se debe en él sigue sumando en tu total.
+- **«Pedir»** abre el menú de compartir con un mensaje escrito. La app no mueve dinero ni escribe a nadie por su cuenta.
+- **Lo que no se ha hecho**: la tarjeta y los pagos de bunq (son de un banco), importar de Splitwise y los gastos que se repiten solos. Para esto último está «Volver a apuntarlo», que no apunta nada sin que nadie lo vea.
+
 ## Permisos y avisos de cambios
 
 - **Cada uno cambia o borra lo que creó o donde participa; el administrador, todo.** Lo comprueba el servidor; la web además esconde los botones. Ver, ve todo cualquiera del grupo, y apuntar cosas nuevas también.

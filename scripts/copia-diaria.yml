@@ -22,7 +22,8 @@ jobs:
           mayor=$(docker run --rm --network "$NET" -e PGURL postgres:17-alpine sh -c 'psql "$PGURL" -Atc "show server_version_num"' | cut -c1-2)
           img="postgres:$mayor-alpine"
           mkdir -p copia
-          docker run --rm --network "$NET" -e PGURL "$img" sh -c 'pg_dump -Fc --no-owner --no-privileges "$PGURL"' > copia/pokercount.dump
+          # Sin las fotos de los tiques: con ellas, 90 copias no cabrían en el espacio gratis de GitHub. Las cuentas van todas.
+          docker run --rm --network "$NET" -e PGURL "$img" sh -c 'pg_dump -Fc --no-owner --no-privileges --exclude-table-data="\"ReceiptPhotos\"" "$PGURL"' > copia/pokercount.dump
           docker run -d --name prueba -e POSTGRES_PASSWORD=prueba "$img" > /dev/null
           trap 'docker rm -f prueba > /dev/null' EXIT
           for i in $(seq 30); do docker exec prueba pg_isready -q -h 127.0.0.1 -U postgres && break; sleep 1; done

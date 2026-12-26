@@ -60,8 +60,14 @@ test('los bordes de la pantalla son del mismo verde que las barras del móvil', 
       const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
       const g = new OffscreenCanvas(img.width, img.height).getContext('2d')!;
       g.drawImage(img, 0, 0);
-      // En el centro y en un lado, donde no hay letras ni botones.
-      return [0, img.height - 1].flatMap((y) => [4, img.width >> 1].map((x) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3)));
+      // El color que más se repite a la izquierda, en el centro y a la derecha: justo en el borde puede caer alguna letra.
+      const third = Math.floor(img.width / 3);
+      return [0, img.height - 1].flatMap((y) => [0, 1, 2].map((n) => {
+        const times = new Map<string, number>();
+        const px = g.getImageData(n * third, y, third, 1).data;
+        for (let i = 0; i < px.length; i += 4) times.set(px.slice(i, i + 3).join(), (times.get(px.slice(i, i + 3).join()) ?? 0) + 1);
+        return [...times].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
+      }));
     }, png);
     const bars = await page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content);
     const rgb = [1, 3, 5].map((i) => parseInt(bars.slice(i, i + 2), 16));

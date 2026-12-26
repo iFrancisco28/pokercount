@@ -127,7 +127,7 @@
                   <ion-label class="ion-text-wrap">
                     <h2 class="concept">{{ m.type === 'Game' ? m.gameName : m.description || movementTitle(m) }}</h2>
                     @if (m.description && m.type !== 'Game') { <p>{{ movementTitle(m) }}</p> }
-                    <p>{{ m.date | date: 'd MMM' }} · {{ 'movements.type.' + m.type | transloco }}</p>
+                    <p>{{ m.date | date: 'd MMM' }} · {{ (m.expense?.category ? 'category.' + m.expense!.category : 'movements.type.' + m.type) | transloco }}</p>
                   </ion-label>
                   @if (m.isDeleted) {
                     <ion-button slot="end" fill="outline" size="small" (click)="restoreMovement(m); $event.stopPropagation()" [disabled]="!m.canEdit">{{ 'common.restore' | transloco }}</ion-button>

@@ -102,7 +102,7 @@ interface MovementForm {
     .spent { display: flex; align-items: center; gap: 28px; margin: 4px 16px 0; padding: 14px 16px 14px 20px; border-radius: var(--pc-radius); background: var(--pc-card); border: 1px solid var(--pc-card-border); color: inherit; text-decoration: none; }
     .spent small { display: block; color: var(--pc-muted); font-size: .88rem; } .spent b { font-size: 1.3rem; } .spent ion-icon { margin-left: auto; color: var(--pc-muted); font-size: 1.3rem; }
     ion-searchbar { --background: var(--pc-card); --border-radius: 14px; --box-shadow: none; --placeholder-color: var(--pc-muted); --placeholder-opacity: 1; --icon-color: var(--pc-muted); padding: 14px 16px 0; }
-    .month { margin: 20px 20px 10px; font-size: 1.1rem; } .month::first-letter { text-transform: uppercase; }
+    .month { display: block; margin: 20px 20px 10px; font-size: 1.1rem; } .month::first-letter { text-transform: uppercase; }
     .concept { font-weight: 650; font-size: 1.1rem; }
     .kind { width: 42px; height: 42px; margin-inline-end: 14px; border-radius: 12px; display: grid; place-items: center; font-size: 1.25rem; font-weight: 750; }
     .kind.Game { background: var(--pc-ivory); color: var(--pc-ink); }

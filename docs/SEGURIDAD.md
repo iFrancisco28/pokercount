@@ -45,11 +45,13 @@ Certificarse en la 27001 o la 9001 solo tendría sentido si esto fuera una empre
 - **Permisos**: quien no está en un grupo no ve nada de él. Quien está lo ve todo y puede apuntar cosas nuevas, pero solo cambia o borra lo que creó o donde participa. El grupo lo lleva quien lo creó, y el administrador, que se elige en la configuración del servidor, puede cambiarlo todo en los grupos en los que está. Se comprueba en el servidor en cada petición, y cada cambio queda en un registro que no se puede borrar.
 - **Invitar**: el enlace lleva un código al azar de 96 bits, y se puede cambiar para que el antiguo deje de servir.
 - **Validación**: el servidor valida longitudes, rangos, importes, fechas, fichas, rebuys, número de jugadores, niveles y colores, aunque la web ya lo haga. Las peticiones de más de 128 KB se rechazan.
+- **Fotos de tiques**: solo JPEG, comprobado por su contenido; siempre se sirven como imagen y solo a quien está en el grupo. Se vuelven a dibujar en el móvil antes de enviarse, así que no llevan el lugar ni los datos de la cámara.
+- **Hoja de cálculo**: un texto que parezca una fórmula se guarda como texto.
 - **Abuso**: tope de peticiones por cuenta (o por dirección IP sin sesión), y de grupos, personas y perfiles.
-- **Avisos**: el servidor solo contacta con los servicios de avisos de Google, Apple, Mozilla y Microsoft.
+- **Salidas**: el servidor solo contacta con los servicios de avisos de Google, Apple, Mozilla y Microsoft, y con el Banco Central Europeo para los cambios de moneda. A este no se le manda ningún dato.
 - **Dependencias con fallos**: críticas o altas, en 7 días; medias, en 30; el resto, en la actualización mensual.
 
-De los 70 requisitos del nivel 1, buena parte no aplica (contraseñas propias, subida de archivos, servidor OAuth, WebSocket, XML). Los que sí aplican se han contrastado con el código. Al hacerlo se corrigieron la sesión, que antes seguía siendo válida tras cerrarla si alguien había copiado la cookie; el nombre protegido de esa cookie; y las peticiones desde otras webs.
+De los 70 requisitos del nivel 1, buena parte no aplica (contraseñas propias, servidor OAuth, WebSocket). Los que sí aplican se han contrastado con el código. Al hacerlo se corrigieron la sesión, que antes seguía siendo válida tras cerrarla si alguien había copiado la cookie; el nombre protegido de esa cookie; y las peticiones desde otras webs.
 
 ## RGPD
 

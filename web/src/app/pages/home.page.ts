@@ -64,7 +64,7 @@ import { PushInviteService } from '../timer/push-invite';
         </div>
       }
 
-      @if (tricounts().length > 0) { <h2 class="pc-title">{{ 'home.title' | transloco }}</h2> }
+      @if (active().length > 0) { <h2 class="pc-title">{{ 'home.title' | transloco }}</h2> }
       <div class="grid">
         @for (t of active(); track t.id) {
           <a class="tile" [routerLink]="['/t', t.id]">

@@ -69,7 +69,7 @@ test.describe(() => {
     };
     await fill('5');
     await page.getByRole('button', { name: 'Guardar' }).dblclick();
-    await expect(page.locator('ion-modal')).toBeHidden();
+    await expect(page.locator('ion-modal:visible')).toHaveCount(0);
     expect(await api(me, url)).toHaveLength(1);
 
     // Llega al servidor, pero la respuesta se pierde: se vuelve a dar a Guardar.

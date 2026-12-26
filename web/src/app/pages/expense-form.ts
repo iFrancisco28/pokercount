@@ -31,7 +31,7 @@ import { Ui } from '../core/ui.service';
     .figure { display: flex; align-items: center; gap: 10px; }
     .figure input { min-width: 1.4ch; max-width: 58vw; padding: 0; border: 0; border-bottom: 2px solid rgba(233,185,73,.45); outline: 0; background: none; text-align: center; color: var(--pc-ivory); font: 800 3.6rem/1.15 var(--pc-display); }
     .figure input:focus { border-color: var(--pc-gold); } .figure input::placeholder { color: #7f9c8b; }
-    select { min-height: 44px; padding: 0 10px; border: 1px solid rgba(233,185,73,.4); border-radius: 12px; background: var(--pc-card); color: var(--pc-gold); font: 700 1.05rem var(--pc-display); }
+    select { width: 82px; min-height: 44px; padding: 0 10px; border: 1px solid rgba(233,185,73,.4); border-radius: 12px; background: var(--pc-card); color: var(--pc-gold); font: 700 1.05rem var(--pc-display); }
     .rate { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: 14px 16px 0; font-weight: 600; }
     .rate small { flex-basis: 100%; text-align: center; color: var(--pc-muted); font-weight: 500; }
     .box { min-height: 44px; padding: 0 10px; border: 1px solid rgba(255,246,220,.22); border-radius: 12px; outline: 0; background: rgba(0,0,0,.22); color: var(--ion-text-color); font: 650 1.05rem var(--pc-display); text-align: right; }
@@ -46,7 +46,8 @@ import { Ui } from '../core/ui.service';
     .share:last-child { border-bottom: 0; }
     .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font: 600 1.05rem var(--ion-font-family); text-align: left; }
     .who span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tick { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--pc-muted); border-radius: 8px; color: var(--pc-ink); }
+    .who small { display: block; color: var(--pc-muted); font-size: .92rem; font-weight: 550; font-variant-numeric: tabular-nums; }
+    .tick { --ionicon-stroke-width: 64px; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--pc-muted); border-radius: 8px; color: var(--pc-ink); }
     .on > .who .tick { background: var(--pc-gold); border-color: var(--pc-gold); }
     .share:not(.on) .who { color: var(--pc-muted); } .share:not(.on) app-avatar { filter: grayscale(1) brightness(.6); }
     .share .box { width: 84px; } .share .parts { width: 52px; text-align: center; padding: 0 4px; }

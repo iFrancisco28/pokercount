@@ -5,7 +5,7 @@
     <ion-buttons slot="end"><ion-button strong (click)="save()" [disabled]="busy() || !valid()">{{ 'common.save' | transloco }}</ion-button></ion-buttons>
   </ion-toolbar>
   <ion-toolbar>
-    <ion-segment [value]="type()" (ionChange)="type.set($any($event.detail.value))" [attr.aria-label]="'movements.typeLabel' | transloco">
+    <ion-segment class="types" [value]="type()" (ionChange)="type.set($any($event.detail.value))" [attr.aria-label]="'movements.typeLabel' | transloco">
       <ion-segment-button value="Expense"><ion-label>{{ 'movements.type.Expense' | transloco }}</ion-label></ion-segment-button>
       <ion-segment-button value="Income"><ion-label>{{ 'movements.type.Income' | transloco }}</ion-label></ion-segment-button>
     </ion-segment>
@@ -61,7 +61,8 @@
       <div class="share" [class.on]="r.on">
         <button type="button" class="who" role="checkbox" [attr.aria-checked]="r.on" (click)="toggle(r.personId)">
           <i class="tick">@if (r.on) { <ion-icon aria-hidden="true" name="checkmark" /> }</i>
-          <app-avatar [name]="person.name" [size]="36" /><span>{{ person.name }}</span>
+          <app-avatar [name]="person.name" [size]="36" />
+          <span>{{ person.name }}@if (mode() !== 'Equal' && (mode() !== 'Amounts' || currency() !== 'EUR')) { <small>{{ result().cents.get(r.personId) | money }}</small> }</span>
         </button>
         @if (mode() === 'Parts') {
           <div class="stepper">
@@ -73,7 +74,7 @@
           <input class="box" inputmode="decimal" autocomplete="off" [placeholder]="hint(r)" [value]="r.value" (input)="write(r.personId, $any($event.target).value)"
             [attr.aria-label]="(mode() === 'Percent' ? 'expense.percentOf' : 'expense.amountOf') | transloco: { name: person.name }" />
         }
-        @if (mode() !== 'Amounts' || currency() !== 'EUR') { <span class="gets pc-amount" [class.zero]="!result().cents.get(r.personId)">{{ result().cents.get(r.personId) | money }}</span> }
+        @if (mode() === 'Equal') { <span class="gets pc-amount" [class.zero]="!result().cents.get(r.personId)">{{ result().cents.get(r.personId) | money }}</span> }
       </div>
     }
   </div>

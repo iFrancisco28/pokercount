@@ -110,6 +110,8 @@ ion-list-header { min-height: 52px; align-items: center; }
 ion-list-header ion-label { margin: 0; }
 
 ion-item { --min-height: 56px; font-size: 1.02rem; }
+/* Ionic encoge los textos de varias líneas: el título de una fila mide lo mismo lleve o no explicación debajo */
+ion-item ion-label.ion-text-wrap { font-size: inherit; line-height: 1.35; }
 
 .pc-panel {
   margin: 0 16px 20px;
@@ -141,6 +143,9 @@ ion-button.button-outline { --border-width: 1.5px; }
 ion-segment {
   --background: rgba(255, 255, 255, 0.06);
 }
+
+/* Las pestañas ocupan todo el ancho: así «Movimientos» no va apretado */
+ion-header ion-segment { width: calc(100% - 16px); max-width: 520px; }
 
 ion-segment-button {
   --indicator-color: var(--pc-gold);
