@@ -101,6 +101,7 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 - **Sesión propia de 90 días**: el token de Google dura 1 hora y no se puede renovar con el móvil bloqueado, así que a mitad de una partida larga la app dejaba de funcionar. Ahora solo sirve para entrar: el servidor lo cambia por una cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) que se renueva al usarla. Las claves que la cifran están en la base de datos, para que un reinicio no cierre la sesión a nadie.
 - **La cookie solo vale mientras su fila exista en la tabla `Sessions`**: cuesta una consulta mínima por petición y a cambio cerrar sesión la anula de verdad. Al estrenarlo hay que volver a entrar una vez.
 - Cerrar sesión también apaga los avisos de ese móvil.
+- **Novedades (la campana del inicio)**: un aviso del móvil puede no llegar o cerrarse sin leerlo, así que el servidor guarda lo mismo que manda, tenga o no avisos esa persona. Solo lo que otros cambian de lo tuyo; lo demás está en el registro de cambios. Al abrirlas dejan de contar. Se borran a los 60 días, al salir del grupo o al borrar la cuenta. Empieza vacía: no se rellena con cambios anteriores.
 - **Azure F1 duerme y reinicia la app cuando quiere** (visto: el 23 dic a las 22:25 UTC tardó 70 s en volver). Las lecturas se reintentan solas durante algo más de un minuto, con un aviso en pantalla. Los cambios no se reintentan solos: se avisa y lo decide la persona.
 - **La primera carga tardaba 23 s** (medido el 25 dic apagando y encendiendo la app). Azure la duerme tras unas 2 horas sin visitas (sacado de sus registros), y al despertarla unos 10 s son de Azure preparando la máquina, 5 s de la app arrancando y el resto de Azure dándola por buena. Ya despierta, contesta en 0,1 s. Por eso:
   - **No se deja dormir**: se visita a sí misma cada 4 minutos, también sin partidas. Gasta unos 14-20 de los 60 minutos de CPU gratis al día. Sin nada que anunciar mira la base de datos solo cada 2 horas, porque cada consulta despierta a Neon 5 minutos y sus horas gratis del mes también tienen tope.
@@ -113,6 +114,10 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
   - **Se ejecuta desde el paquete** (`WEBSITE_RUN_FROM_PACKAGE`): al publicar se cambia todo de golpe. Antes Azure iba pisando archivos con la app en marcha y daba errores durante un minuto.
   - En Windows atiende IIS y no Kestrel: el tope de 128 KB por petición está puesto en los dos.
 - Si aun así no cargan los datos, se dice y hay un botón "Reintentar", en lugar de una lista vacía que parece real.
+
+## Diseño
+
+- **Un solo verde en los bordes** (`#072418`): la cabecera, el final del tapete, el fondo de la web y el color que el móvil pone en sus barras. Antes eran cuatro distintos y se veían franjas arriba y abajo. La luz del tapete queda en el centro. Lo vigila una prueba que mira los píxeles del borde.
 
 ## Seguridad
 
@@ -129,7 +134,7 @@ Decisiones que el diseño dejaba abiertas o que surgieron al programar, con el m
 
 - **Pruebas en navegador con Playwright** contra la misma imagen de Docker, con imagen propia (la oficial pesa mucho más y no llegaba a bajarse). El aviso real informa, pero no frena la publicación: depende de un servicio externo.
 - **Dependabot al mes y sin saltos de versión mayor**: nueve propuestas de golpe para una app pequeña es ruido. Los fallos de seguridad llegan aparte.
-- **Copias de seguridad a mano**: automatizarlas gratis pasaba por GitHub, y al ser público el repositorio cualquiera podría bajarlas.
+- **Copia diaria en un repositorio privado aparte** (`scripts/copias-automaticas.ps1`). Neon gratis solo deja volver 6 horas atrás, y una copia dentro de la misma base se perdería con ella. No va en este repositorio porque es público y cualquiera podría bajarlas. Cada copia se restaura de prueba antes de darla por buena: una copia sin probar no es una copia. No va cifrada con contraseña propia: perderla dejaría las copias inservibles.
 - **ISO**: ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md). No se busca certificar nada.
 
 ## Azure (cómo quedó)

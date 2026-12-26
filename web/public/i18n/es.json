@@ -279,8 +279,8 @@
     "hint": "Actívalo para oír los cambios de nivel y ver las ciegas con el móvil bloqueado.",
     "error": "No se pudo activar el temporizador.",
     "push": {
-      "on": "Avisos con las ciegas: activados",
-      "ask": "Avisos con las ciegas: sin activar",
+      "on": "Avisos en este móvil: activados",
+      "ask": "Avisos en este móvil: sin activar",
       "denied": "Avisos bloqueados",
       "install": "Avisos: falta instalar la web",
       "unsupported": "Este navegador no puede avisar",
@@ -288,10 +288,10 @@
       "working": "Conectando los avisos…"
     },
     "pushDetail": {
-      "on": "En cada cambio de nivel verás las ciegas nuevas en la pantalla bloqueada.",
-      "ask": "Actívalos para ver las ciegas nuevas sin desbloquear el móvil.",
-      "denied": "Toca el icono a la izquierda de la dirección → Permisos → Notificaciones → Permitir, y recarga.",
-      "install": "En iPhone: Compartir → Añadir a pantalla de inicio. Ábrela desde ese icono y activa el temporizador.",
+      "on": "Te llegan las ciegas nuevas y los cambios en lo tuyo, también con el móvil bloqueado.",
+      "ask": "Actívalos para enterarte de las ciegas y de los cambios sin abrir la app.",
+      "denied": "En los ajustes del móvil: Aplicaciones → PokerCount (o Chrome) → Notificaciones → Permitir. Después cierra y abre la app.",
+      "install": "En iPhone: Compartir → Añadir a pantalla de inicio. Ábrela desde ese icono y activa los avisos.",
       "unsupported": "En Android usa Chrome; en iPhone, Safari con la web instalada.",
       "failed": "Comprueba la conexión y vuelve a probar.",
       "working": "Tarda unos segundos la primera vez."
@@ -462,5 +462,13 @@
     "oneGame": "1 partida · ganadas: {{won}}",
     "best": "Su mejor noche: +{{v}}",
     "empty": "Aún no hay partidas terminadas."
+  },
+  "notices": {
+    "title": "Novedades",
+    "titleNew": "Novedades: {{n}} sin ver",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "new": "Nuevo",
+    "empty": "Aún no hay nada. Aquí verás cuando otra persona apunte, cambie o borre algo tuyo, aunque no te llegue el aviso al móvil."
   }
 }

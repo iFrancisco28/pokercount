@@ -8,12 +8,16 @@ namespace Poker.Api.Api;
 
 /// <summary>
 /// Avisa a los implicados cuando otra persona apunta, cambia o borra algo suyo. A quien lo hace no: ya lo sabe.
+/// Queda en sus novedades, dentro de la app, y además se manda a sus móviles.
 /// Los rebuys, salidas y pausas de una partida en marcha no avisan: quien juega los está viendo, y serían decenas en una noche.
 /// </summary>
-public class ChangeNotifier(AppDbContext db, ICurrentUser user, IPushSender push, IServiceScopeFactory scopes, ILogger<ChangeNotifier> log)
+public class ChangeNotifier(AppDbContext db, ICurrentUser user, IPushSender push, IServiceScopeFactory scopes, TimeProvider time, ILogger<ChangeNotifier> log)
 {
     /// <summary>Sin cobertura, un cambio en las cuentas sigue interesando unos días.</summary>
     private static readonly TimeSpan Ttl = TimeSpan.FromDays(3);
+
+    /// <summary>Las novedades más viejas se borran: para mirar atrás está el registro de cambios.</summary>
+    private static readonly TimeSpan Keep = TimeSpan.FromDays(60);
 
     public Task GameCreated(Game g) => About(g, "created", who => ($"{who} te ha apuntado a «{g.Name}»", _ => $"Entrada: {Euros(g.BuyInCents)}"));
     public Task GameSettings(Game g) => g.Status == GameStatus.Finished ? GameCorrected(g)
@@ -63,26 +67,49 @@ public class ChangeNotifier(AppDbContext db, ICurrentUser user, IPushSender push
     private Task About(Game g, string change, Func<string, (string, Func<Guid, string>)> text, Guid? alsoTo = null) =>
         Send(g.TricountId, g.Players.Select(p => p.PersonId).Append(g.CreatedByPersonId).Concat(alsoTo is { } id ? [id] : []), text, $"/games/{g.Id}", $"game-{g.Id}-{change}");
 
-    /// <summary>Busca los móviles y manda los avisos aparte, sin hacer esperar a quien ha hecho el cambio. Si algo falla, el cambio ya está guardado.</summary>
+    /// <summary>Lo guarda en las novedades de cada uno, busca los móviles y manda los avisos aparte, sin hacer esperar a quien ha hecho el cambio. Si algo falla, el cambio ya está guardado.</summary>
     private async Task Send(Guid tricountId, IEnumerable<Guid> people, Func<string, (string Title, Func<Guid, string> Body)> text, string url, string tag)
     {
         try
         {
             var email = user.Email;
             var ids = people.Distinct().ToList();
-            var targets = await (from p in db.People
-                                 join d in db.Devices on p.AccountEmail equals d.AccountEmail
-                                 where p.TricountId == tricountId && ids.Contains(p.Id) && p.AccountEmail != email && d.PushEndpoint != null
-                                 select new { p.Id, Device = d }).AsNoTracking().ToListAsync();
-            if (targets.Count == 0) return;
+            var accounts = await db.People.Where(p => p.TricountId == tricountId && ids.Contains(p.Id) && p.AccountEmail != null && p.AccountEmail != email)
+                .Select(p => new { p.Id, Email = p.AccountEmail! }).ToListAsync();
+            if (accounts.Count == 0) return;
             var who = await db.People.Where(p => p.TricountId == tricountId && p.AccountEmail == email).Select(p => p.Name).FirstOrDefaultAsync() ?? "Alguien";
             var (title, body) = text(who);
-            var messages = targets.Select(t => (t.Device, Message: new PushMessage(title, body(t.Id), url, tag, Ttl, Urgent: false))).ToList();
+            var now = time.GetUtcNow();
+            await Save(accounts.Select(a => new Notice { AccountEmail = a.Email, TricountId = tricountId, At = now, Title = title, Body = body(a.Id), Url = url }).ToList());
+
+            var emails = accounts.Select(a => a.Email).ToList();
+            var devices = await db.Devices.AsNoTracking().Where(d => emails.Contains(d.AccountEmail) && d.PushEndpoint != null).ToListAsync();
+            if (devices.Count == 0) return;
+            var messages = devices.Select(d => (d, new PushMessage(title, body(accounts.First(a => a.Email == d.AccountEmail).Id), url, tag, Ttl, Urgent: false))).ToList();
             _ = Task.Run(() => Deliver(messages));
         }
         catch (Exception ex)
         {
             log.LogWarning(ex, "No se pudo avisar de un cambio");
+        }
+    }
+
+    /// <summary>Con su propia conexión: si falla, ni estropea la petición ni deja sin aviso al móvil.</summary>
+    private async Task Save(List<Notice> notices)
+    {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var own = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            own.Notices.AddRange(notices);
+            await own.SaveChangesAsync();
+            var emails = notices.Select(n => n.AccountEmail).ToList();
+            var old = time.GetUtcNow() - Keep;
+            await own.Notices.Where(n => emails.Contains(n.AccountEmail) && n.At < old).ExecuteDeleteAsync();
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning(ex, "No se pudo guardar una novedad");
         }
     }
 

@@ -12,6 +12,7 @@ export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./pages/login.page').then((m) => m.LoginPage) },
   { path: '', canActivate: [loggedIn], loadComponent: () => import('./pages/home.page').then((m) => m.HomePage) },
   { path: 'cuenta', canActivate: [loggedIn], loadComponent: () => import('./pages/account.page').then((m) => m.AccountPage) },
+  { path: 'novedades', canActivate: [loggedIn], loadComponent: () => import('./pages/notices.page').then((m) => m.NoticesPage) },
   { path: 'join/:code', canActivate: [loggedIn], loadComponent: () => import('./pages/join.page').then((m) => m.JoinPage) },
   { path: 't/:id', canActivate: [loggedIn], loadComponent: () => import('./pages/tricount.page').then((m) => m.TricountPage) },
   { path: 't/:id/profiles', canActivate: [loggedIn], loadComponent: () => import('./pages/profiles.page').then((m) => m.ProfilesPage) },

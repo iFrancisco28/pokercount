@@ -169,7 +169,7 @@ public static class TricountEndpoints
             var email = person.AccountEmail;
             person.AccountEmail = null;
             await db.SaveChangesAsync();
-            if (email is not null) await StopTimers(db, id, email);
+            if (email is not null) await Disconnect(db, id, email);
             return await Detail(db, access, id);
         }).WithName("UnlinkPerson");
 
@@ -181,7 +181,7 @@ public static class TricountEndpoints
                 throw new DomainException("Nadie más entra en este grupo: si te vas, no lo podría ver nadie. Si ya no lo quieres, bórralo.");
             me.AccountEmail = null;
             await db.SaveChangesAsync();
-            await StopTimers(db, id, access.Email);
+            await Disconnect(db, id, access.Email);
             return Results.NoContent();
         }).WithName("LeaveTricount");
 
@@ -280,10 +280,17 @@ public static class TricountEndpoints
         if (await db.People.IgnoreQueryFilters().CountAsync(p => p.TricountId == id) >= MaxPeople) throw new DomainException($"Como mucho {MaxPeople} personas por grupo.");
     }
 
-    /// <summary>Quien ya no ve el grupo (o todos, si se borra) deja de recibir las ciegas de sus partidas.</summary>
+    /// <summary>Quien sale del grupo (o todos, si se borra) deja de recibir las ciegas de sus partidas.</summary>
     private static Task StopTimers(AppDbContext db, Guid tricountId, string? email = null) =>
         db.Devices.Where(d => (email == null || d.AccountEmail == email) && db.Games.Any(x => x.Id == d.ActiveTimerGameId && x.TricountId == tricountId))
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.ActiveTimerGameId, (Guid?)null));
+
+    /// <summary>Quien sale del grupo deja de ver sus novedades y de recibir sus ciegas.</summary>
+    private static async Task Disconnect(AppDbContext db, Guid tricountId, string email)
+    {
+        await StopTimers(db, tricountId, email);
+        await db.Notices.Where(n => n.TricountId == tricountId && n.AccountEmail == email).ExecuteDeleteAsync();
+    }
 
     private static void EnsureEditable(Rights rights, Person p)
     {

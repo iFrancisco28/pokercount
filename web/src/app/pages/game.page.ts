@@ -32,15 +32,15 @@ import { showChips } from '../game/chip-list';
 import { ChipCount, countChips } from '../game/chip-counter';
 import { TimerService } from '../timer/timer.service';
 import { PushInviteService } from '../timer/push-invite';
+import { PushStatus } from '../timer/push-status';
 
 /** Segundos entre tocar "Probar" y que llegue el aviso. */
-const PUSH_TEST_SECONDS = 8;
 /** Cada cuánto se mira si otro móvil ha cambiado la partida, mientras está a la vista. */
 const REFRESH_MS = 8000;
 
 @Component({
   selector: 'app-game',
-  imports: [
+  imports: [PushStatus, 
     DatePipe, DecimalPipe, RouterLink, TranslocoPipe, MoneyPipe, DurationPipe, SettingsEditor, Avatar, Cards, PokerTable, LoadError, Skeleton, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
     IonButton, IonIcon, IonContent, IonCard, IonCardContent, IonList, IonListHeader,
     IonItem, IonLabel, IonNote, IonToggle, IonRefresher, IonRefresherContent, IonModal, IonText,
@@ -347,16 +347,6 @@ export class GamePage {
   async resumeTrack() {
     const g = this.game();
     if (g) await this.timer.resume(g);
-  }
-
-  /** Pide permiso (si falta) y manda un aviso de prueba con tiempo para bloquear el móvil. */
-  async tryPush() {
-    const permission = this.timer.push.askPermission(); // lo primero, dentro del toque
-    if (!(await permission) || !(await this.timer.connectPush())) return;
-    await this.ui.toast(this.i18n.translate('timer.pushTesting', { n: PUSH_TEST_SECONDS }), 'success', PUSH_TEST_SECONDS * 1000);
-    const result = await this.timer.testPush(PUSH_TEST_SECONDS).catch(() => 'Failed');
-    if (result === 'Sent') await this.ui.toast(this.i18n.translate('timer.pushSent'), 'success', 8000);
-    else await this.ui.toast(this.i18n.translate('timer.pushFailed'), 'danger', 6000);
   }
 
   // ---------- Jugadores ----------

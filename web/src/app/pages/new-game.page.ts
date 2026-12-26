@@ -69,7 +69,7 @@ import { GameSettings, SettingsEditor, defaultSettings, normalizeChip, normalize
     .player.on app-avatar { filter: none; transform: translateY(-3px); outline: 3px solid var(--pc-gold); outline-offset: 3px; }
     .player.on > span:last-child { color: var(--ion-text-color); }
     .plus { width: 62px; height: 62px; border-radius: 50%; border: 2px dashed #7f9c8b; display: grid; place-items: center; font-size: 1.8rem; font-weight: 400; color: var(--pc-gold); }
-    .start-bar { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(7,36,24,.6), rgba(7,36,24,.98)); backdrop-filter: blur(8px); }
+    .start-bar { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--pc-felt-dark); }
     .start-bar ion-button { margin: 0 0 4px; height: 56px; font-size: 1.15rem; }
   `,
 })

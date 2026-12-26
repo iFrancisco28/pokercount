@@ -112,6 +112,7 @@ api.MapMovementEndpoints();
 api.MapProfileEndpoints();
 api.MapGameEndpoints();
 api.MapDeviceEndpoints();
+api.MapNoticeEndpoints();
 
 // La web de Angular vive en wwwroot, comprimida al publicar. Cualquier ruta que no sea de la API devuelve index.html.
 app.MapStaticAssets();

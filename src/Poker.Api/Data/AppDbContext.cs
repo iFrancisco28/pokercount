@@ -20,6 +20,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Game> Games => Set<Game>();
     public DbSet<GamePlayer> GamePlayers => Set<GamePlayer>();
     public DbSet<Device> Devices => Set<Device>();
+    public DbSet<Notice> Notices => Set<Notice>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
@@ -95,6 +96,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.Property(x => x.AccountEmail).HasMaxLength(320);
             e.HasIndex(x => x.ActiveTimerGameId);
+        });
+
+        b.Entity<Notice>(e =>
+        {
+            e.Property(x => x.AccountEmail).HasMaxLength(320);
+            e.HasIndex(x => new { x.AccountEmail, x.Id });
         });
 
         b.Entity<AuditEntry>(e =>

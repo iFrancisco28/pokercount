@@ -51,7 +51,8 @@ public static class AccountEndpoints
                     }),
                 });
             }
-            var json = JsonSerializer.SerializeToUtf8Bytes(new { cuenta = email, fecha = time.GetUtcNow(), grupos = groups }, Readable);
+            var notices = await db.Notices.Where(n => n.AccountEmail == email).OrderBy(n => n.Id).Select(n => new { fecha = n.At, titulo = n.Title, texto = n.Body }).ToListAsync();
+            var json = JsonSerializer.SerializeToUtf8Bytes(new { cuenta = email, fecha = time.GetUtcNow(), grupos = groups, novedades = notices }, Readable);
             return Results.File(json, "application/json", "pokercount-mis-datos.json");
         }).WithName("ExportMyData").Produces(200, contentType: "application/json");
 
@@ -67,6 +68,7 @@ public static class AccountEndpoints
                 var alone = await mine.Where(id => !db.People.IgnoreQueryFilters().Any(p => p.TricountId == id && p.AccountEmail != null && p.AccountEmail != email)).ToListAsync();
 
                 await db.Devices.Where(d => d.AccountEmail == email).ExecuteDeleteAsync();
+                await db.Notices.Where(n => n.AccountEmail == email).ExecuteDeleteAsync();
                 await db.Sessions.Where(s => s.AccountEmail == email).ExecuteDeleteAsync(); // en todos sus móviles
                 await db.AuditEntries.Where(a => alone.Contains(a.TricountId)).ExecuteDeleteAsync();
                 await db.Movements.IgnoreQueryFilters().SelectMany(m => m.Lines).Where(l => alone.Contains(l.TricountId)).ExecuteDeleteAsync();

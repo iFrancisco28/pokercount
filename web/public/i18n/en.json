@@ -279,8 +279,8 @@
     "hint": "Turn it on to hear level changes and see the blinds with the phone locked.",
     "error": "The timer could not be turned on.",
     "push": {
-      "on": "Blind alerts: on",
-      "ask": "Blind alerts: off",
+      "on": "Notifications on this phone: on",
+      "ask": "Notifications on this phone: off",
       "denied": "Alerts are blocked",
       "install": "Alerts: install the web app first",
       "unsupported": "This browser cannot send alerts",
@@ -288,10 +288,10 @@
       "working": "Connecting alerts…"
     },
     "pushDetail": {
-      "on": "At every level change you will see the new blinds on the lock screen.",
-      "ask": "Turn them on to see the new blinds without unlocking your phone.",
-      "denied": "Tap the icon left of the address → Permissions → Notifications → Allow, then reload.",
-      "install": "On iPhone: Share → Add to Home Screen. Open it from that icon and turn on the timer.",
+      "on": "You get the new blinds and any change to your things, even with the phone locked.",
+      "ask": "Turn them on to hear about blinds and changes without opening the app.",
+      "denied": "In your phone's settings: Apps → PokerCount (or Chrome) → Notifications → Allow. Then close and reopen the app.",
+      "install": "On iPhone: Share → Add to Home Screen. Open it from that icon and turn notifications on.",
       "unsupported": "On Android use Chrome; on iPhone, Safari with the web app installed.",
       "failed": "Check your connection and try again.",
       "working": "It takes a few seconds the first time."
@@ -462,5 +462,13 @@
     "oneGame": "1 game · won: {{won}}",
     "best": "Best night: +{{v}}",
     "empty": "No finished games yet."
+  },
+  "notices": {
+    "title": "What's new",
+    "titleNew": "What's new: {{n}} unread",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "new": "New",
+    "empty": "Nothing yet. When someone adds, changes or deletes something of yours you'll see it here, even if the notification doesn't reach your phone."
   }
 }

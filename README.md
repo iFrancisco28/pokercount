@@ -85,13 +85,29 @@ En GitHub Actions se ejecuta todo en cada pull request, y sin pasar no se public
 
 ## Copias de seguridad
 
-Pide la cadena de conexión de Neon (no la muestra ni la guarda) y deja la copia en *Documentos\PokerCount copias*. Las copias llevan datos personales: no las subas a ningún repositorio.
+**Automática, cada día y gratis.** Se pone en marcha una sola vez:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\copias-automaticas.ps1
+```
+
+Crea en tu GitHub un repositorio **privado**, `pokercount-copias`, que cada madrugada copia la base de datos, comprueba que la copia se puede restaurar y la guarda 90 días. Pide la cadena de conexión de Neon (Connect → `postgresql://...`) sin enseñarla y la guarda cifrada en ese repositorio. Si un día falla, GitHub manda un correo. Si cambias la contraseña de Neon, vuelve a lanzarlo.
+
+**A mano**, por ejemplo antes de tocar algo delicado. Queda en *Documentos\PokerCount copias*:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\copia.ps1
 ```
 
-Con `-Restaurar <archivo>` la carga en una base vacía; si la base ya tiene tablas, se niega.
+**Para recuperar:**
+
+| Qué ha pasado | Qué hacer |
+|---|---|
+| Alguien borró una partida, un movimiento o un grupo | «Recuperar», en la propia app. |
+| Se estropeó algo hace menos de 6 horas | Neon → *Restore*, a la hora de antes. |
+| Más tarde, o se ha perdido la base entera | Descarga la copia (repositorio `pokercount-copias` → *Actions* → el día → *Artifacts*), descomprímela y cárgala en una base **nueva** con `copia.ps1 -Restaurar <archivo>`. Después, cambia la conexión en Azure. |
+
+`-Restaurar` se niega si la base ya tiene tablas, para no pisar nada. Las copias llevan datos personales: nunca a un repositorio público.
 
 ## Cambiar la API
 

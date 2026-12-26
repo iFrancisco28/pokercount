@@ -84,3 +84,7 @@ public record TestPushResult(PushResult Result);
 public record HeartbeatResult(bool StillActive, ClockDto? Clock);
 public record ClientConfigDto(string? GoogleClientId, bool DevMode);
 public record SessionDto(string Email, string Name);
+
+/// <param name="Url">Pantalla de la app donde se ve.</param>
+public record NoticeDto(long Id, string Group, string Title, string Body, string Url, DateTimeOffset At, bool IsNew);
+public record ReadNoticesRequest(long UpTo);

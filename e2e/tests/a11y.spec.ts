@@ -37,7 +37,7 @@ test('todas las pantallas pasan la revisión automática', async ({ page }) => {
   }
   for (const [name, url] of [
     ['nueva partida', `/t/${g.tricountId}/new-game`], ['perfiles', `/t/${g.tricountId}/profiles`], ['registro', `/t/${g.tricountId}/log`],
-    ['partida', `/games/${g.id}`], ['cuenta', '/cuenta'], ['privacidad', '/privacidad'],
+    ['partida', `/games/${g.id}`], ['cuenta', '/cuenta'], ['novedades', '/novedades'], ['privacidad', '/privacidad'],
   ]) {
     await page.goto(url);
     await check(name);

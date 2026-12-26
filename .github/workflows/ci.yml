@@ -27,7 +27,8 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
-      # Testcontainers arranca Postgres en el Docker del runner.
+      # Testcontainers arranca Postgres en el Docker del runner. Se baja antes, con reintentos: Docker Hub falla de vez en cuando.
+      - run: for i in 1 2 3 4; do docker pull -q postgres:17-alpine && break; sleep $((i * 15)); done
       - run: dotnet test --no-build -c Release --logger "console;verbosity=normal"
 
   web:
@@ -58,6 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: for i in 1 2 3 4; do docker pull -q postgres:17-alpine && break; sleep $((i * 15)); done
       - run: docker build -t pokercount-app .
       - run: sh scripts/e2e.sh --project=android --project=iphone
       # Aviso real a través del servicio de Mozilla: depende de internet, así que informa pero no frena la publicación.

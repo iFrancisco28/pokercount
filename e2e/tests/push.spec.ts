@@ -23,7 +23,7 @@ test('las ciegas nuevas llegan al móvil por el servicio de avisos', async ({}, 
   const game = await newGame(page, 'avisos@test.local');
   await page.goto(`/games/${game.id}`);
   // Con el permiso dado no hay que tocar nada: quien juega recibe las ciegas al abrir la partida.
-  await expect(page.getByText('Avisos con las ciegas: activados')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('Avisos en este móvil: activados')).toBeVisible({ timeout: 60_000 });
 
   // Lo que recibe el service worker, ya descifrado por el navegador. (El Firefox de pruebas no tiene dónde pintar la notificación;
   // que se pinte lo comprueba notification.spec.ts en Chromium.)

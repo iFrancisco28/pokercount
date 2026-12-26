@@ -170,6 +170,20 @@ public class Device
     public void ForgetPush() => PushEndpoint = PushP256dh = PushAuth = null;
 }
 
+/// <summary>Lo mismo que se manda como aviso al móvil, guardado para verlo dentro de la app: un aviso puede no llegar, o cerrarse sin leerlo.</summary>
+public class Notice
+{
+    public long Id { get; set; }
+    public required string AccountEmail { get; set; }
+    public Guid TricountId { get; set; }
+    public DateTimeOffset At { get; set; }
+    public required string Title { get; set; }
+    public required string Body { get; set; }
+    /// <summary>Pantalla de la app que abre.</summary>
+    public required string Url { get; set; }
+    public bool IsRead { get; set; }
+}
+
 /// <summary>Una sesión abierta en un móvil. La cookie solo vale mientras exista su fila: así cerrar sesión la anula de verdad, aunque alguien la hubiera copiado.</summary>
 public class Session
 {

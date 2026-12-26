@@ -2129,6 +2129,54 @@
           }
         }
       }
+    },
+    "/api/notices": {
+      "get": {
+        "tags": [
+          "Notices"
+        ],
+        "operationId": "ListNotices",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NoticeDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notices/read": {
+      "post": {
+        "tags": [
+          "Notices"
+        ],
+        "operationId": "ReadNotices",
+        "requestBody": {
+          "x-name": "req",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadNoticesRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3422,6 +3470,45 @@
                 "$ref": "#/components/schemas/ClockDto"
               }
             ]
+          }
+        }
+      },
+      "NoticeDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "group": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isNew": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReadNoticesRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "upTo": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

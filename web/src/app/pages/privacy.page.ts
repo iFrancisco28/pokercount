@@ -26,6 +26,7 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar 
         <li><b>Lo que escribís en la app:</b> nombres de las personas, deudas, reembolsos, partidas y sus ajustes.</li>
         <li><b>Registro de cambios:</b> quién cambió qué y cuándo. Los miembros del grupo ven el nombre de la persona, nunca su correo.</li>
         <li><b>Avisos:</b> si los activas, la dirección que tu navegador da para poder mandártelos.</li>
+        <li><b>Novedades:</b> lo que otros han cambiado de lo tuyo, para enseñártelo dentro de la app. Se borran a los 60 días o al salir del grupo.</li>
         <li><b>En tu móvil:</b> una copia de los grupos y partidas que has visto, para abrir la app al momento. Se borra al cerrar sesión.</li>
       </ul>
 
@@ -33,10 +34,10 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar 
       <p>Solo para que la app funcione, porque la usas (ejecución del servicio que pides) y, en los avisos, porque das permiso. No hay publicidad, analítica ni cookies de terceros, y no se vende nada. La única cookie propia es la de tu sesión, que dura 90 días.</p>
 
       <h2>Quién los ve</h2>
-      <p>Las personas de tus grupos, que entran con un enlace de invitación. Además, los proveedores que hacen falta para que funcione: Microsoft Azure (servidor) y Neon (base de datos), en la Unión Europea; Google, al entrar con tu cuenta; y el servicio de avisos de tu navegador (Google, Apple, Mozilla o Microsoft), que los recibe cifrados y no puede leerlos.</p>
+      <p>Las personas de tus grupos, que entran con un enlace de invitación. Además, los proveedores que hacen falta para que funcione: Microsoft Azure (servidor) y Neon (base de datos), en la Unión Europea; GitHub, donde se guardan las copias de seguridad en privado; Google, al entrar con tu cuenta; y el servicio de avisos de tu navegador (Google, Apple, Mozilla o Microsoft), que los recibe cifrados y no puede leerlos.</p>
 
       <h2>Cuánto tiempo</h2>
-      <p>Mientras tengas cuenta. Lo que se borra dentro de un grupo se puede recuperar, para que las cuentas sigan siendo fiables, y desaparece del todo cuando se borra el grupo entero.</p>
+      <p>Mientras tengas cuenta. Lo que se borra dentro de un grupo se puede recuperar, para que las cuentas sigan siendo fiables. Hay copias de seguridad privadas, por si se estropea algo, que se borran solas a los 90 días: lo que elimines puede seguir en ellas hasta entonces.</p>
 
       <h2>Tus derechos</h2>
       <p>En <b>Tu cuenta</b> puedes, sin pedírselo a nadie:</p>
