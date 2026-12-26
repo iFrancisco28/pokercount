@@ -14,7 +14,7 @@ namespace Poker.Api.Data;
 public class AuditInterceptor(ICurrentUser user, TimeProvider time) : SaveChangesInterceptor
 {
     /// <summary>Propiedades técnicas cuyo cambio no se anota.</summary>
-    private static readonly HashSet<string> Ignored = [nameof(Game.LastNotifiedLevel), nameof(Game.Revision)];
+    private static readonly HashSet<string> Ignored = [nameof(Game.LastNotifiedLevel), nameof(Game.Revision), nameof(Person.IsArchived)];
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {

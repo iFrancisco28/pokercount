@@ -34,12 +34,23 @@ public class Person : ITricountScoped, ISoftDeletable
     public required string Name { get; set; }
     /// <summary>Cuenta de Google vinculada; vacía hasta que alguien elige "soy yo".</summary>
     public string? AccountEmail { get; set; }
+    /// <summary>Esa cuenta tiene el grupo apartado de su lista. Solo le afecta a ella.</summary>
+    public bool IsArchived { get; set; }
     /// <summary>Viene a alguna partida pero no es del grupo: solo se ve en ellas y, mientras no esté en paz, en los saldos. Nunca tiene cuenta.</summary>
     public bool IsGuest { get; set; }
     public bool IsDeleted { get; set; }
 }
 
-public enum MovementType { Debt, Reimbursement, Game }
+/// <summary>Debt y Reimbursement, entre dos. Expense: alguien paga algo de varios. Income: alguien cobra algo que es de varios.</summary>
+public enum MovementType { Debt, Reimbursement, Game, Expense, Income }
+
+/// <summary>Cómo se reparte un gasto: a partes iguales, por porciones, por importes o por porcentajes.</summary>
+public enum SplitMode { Equal, Parts, Amounts, Percent }
+
+/// <summary>Lo que le toca a cada uno en un gasto.</summary>
+/// <param name="Weight">Lo que se escribió, en centésimas: 150 son 1,5 porciones, el 1,5 % o 1,50 €, según el reparto.</param>
+/// <param name="AmountCents">Lo que sale en euros.</param>
+public record ExpenseShare(Guid PersonId, long Weight, long AmountCents);
 
 public class Movement : ITricountScoped, ISoftDeletable
 {
@@ -54,7 +65,33 @@ public class Movement : ITricountScoped, ISoftDeletable
     /// <summary>Persona que lo registró (se puede registrar a nombre de otra persona).</summary>
     public Guid? RecordedByPersonId { get; set; }
     public bool IsDeleted { get; set; }
+    /// <summary>El efecto en los saldos. Es lo único que se suma, también en los gastos.</summary>
     public List<MovementLine> Lines { get; set; } = [];
+
+    // ---------- Solo gastos e ingresos ----------
+    /// <summary>Quien lo pagó o, en un ingreso, quien lo cobró.</summary>
+    public Guid? PaidByPersonId { get; set; }
+    /// <summary>Total en euros.</summary>
+    public long? TotalCents { get; set; }
+    public SplitMode? SplitMode { get; set; }
+    public List<ExpenseShare> Shares { get; set; } = [];
+    public string? Category { get; set; }
+    /// <summary>Moneda en la que se pagó, si no fue en euros, con lo que costó en ella (en centésimas) y a cuántos euros iba.</summary>
+    public string? Currency { get; set; }
+    public long? OriginalCents { get; set; }
+    public decimal? Rate { get; set; }
+    /// <summary>Cuándo se le puso la foto; vacío si no tiene.</summary>
+    public DateTimeOffset? PhotoAt { get; set; }
+
+    public bool IsShared => Type is MovementType.Expense or MovementType.Income;
+}
+
+/// <summary>Foto del tique. Aparte del movimiento, para no cargarla en cada lista.</summary>
+public class ReceiptPhoto
+{
+    public Guid MovementId { get; set; }
+    public Guid TricountId { get; set; }
+    public required byte[] Bytes { get; set; }
 }
 
 /// <summary>Importe neto de una persona en un movimiento. Las líneas de un movimiento suman 0.

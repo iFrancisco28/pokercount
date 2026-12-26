@@ -31,6 +31,26 @@
         }
       }
     },
+    "/api/rates": {
+      "get": {
+        "tags": [
+          "Expenses"
+        ],
+        "operationId": "GetRates",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatesDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/blinds/generate": {
       "post": {
         "tags": [
@@ -387,6 +407,43 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/tricounts/{id}/archive": {
+      "put": {
+        "tags": [
+          "Tricounts"
+        ],
+        "operationId": "ArchiveTricount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "req",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "204": {
+            "description": ""
           }
         }
       }
@@ -1066,6 +1123,139 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/tricounts/{id}/expenses": {
+      "post": {
+        "tags": [
+          "Expenses"
+        ],
+        "operationId": "CreateExpense",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "req",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tricounts/{id}/expenses/{movementId}": {
+      "put": {
+        "tags": [
+          "Expenses"
+        ],
+        "operationId": "UpdateExpense",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "movementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 2
+          }
+        ],
+        "requestBody": {
+          "x-name": "req",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 3
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tricounts/{id}/expenses/{movementId}/photo": {
+      "delete": {
+        "tags": [
+          "Expenses"
+        ],
+        "operationId": "DeleteExpensePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "movementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
           }
         }
       }
@@ -2194,6 +2384,23 @@
           }
         }
       },
+      "RatesDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "nullable": true
+          },
+          "perEuro": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "decimal"
+            }
+          }
+        }
+      },
       "BlindLevel": {
         "type": "object",
         "additionalProperties": false,
@@ -2307,6 +2514,9 @@
           },
           "canManage": {
             "type": "boolean"
+          },
+          "isArchived": {
+            "type": "boolean"
           }
         }
       },
@@ -2419,6 +2629,15 @@
         "properties": {
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "ArchiveRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "type": "boolean"
           }
         }
       },
@@ -2563,6 +2782,14 @@
           },
           "canEdit": {
             "type": "boolean"
+          },
+          "expense": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ExpenseDto"
+              }
+            ]
           }
         }
       },
@@ -2572,12 +2799,16 @@
         "x-enumNames": [
           "Debt",
           "Reimbursement",
-          "Game"
+          "Game",
+          "Expense",
+          "Income"
         ],
         "enum": [
           "Debt",
           "Reimbursement",
-          "Game"
+          "Game",
+          "Expense",
+          "Income"
         ]
       },
       "MovementLineDto": {
@@ -2587,6 +2818,86 @@
           "personId": {
             "type": "string",
             "format": "guid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ExpenseDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "paidByPersonId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "totalCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "splitMode": {
+            "$ref": "#/components/schemas/SplitMode"
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseShareDto"
+            }
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "originalCents": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "rate": {
+            "type": "number",
+            "format": "decimal",
+            "nullable": true
+          },
+          "photoAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "SplitMode": {
+        "type": "string",
+        "description": "",
+        "x-enumNames": [
+          "Equal",
+          "Parts",
+          "Amounts",
+          "Percent"
+        ],
+        "enum": [
+          "Equal",
+          "Parts",
+          "Amounts",
+          "Percent"
+        ]
+      },
+      "ExpenseShareDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "weight": {
+            "type": "integer",
+            "format": "int64"
           },
           "amountCents": {
             "type": "integer",
@@ -2694,6 +3005,78 @@
           "Delete",
           "Restore"
         ]
+      },
+      "ExpenseRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/MovementType"
+          },
+          "paidByPersonId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "splitMode": {
+            "$ref": "#/components/schemas/SplitMode"
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShareRequest"
+            }
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "recordedByPersonId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "rate": {
+            "type": "number",
+            "format": "decimal",
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          }
+        }
+      },
+      "ShareRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "weight": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "ProfileDto": {
         "type": "object",

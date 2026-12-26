@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Person> People => Set<Person>();
     public DbSet<Movement> Movements => Set<Movement>();
     public DbSet<MovementLine> MovementLines => Set<MovementLine>();
+    public DbSet<ReceiptPhoto> ReceiptPhotos => Set<ReceiptPhoto>();
     public DbSet<Profile> Profiles => Set<Profile>();
     public DbSet<Game> Games => Set<Game>();
     public DbSet<GamePlayer> GamePlayers => Set<GamePlayer>();
@@ -57,6 +58,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Description).HasMaxLength(80);
             e.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.MovementId);
+            e.Property(x => x.SplitMode).HasConversion<string>().HasMaxLength(20);
+            JsonColumn(e.Property(x => x.Shares));
+            e.Property(x => x.Category).HasMaxLength(20);
+            e.Property(x => x.Currency).HasMaxLength(3);
+            e.Property(x => x.Rate).HasPrecision(18, 8);
+            e.Ignore(x => x.IsShared);
+        });
+
+        b.Entity<ReceiptPhoto>(e =>
+        {
+            e.HasKey(x => x.MovementId);
+            e.HasIndex(x => x.TricountId);
         });
 
         b.Entity<MovementLine>(e => e.HasIndex(x => x.PersonId));

@@ -27,7 +27,7 @@ public static class MovementEndpoints
             var rights = await access.Rights(id);
             // El envío ya había llegado y el móvil no se enteró: no se apunta otra vez, pero si entre medias se corrigió algo, manda lo último.
             if (req.Id is { } sent && await db.Movements.IgnoreQueryFilters().Include(m => m.Lines)
-                    .FirstOrDefaultAsync(m => m.Id == sent && m.TricountId == id && m.Type != MovementType.Game) is { } already)
+                    .FirstOrDefaultAsync(m => m.Id == sent && m.TricountId == id && (m.Type == MovementType.Debt || m.Type == MovementType.Reimbursement)) is { } already)
                 return already.IsDeleted || !rights.CanEdit(already) ? ToDto(already, null, rights.CanEdit(already)) : await Change(already, req, rights, db, access, notify);
             var movement = new Movement { TricountId = id, Id = NewId(req.Id) };
             await Apply(movement, req, rights.Me, access);
@@ -42,6 +42,7 @@ public static class MovementEndpoints
             var rights = await access.Rights(id);
             var movement = await Find(db, id, movementId);
             if (movement.Type == MovementType.Game) throw new DomainException("Los movimientos de partida se corrigen desde la partida.");
+            if (movement.IsShared) throw new DomainException("Esto es un gasto repartido: actualiza la app para cambiarlo.");
             EnsureEditable(rights, movement);
             return await Change(movement, req, rights, db, access, notify);
         }).WithName("UpdateMovement");
@@ -122,33 +123,27 @@ public static class MovementEndpoints
         return o.ToJsonString();
     }
 
-    private static void EnsureEditable(Rights rights, Movement m)
+    internal static void EnsureEditable(Rights rights, Movement m)
     {
         if (!rights.CanEdit(m)) throw new ForbiddenException("Esto solo lo pueden cambiar quien lo apuntó y las personas que salen en él.");
     }
 
-    private static async Task<Movement> Find(AppDbContext db, Guid tricountId, Guid movementId) =>
+    internal static async Task<Movement> Find(AppDbContext db, Guid tricountId, Guid movementId) =>
         await db.Movements.Include(m => m.Lines).FirstOrDefaultAsync(m => m.Id == movementId && m.TricountId == tricountId)
         ?? throw new NotFoundException("No existe ese movimiento.");
 
     private static async Task Apply(Movement m, MovementRequest req, Person me, Access access,
         MovementLine? fromLine = null, MovementLine? toLine = null)
     {
-        if (req.Type == MovementType.Game) throw new DomainException("Los movimientos de partida los crea el juego.");
-        if (req.AmountCents <= 0) throw new DomainException("El importe debe ser mayor que 0.");
-        if (req.AmountCents > 100_000_000) throw new DomainException("El importe es demasiado grande.");
+        if (req.Type is not (MovementType.Debt or MovementType.Reimbursement)) throw new DomainException("Aquí solo van deudas y reembolsos.");
+        EnsureAmount(req.AmountCents);
         if (req.FromPersonId == req.ToPersonId) throw new DomainException("Elige dos personas distintas.");
         await access.PersonIn(m.TricountId, req.FromPersonId);
         await access.PersonIn(m.TricountId, req.ToPersonId);
         if (req.RecordedByPersonId is { } rec) await access.PersonIn(m.TricountId, rec);
 
         m.Type = req.Type;
-        var description = req.Description?.Trim();
-        if (description?.Length > 80) throw new DomainException("El concepto es demasiado largo (máx. 80).");
-        m.Description = string.IsNullOrEmpty(description) ? null : description;
-        if (req.Date is { } date && (date.Year < 2000 || date > DateTimeOffset.UtcNow.AddYears(1))) throw new DomainException("Revisa la fecha.");
-        m.Date = req.Date?.ToUniversalTime() ?? m.Date;
-        m.RecordedByPersonId = req.RecordedByPersonId ?? me.Id;
+        Common(m, req.Description, req.Date, req.RecordedByPersonId ?? me.Id);
         // Deuda: From debe a To (From negativo). Reembolso: From paga a To (From positivo).
         var sign = req.Type == MovementType.Debt ? -1 : 1;
         fromLine ??= AddLine(m);
@@ -157,6 +152,23 @@ public static class MovementEndpoints
         fromLine.AmountCents = sign * req.AmountCents;
         toLine.PersonId = req.ToPersonId;
         toLine.AmountCents = -sign * req.AmountCents;
+    }
+
+    internal static void EnsureAmount(long cents)
+    {
+        if (cents <= 0) throw new DomainException("El importe debe ser mayor que 0.");
+        if (cents > Expenses.MaxCents) throw new DomainException("El importe es demasiado grande.");
+    }
+
+    /// <summary>Lo que tienen igual las deudas, los reembolsos y los gastos.</summary>
+    internal static void Common(Movement m, string? description, DateTimeOffset? date, Guid recordedBy)
+    {
+        description = description?.Trim();
+        if (description?.Length > 80) throw new DomainException("El concepto es demasiado largo (máx. 80).");
+        m.Description = string.IsNullOrEmpty(description) ? null : description;
+        if (date is { } d && (d.Year < 2000 || d > DateTimeOffset.UtcNow.AddYears(1))) throw new DomainException("Revisa la fecha.");
+        m.Date = date?.ToUniversalTime() ?? m.Date;
+        m.RecordedByPersonId = recordedBy;
     }
 
     /// <summary>El que propone el móvil o, si no trae ninguno, uno nuevo.</summary>
@@ -170,5 +182,7 @@ public static class MovementEndpoints
     }
 
     internal static MovementDto ToDto(Movement m, string? gameName, bool canEdit) => new(m.Id, m.Type, m.Description, m.GameId, gameName, m.Date, m.CreatedAt,
-        m.RecordedByPersonId, m.IsDeleted, m.Lines.Select(l => new MovementLineDto(l.PersonId, l.AmountCents)).ToList(), canEdit);
+        m.RecordedByPersonId, m.IsDeleted, m.Lines.Select(l => new MovementLineDto(l.PersonId, l.AmountCents)).ToList(), canEdit,
+        !m.IsShared ? null : new ExpenseDto(m.PaidByPersonId!.Value, m.TotalCents!.Value, m.SplitMode!.Value,
+            [.. m.Shares.Select(s => new ExpenseShareDto(s.PersonId, s.Weight, s.AmountCents))], m.Category, m.Currency, m.OriginalCents, m.Rate, m.PhotoAt));
 }

@@ -237,8 +237,16 @@ namespace Poker.Api.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Category")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
 
                     b.Property<DateTimeOffset>("Date")
                         .HasColumnType("timestamp with time zone");
@@ -253,8 +261,32 @@ namespace Poker.Api.Data.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
+                    b.Property<long?>("OriginalCents")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("PaidByPersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("PhotoAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("Rate")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("numeric(18,8)");
+
                     b.Property<Guid?>("RecordedByPersonId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Shares")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("SplitMode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<long?>("TotalCents")
+                        .HasColumnType("bigint");
 
                     b.Property<Guid>("TricountId")
                         .HasColumnType("uuid");
@@ -350,6 +382,9 @@ namespace Poker.Api.Data.Migrations
                         .HasMaxLength(320)
                         .HasColumnType("character varying(320)");
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
@@ -416,6 +451,25 @@ namespace Poker.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Profiles");
+                });
+
+            modelBuilder.Entity("Poker.Api.Domain.ReceiptPhoto", b =>
+                {
+                    b.Property<Guid>("MovementId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid>("TricountId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("MovementId");
+
+                    b.HasIndex("TricountId");
+
+                    b.ToTable("ReceiptPhotos");
                 });
 
             modelBuilder.Entity("Poker.Api.Domain.Session", b =>

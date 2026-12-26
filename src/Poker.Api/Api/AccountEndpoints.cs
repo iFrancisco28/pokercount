@@ -40,7 +40,8 @@ public static class AccountEndpoints
                     personas = names.Values.Order(),
                     movimientos = movements.Select(m => new
                     {
-                        fecha = m.Date, tipo = m.Type, concepto = m.Description,
+                        fecha = m.Date, tipo = m.Type, concepto = m.Description, categoria = m.Category,
+                        total = m.TotalCents / 100m, pago = m.PaidByPersonId is { } payer ? names.GetValueOrDefault(payer, "?") : null,
                         euros = m.Lines.Where(l => l.AmountCents != 0).ToDictionary(l => names.GetValueOrDefault(l.PersonId, "?"), l => l.AmountCents / 100m),
                     }),
                     partidas = games.Select(x => new
@@ -71,6 +72,7 @@ public static class AccountEndpoints
                 await db.Notices.Where(n => n.AccountEmail == email).ExecuteDeleteAsync();
                 await db.Sessions.Where(s => s.AccountEmail == email).ExecuteDeleteAsync(); // en todos sus móviles
                 await db.AuditEntries.Where(a => alone.Contains(a.TricountId)).ExecuteDeleteAsync();
+                await db.ReceiptPhotos.Where(p => alone.Contains(p.TricountId)).ExecuteDeleteAsync();
                 await db.Movements.IgnoreQueryFilters().SelectMany(m => m.Lines).Where(l => alone.Contains(l.TricountId)).ExecuteDeleteAsync();
                 await db.Movements.IgnoreQueryFilters().Where(m => alone.Contains(m.TricountId)).ExecuteDeleteAsync();
                 await db.GamePlayers.IgnoreQueryFilters().Where(p => alone.Contains(p.TricountId)).ExecuteDeleteAsync();

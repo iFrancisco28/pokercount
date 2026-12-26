@@ -74,6 +74,53 @@ export class ApiClient {
         return _observableOf(null as any);
     }
 
+    getRates(): Observable<RatesDto> {
+        let url_ = this.baseUrl + "/api/rates";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetRates(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetRates(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RatesDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RatesDto>;
+        }));
+    }
+
+    protected processGetRates(response: HttpResponseBase): Observable<RatesDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as RatesDto;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
     generateBlinds(r: GenerateBlindsRequest): Observable<BlindLevel[]> {
         let url_ = this.baseUrl + "/api/blinds/generate";
         url_ = url_.replace(/[?&]$/, "");
@@ -697,6 +744,57 @@ export class ApiClient {
             let result200: any = null;
             result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as TricountDto;
             return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    archiveTricount(id: string, req: ArchiveRequest): Observable<void> {
+        let url_ = this.baseUrl + "/api/tricounts/{id}/archive";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(req);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processArchiveTricount(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processArchiveTricount(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processArchiveTricount(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -1546,6 +1644,167 @@ export class ApiClient {
             let result200: any = null;
             result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AuditEntryDto[];
             return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    createExpense(id: string, req: ExpenseRequest): Observable<MovementDto> {
+        let url_ = this.baseUrl + "/api/tricounts/{id}/expenses";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(req);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreateExpense(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreateExpense(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MovementDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MovementDto>;
+        }));
+    }
+
+    protected processCreateExpense(response: HttpResponseBase): Observable<MovementDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as MovementDto;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    updateExpense(id: string, movementId: string, req: ExpenseRequest): Observable<MovementDto> {
+        let url_ = this.baseUrl + "/api/tricounts/{id}/expenses/{movementId}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (movementId === undefined || movementId === null)
+            throw new globalThis.Error("The parameter 'movementId' must be defined.");
+        url_ = url_.replace("{movementId}", encodeURIComponent("" + movementId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(req);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateExpense(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateExpense(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MovementDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MovementDto>;
+        }));
+    }
+
+    protected processUpdateExpense(response: HttpResponseBase): Observable<MovementDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as MovementDto;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    deleteExpensePhoto(id: string, movementId: string): Observable<void> {
+        let url_ = this.baseUrl + "/api/tricounts/{id}/expenses/{movementId}/photo";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (movementId === undefined || movementId === null)
+            throw new globalThis.Error("The parameter 'movementId' must be defined.");
+        url_ = url_.replace("{movementId}", encodeURIComponent("" + movementId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDeleteExpensePhoto(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDeleteExpensePhoto(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDeleteExpensePhoto(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -3072,6 +3331,11 @@ export interface ClientConfigDto {
     devMode: boolean;
 }
 
+export interface RatesDto {
+    date: string | undefined;
+    perEuro: { [key: string]: number; };
+}
+
 export interface BlindLevel {
     small: number;
     big: number;
@@ -3108,6 +3372,7 @@ export interface TricountSummaryDto {
     peopleCount: number;
     isDeleted: boolean;
     canManage: boolean;
+    isArchived: boolean;
 }
 
 export interface TricountDto {
@@ -3145,6 +3410,10 @@ export interface CreateTricountRequest {
 
 export interface RenameRequest {
     name: string;
+}
+
+export interface ArchiveRequest {
+    archived: boolean;
 }
 
 export interface PriorityRequest {
@@ -3192,16 +3461,44 @@ export interface MovementDto {
     isDeleted: boolean;
     lines: MovementLineDto[];
     canEdit: boolean;
+    expense: ExpenseDto | undefined;
 }
 
 export enum MovementType {
     Debt = "Debt",
     Reimbursement = "Reimbursement",
     Game = "Game",
+    Expense = "Expense",
+    Income = "Income",
 }
 
 export interface MovementLineDto {
     personId: string;
+    amountCents: number;
+}
+
+export interface ExpenseDto {
+    paidByPersonId: string;
+    totalCents: number;
+    splitMode: SplitMode;
+    shares: ExpenseShareDto[];
+    category: string | undefined;
+    currency: string | undefined;
+    originalCents: number | undefined;
+    rate: number | undefined;
+    photoAt: string | undefined;
+}
+
+export enum SplitMode {
+    Equal = "Equal",
+    Parts = "Parts",
+    Amounts = "Amounts",
+    Percent = "Percent",
+}
+
+export interface ExpenseShareDto {
+    personId: string;
+    weight: number;
     amountCents: number;
 }
 
@@ -3234,6 +3531,26 @@ export enum AuditAction {
     Edit = "Edit",
     Delete = "Delete",
     Restore = "Restore",
+}
+
+export interface ExpenseRequest {
+    type: MovementType;
+    paidByPersonId: string;
+    amountCents: number;
+    splitMode: SplitMode;
+    shares: ShareRequest[];
+    description: string | undefined;
+    category: string | undefined;
+    date: string | undefined;
+    recordedByPersonId: string | undefined;
+    currency: string | undefined;
+    rate: number | undefined;
+    id: string | undefined;
+}
+
+export interface ShareRequest {
+    personId: string;
+    weight: number;
 }
 
 export interface ProfileDto {

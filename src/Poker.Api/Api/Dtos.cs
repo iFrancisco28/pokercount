@@ -4,7 +4,9 @@ using Poker.Api.Timer;
 namespace Poker.Api.Api;
 
 // ---------- Tricount ----------
-public record TricountSummaryDto(Guid Id, string Name, Guid? MyPersonId, string? MyName, long MyBalanceCents, int PeopleCount, bool IsDeleted, bool CanManage);
+public record TricountSummaryDto(Guid Id, string Name, Guid? MyPersonId, string? MyName, long MyBalanceCents, int PeopleCount, bool IsDeleted, bool CanManage,
+    bool IsArchived = false);
+public record ArchiveRequest(bool Archived);
 public record CreateTricountRequest(string Name, string MyName);
 public record RenameRequest(string Name);
 public record PersonDto(Guid Id, string Name, bool IsLinked, bool IsMe, long BalanceCents, bool IsDeleted, bool IsGuest, bool CanEdit);
@@ -25,7 +27,24 @@ public record JoinRequest(Guid? PersonId, string? NewName);
 // ---------- Movimientos ----------
 public record MovementLineDto(Guid PersonId, long AmountCents);
 public record MovementDto(Guid Id, MovementType Type, string? Description, Guid? GameId, string? GameName, DateTimeOffset Date, DateTimeOffset CreatedAt,
-    Guid? RecordedByPersonId, bool IsDeleted, List<MovementLineDto> Lines, bool CanEdit);
+    Guid? RecordedByPersonId, bool IsDeleted, List<MovementLineDto> Lines, bool CanEdit, ExpenseDto? Expense = null);
+/// <summary>Lo propio de un gasto o un ingreso repartido.</summary>
+/// <param name="PaidByPersonId">Quien lo pagó o, en un ingreso, quien lo cobró.</param>
+/// <param name="Currency">Null si fue en euros; entonces tampoco hay OriginalCents ni Rate.</param>
+/// <param name="Rate">Euros por cada unidad de esa moneda.</param>
+/// <param name="PhotoAt">Null si no tiene foto. Cambia al cambiarla.</param>
+public record ExpenseDto(Guid PaidByPersonId, long TotalCents, SplitMode SplitMode, List<ExpenseShareDto> Shares, string? Category,
+    string? Currency, long? OriginalCents, decimal? Rate, DateTimeOffset? PhotoAt);
+/// <param name="Weight">En centésimas: 150 son 1,5 porciones, el 1,5 % o 1,50, según el reparto.</param>
+public record ExpenseShareDto(Guid PersonId, long Weight, long AmountCents);
+public record ShareRequest(Guid PersonId, long Weight);
+/// <param name="AmountCents">En la moneda del gasto.</param>
+/// <param name="Currency">Null o EUR si es en euros; si no, hace falta Rate: a cuántos euros va una unidad.</param>
+/// <param name="Id">Como en los movimientos: repetir el envío no lo apunta dos veces.</param>
+public record ExpenseRequest(MovementType Type, Guid PaidByPersonId, long AmountCents, SplitMode SplitMode, List<ShareRequest> Shares, string? Description = null,
+    string? Category = null, DateTimeOffset? Date = null, Guid? RecordedByPersonId = null, string? Currency = null, decimal? Rate = null, Guid? Id = null);
+/// <param name="PerEuro">Cuántas unidades de cada moneda da un euro. Vacío si el banco no contesta: el cambio se escribe a mano.</param>
+public record RatesDto(string? Date, Dictionary<string, decimal> PerEuro);
 /// <summary>Deuda: From debe a To. Reembolso: From paga a To.</summary>
 /// <param name="Id">Lo elige el móvil al crear: si repite el envío porque no le llegó la respuesta, no se apunta dos veces.</param>
 public record MovementRequest(MovementType Type, Guid FromPersonId, Guid ToPersonId, long AmountCents, DateTimeOffset? Date, Guid? RecordedByPersonId, string? Description = null, Guid? Id = null);

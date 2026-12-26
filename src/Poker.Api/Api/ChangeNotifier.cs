@@ -36,12 +36,21 @@ public class ChangeNotifier(AppDbContext db, ICurrentUser user, IPushSender push
         : Send(g.TricountId, [personId], who => ($"{who} te ha quitado de «{g.Name}»", _ => "Ya no cuentas en esa partida."), $"/games/{g.Id}", $"game-{g.Id}-removed");
 
     /// <param name="before">Cómo estaba antes, si se ha cambiado: quien ya no sale en él también tiene que saberlo.</param>
-    public async Task Movement(Movement m, string verb, string? before = null, IEnumerable<Guid>? peopleBefore = null)
+    /// <param name="partsBefore">En un gasto, lo que le tocaba a cada uno.</param>
+    public async Task Movement(Movement m, string verb, string? before = null, IEnumerable<Guid>? peopleBefore = null, Dictionary<Guid, long>? partsBefore = null)
     {
-        var what = m.Type == MovementType.Debt ? "una deuda" : "un pago";
+        var what = m.Type switch { MovementType.Debt => "una deuda", MovementType.Expense => "un gasto", MovementType.Income => "un ingreso", _ => "un pago" };
         var now = await Describe(m);
         var people = m.Lines.Select(l => l.PersonId).Concat(peopleBefore ?? []).Concat(m.RecordedByPersonId is { } r ? [r] : []);
-        await Send(m.TricountId, people, who => ($"{who} ha {verb} {what}", _ => before is null || before == now ? now : $"{now}\nAntes: {before}"),
+        // En un gasto, a cada uno lo que le toca.
+        string Mine(Guid id)
+        {
+            if (!m.IsShared) return "";
+            var (part, old) = (m.Shares.FirstOrDefault(s => s.PersonId == id)?.AmountCents ?? 0, partsBefore?.GetValueOrDefault(id));
+            var gone = verb == "borrado";
+            return $"\nTe {(part == 0 ? $"{(gone ? "tocaba" : "toca")}: nada" : $"{(gone ? "tocaban" : "tocan")} {Euros(part)}")}{(old is { } o && o != part ? $" (antes, {Euros(o)})" : "")}";
+        }
+        await Send(m.TricountId, people, who => ($"{who} ha {verb} {what}", id => (before is null || before == now ? now : $"{now}\nAntes: {before}") + Mine(id)),
             $"/t/{m.TricountId}", $"movement-{m.Id}-{verb}");
     }
 
@@ -49,6 +58,12 @@ public class ChangeNotifier(AppDbContext db, ICurrentUser user, IPushSender push
     public async Task<string> Describe(Movement m)
     {
         var ids = m.Lines.Select(l => l.PersonId).ToList();
+        if (m.PaidByPersonId is { } paidBy && m.IsShared)
+        {
+            var payer = await db.People.IgnoreQueryFilters().Where(p => p.Id == paidBy).Select(p => p.Name).FirstOrDefaultAsync() ?? "?";
+            var line = $"{payer} {(m.Type == MovementType.Income ? "cobró" : "pagó")} {Euros(m.TotalCents ?? 0)}, entre {m.Shares.Count}";
+            return m.Description is null ? line : $"{line} · {m.Description}";
+        }
         var names = await db.People.IgnoreQueryFilters().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Name);
         var sorted = m.Lines.OrderBy(l => l.AmountCents).ToList();
         string Name(MovementLine l) => names.GetValueOrDefault(l.PersonId, "?");
